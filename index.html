@@ -75,6 +75,25 @@ window.CONFIG = {
     { time: "15:40-16:30", title: "기타 토의 및 마무리", who: "교육연구부장", place: "1층 시청각실" }
   ],
 
+  // 7-2) 제작 정보: 모든 화면 맨 아래 갈색 띠에 "created by ..." 표시, 제목 배지 3번 누르면 팝업에 tools 전체 표시
+  //      새 프로그램·서비스를 쓰게 되면 tools에 한 줄 추가하세요.
+  credits: {
+    by: "남택상",
+    tools: [
+      "Claude (Anthropic) · Claude Code",
+      "GitHub · GitHub Pages",
+      "Firebase Realtime Database",
+      "Firebase Authentication (익명 로그인)",
+      "Google Sheets",
+      "Google Apps Script",
+      "Google Gemini API (Google AI Studio)",
+      "QR Server API (goqr.me)",
+      "joo.is 단축 URL",
+      "Pretendard · Nanum Pen Script (웹폰트)",
+      "한컴오피스 한글 (운영 계획 문서)"
+    ]
+  },
+
   // 8) QR 코드: 관리자 화면 위쪽 "QR 크게 보기"를 누르면 화면 오른쪽에 표시됩니다.
   //    joinUrl: QR에 담을 입장 주소(단축 주소). 비우면 이 웹앱 주소를 씁니다.
   //    qrApi: QR 이미지를 만드는 외부 서비스. 비우면 QR 그림 없이 주소만 표시합니다.
@@ -233,6 +252,10 @@ a.btn{text-decoration:none;display:inline-block}
 #wIn::placeholder{font-size:14px}
 .ui-phone #wIn{padding:12px 10px}.ui-phone #wIn::placeholder{font-size:13px}.ui-phone #wGo{padding:10px 14px}
 .hello{text-align:center;padding:6px 4px 0}.hello-emo{font-size:44px;line-height:1}.hello p{font-size:20px;font-weight:900;line-height:1.6;color:var(--board-d);margin:10px 0 14px}.hello small{display:block;font-size:11.5px;color:var(--sub);letter-spacing:.2px}
+.hello-with{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;margin-top:14px;font-size:11px;color:var(--sub)}
+.hello-with span{width:100%;font-weight:800;margin-bottom:2px}
+.hello-with i{font-style:normal;background:var(--cream2);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.credit{position:fixed;left:0;right:0;bottom:16px;text-align:center;font-size:11px;font-weight:600;letter-spacing:.3px;color:rgba(255,248,228,.72);pointer-events:none;z-index:1;white-space:nowrap}
 .pp-sum{display:flex;flex-wrap:nowrap;gap:4px 12px;align-items:center;font-size:12.5px;font-weight:700;color:var(--sub);white-space:nowrap;margin:0 0 10px;padding:6px 10px;background:var(--cream2);border:1.5px solid var(--edge);border-radius:999px;overflow-x:auto}
 .pp-sum span{display:inline-flex;align-items:center;gap:4px}.pp-sum b{color:var(--ink);font-size:13.5px}.pp-sum .dot{width:9px;height:9px}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
@@ -661,7 +684,7 @@ document.addEventListener("click", e => {
 let egg = 0, eggT = 0;
 function showHello() {
   if (document.querySelector(".mback")) return;
-  modal({ html: `<div class="hello"><div class="hello-emo">👋</div><p>안녕하세요 ^^<br>교육연구부 남택상입니다.<br>감사합니다!</p><small>created by 남택상 with Claude</small></div>`, buttons: [{ label: "닫기", value: true }] });
+  modal({ html: `<div class="hello"><div class="hello-emo">👋</div><p>안녕하세요 ^^<br>교육연구부 남택상입니다.<br>감사합니다!</p><small>created by ${esc(C.credits.by)}</small><div class="hello-with"><span>with</span>${C.credits.tools.map(t => `<i>${esc(t)}</i>`).join("")}</div></div>`, buttons: [{ label: "닫기", value: true }] });
 }
 let seq = [], seqT = 0;
 document.addEventListener("click", e => {
@@ -1833,6 +1856,7 @@ async function boot() {
   try { await initDB(); }
   catch (e) { app.innerHTML = `<div class="phone"><div class="card" style="margin:20px">⚠️ 서버 연결에 실패했습니다.<br><span class="small muted">${esc(e.message)}</span><br><br><button class="btn" onclick="location.reload()">다시 시도</button></div></div>`; return; }
   if (S.demo) { const b = document.createElement("div"); b.className = "demo-badge"; b.textContent = "데모 모드 (Firebase 미설정)"; document.body.appendChild(b); }
+  { const cr = document.createElement("div"); cr.className = "credit"; cr.textContent = "created by " + C.credits.by; document.body.appendChild(cr); }
   await loadRoster();
   subscribeCommon();
   if (sessionStorage.getItem("dt_admin_" + C.eventId)) { S.admin = true; startAdminSubs(); renderAdmin(true); return; }
