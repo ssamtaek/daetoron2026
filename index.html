@@ -522,7 +522,7 @@ const S = {
   pid: null, admin: false, demo: false, connected: false, offset: 0, loaded: {},
   state: {}, participants: {}, presence: {}, assign: {}, opinions: {}, drafts: {}, shared: {}, votes: {}, words: {},
   roster: [], rooms: {}, rosterSource: "", myVote: null,
-  tab: null, atab: "people", entry: { step: 1 }, aiMode: {}, aiBusy: {}, sel: null, dragging: false, showVoteLive: false, reveal: 0, presentG: null
+  tab: null, atab: "people", entry: { step: 1 }, aiBusy: {}, sel: null, dragging: false, showVoteLive: false, reveal: 0, presentG: null
 };
 const now = () => Date.now() + S.offset;
 const LS_PID = "dt_pid_" + C.eventId;
@@ -1145,24 +1145,25 @@ function patchMine() {
 }
 
 /* ---- 모둠 결과물 ---- */
-const AI_MODES = [
-  { k: "essay", l: "논술형 정리", ins: "아래 의견을 하나의 논술형 글로 정리하세요. 반드시 다음 구조를 지키세요.\n서론: 문제 제기와 방향 1-2문장\n본론: '첫째,', '둘째,', '셋째,' 형식으로 의견을 묶어 각각 근거와 함께 서술(의견 수에 맞게, 최대 넷째까지)\n결론: 제안 요약과 다짐 1-2문장\n각 부분 앞에 '서론', '본론', '결론'이라는 소제목을 한 줄로 붙이세요. 전체 400-700자." },
-  { k: "summary", l: "핵심 요약", ins: "아래 의견의 핵심을 3-5개의 짧은 문장으로 요약하세요. 각 문장은 '-'로 시작하세요." },
-  { k: "action", l: "실행 방안", ins: "아래 의견을 바탕으로 차년도 교육계획에 반영할 수 있는 구체적인 실행 방안 3-4개를 제안하세요. 각 방안은 '1.' 처럼 번호를 붙이고 '무엇을, 누가, 언제' 가 드러나게 1-2문장으로 쓰세요." },
-  { k: "polish", l: "문장 다듬기", ins: "현재 모둠 정리본의 내용과 의미는 그대로 두고, 문장을 매끄럽고 읽기 쉽게 다듬으세요. 정리본이 비어 있으면 의견을 바탕으로 짧게 정리하세요." }
-];
+// AI는 모둠원이 쓴 내용(개인 의견 + 현재 결과물)을 바탕으로 피드백만 합니다. 결과물을 대신 써 넣지 않습니다.
+const AI_FEEDBACK = `모둠원 의견과 현재 모둠 결과물을 읽고, 모둠이 결과물을 스스로 다듬을 수 있도록 피드백만 하세요. 결과물을 대신 써 주거나 고쳐 쓴 문장을 제시하지 마세요.
+다음 네 부분으로, 각 부분 1-3줄씩 '- '로 시작하는 짧은 문장으로 쓰세요. 해당 사항이 없으면 그 부분은 '- 없음'이라고 쓰세요.
+잘된 점
+결과물에 아직 반영되지 않은 모둠원 의견
+더 구체화하면 좋을 점(질문 형태로)
+정리 방향 제안
+각 부분 앞에 위 소제목을 한 줄로 그대로 붙이세요. 전체 350자 이내.`;
 const saveDraft = {};
 function buildGroup(tb, g) {
   const ro = phase() !== "discussion";
-  tb.innerHTML = `<div class="card"><h3>✍️ 모둠 결과물 함께 쓰기</h3><p class="muted small" style="margin:0 0 10px">모둠원 모두가 같은 칸을 편집합니다. 기록자 한 분이 대표로 작성하는 것을 권장합니다. AI 도움은 선택 사항입니다.</p>
-      <button class="btn sec" id="aiAll" style="width:100%">✨ 모둠 전체 AI 정리 (${CATS.length}개 항목 한 번에)</button></div><div class="cgrid">` +
+  tb.innerHTML = `<div class="card"><h3>✍️ 모둠 결과물 함께 쓰기</h3><p class="muted small" style="margin:0 0 10px">모둠원 모두가 같은 칸을 편집합니다. 기록자 한 분이 대표로 작성하는 것을 권장합니다. AI는 모둠원이 쓴 의견과 결과물을 읽고 <b>피드백만</b> 합니다(대신 써 주지 않습니다).</p>
+      <button class="btn sec" id="aiAll" style="width:100%">✨ 모둠 전체 AI 피드백 (${CATS.length}개 항목)</button></div><div class="cgrid">` +
     CATS.map((c, i) => `<div class="card"><div class="cat-label"><span class="no">${i + 1}</span>${esc(c.label)}</div>
       <details class="op-list" id="ops-${c.key}"><summary>모둠원 의견 보기</summary><div class="op-body"></div></details>
       <textarea class="inp" data-draft="${c.key}" ${ro ? "readonly" : ""}></textarea><div class="save-st" id="dst-${c.key}"></div>
-      <div class="chips" data-chips="${c.key}" style="margin-top:6px">${AI_MODES.map(m => `<button class="chip ${(S.aiMode[c.key] || "essay") === m.k ? "on" : ""}" data-mode="${m.k}">${m.l}</button>`).join("")}</div>
-      <div class="row" style="margin-top:8px"><button class="btn sec sm" data-ai="${c.key}">✨ AI 도움</button><span class="small muted">모둠원 의견을 바탕으로 정리합니다</span></div>
+      <div class="row" style="margin-top:8px"><button class="btn sec sm" data-ai="${c.key}">✨ AI 피드백</button><span class="small muted">모둠원이 쓴 내용을 바탕으로 피드백합니다</span></div>
       <div class="ai-out hidden" id="ai-${c.key}"><div class="ai-text"></div><div class="row">
-        <button class="btn sm" data-ins="replace" data-k="${c.key}">바꿔 넣기</button><button class="btn sec sm" data-ins="append" data-k="${c.key}">아래에 추가</button><button class="btn ghost sm" data-ins="close" data-k="${c.key}">닫기</button></div></div>
+        <button class="btn ghost sm" data-ins="close" data-k="${c.key}">닫기</button></div></div>
     </div>`).join("") +
     `</div><div class="card" style="margin-top:16px"><h3>📤 의견공유</h3><p class="muted small" style="margin:0 0 10px">아래 버튼을 눌러야 모둠 결과물이 <b>전체 공유</b> 칸으로 넘어가고 투표 대상이 됩니다. 수정 후 다시 누르면 갱신됩니다.</p>
       <div id="shareSt" class="small" style="margin-bottom:8px"></div><button class="btn big acc" id="shareBtn" ${ro ? "disabled" : ""}>의견공유 (전체 결과물로 제출)</button></div>`;
@@ -1176,19 +1177,9 @@ function buildGroup(tb, g) {
     ta.addEventListener("input", () => { autosize(ta); $("#dst-" + k).textContent = "저장 중…"; saveDraft[k](ta.value); });
   });
   tb.onclick = async e => {
-    const chip = e.target.closest("[data-mode]");
-    if (chip) { const k = chip.parentElement.dataset.chips; S.aiMode[k] = chip.dataset.mode; $$(".chip", chip.parentElement).forEach(c => c.classList.toggle("on", c === chip)); return; }
     const ai = e.target.closest("[data-ai]"); if (ai) { runAI(g, ai.dataset.ai, ai); return; }
     const ins = e.target.closest("[data-ins]");
-    if (ins) {
-      const k = ins.dataset.k, box = $("#ai-" + k), ta = $(`textarea[data-draft="${k}"]`);
-      if (ins.dataset.ins !== "close") {
-        const txt = box._text || "";
-        ta.value = ins.dataset.ins === "replace" ? txt : (ta.value ? ta.value.trimEnd() + "\n\n" : "") + txt;
-        autosize(ta); saveDraft[k](ta.value); toast("모둠 결과물에 반영했습니다.");
-      }
-      box.classList.add("hidden"); return;
-    }
+    if (ins) { $("#ai-" + ins.dataset.k).classList.add("hidden"); return; }
     if (e.target.id === "aiAll") runAIAll(g, e.target);
     if (e.target.id === "shareBtn") shareGroup(g);
   };
@@ -1211,7 +1202,7 @@ function patchGroup(g) {
 function opinionsText(g, k) {
   return membersOf(g).map(id => ((S.opinions[id] || {})[k] || "").trim()).filter(Boolean);
 }
-function buildPrompt(cat, mode, ops, draft) {
+function buildPrompt(cat, ops, draft) {
   return `당신은 고등학교 교직원 대토론회에서 모둠의 토의 기록을 돕는 조력자입니다.
 대토론회 주제: ${C.theme}
 토의 항목: ${cat.label}
@@ -1223,22 +1214,22 @@ ${ops.length ? ops.map(o => "- " + o.replace(/\n+/g, " ")).join("\n") : "(없음
 ${draft || "(없음)"}
 
 [요청]
-${mode.ins}
+${AI_FEEDBACK}
 
 [규칙]
-- 의견에 없는 사실이나 통계를 지어내지 마세요.
+- 모둠원 의견과 정리본에 있는 내용만 근거로 삼으세요. 의견에 없는 사실, 통계, 사례를 지어내지 마세요.
 - 사람 이름을 쓰지 마세요.
-- 한국어 논술체(~한다, ~이다)로 쓰세요.
+- 존댓말(~습니다)로 쓰세요.
 - 마크다운 기호(#, *, **)를 쓰지 마세요.`;
 }
 async function runAI(g, k, btn) {
   if (S.aiBusy[k]) return;
-  const cat = CATS.find(c => c.key === k), mode = AI_MODES.find(m => m.k === (S.aiMode[k] || "essay"));
+  const cat = CATS.find(c => c.key === k);
   const ops = opinionsText(g, k), draft = ($(`textarea[data-draft="${k}"]`) || {}).value || "";
-  if (!ops.length && !draft.trim()) { toast("정리할 의견이 아직 없습니다."); return; }
-  S.aiBusy[k] = true; const old = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> 정리 중…`; btn.disabled = true;
+  if (!ops.length && !draft.trim()) { toast("피드백할 내용이 아직 없습니다. 의견이나 결과물을 먼저 써 주세요."); return; }
+  S.aiBusy[k] = true; const old = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> 읽는 중…`; btn.disabled = true;
   try {
-    const text = await callAI(buildPrompt(cat, mode, ops, draft), false, { cat, mode, ops, draft });
+    const text = await callAI(buildPrompt(cat, ops, draft), false, { cat, ops, draft });
     const box = $("#ai-" + k); box._text = text.trim(); $(".ai-text", box).textContent = text.trim(); box.classList.remove("hidden");
   } catch (e) { toast("AI 오류: " + e.message, 4500); }
   finally { S.aiBusy[k] = false; btn.innerHTML = old; btn.disabled = false; }
@@ -1246,8 +1237,7 @@ async function runAI(g, k, btn) {
 async function runAIAll(g, btn) {
   const d = S.drafts["g" + g] || {};
   const parts = CATS.map(c => ({ c, ops: opinionsText(g, c.key), draft: d[c.key] || "" }));
-  if (!parts.some(p => p.ops.length || p.draft.trim())) { toast("정리할 의견이 아직 없습니다."); return; }
-  const essay = AI_MODES[0];
+  if (!parts.some(p => p.ops.length || p.draft.trim())) { toast("피드백할 내용이 아직 없습니다. 의견이나 결과물을 먼저 써 주세요."); return; }
   const prompt = `당신은 고등학교 교직원 대토론회에서 모둠의 토의 기록을 돕는 조력자입니다.
 대토론회 주제: ${C.theme}
 아래는 한 모둠의 항목별 개인 의견과 현재 정리본입니다.
@@ -1259,24 +1249,19 @@ ${p.ops.length ? p.ops.map(o => "- " + o.replace(/\n+/g, " ")).join("\n") : "(�
 ${p.draft || "(없음)"}`).join("\n\n")}
 
 [요청]
-각 항목을 따로 정리하세요. ${essay.ins}
+각 항목마다 따로 피드백하세요. ${AI_FEEDBACK}
 의견과 정리본이 모두 없는 항목은 빈 문자열로 두세요.
-반드시 JSON 객체 하나로만 답하세요. 키: ${CATS.map(c => `"${c.key}"`).join(", ")}. 값: 정리된 글(문자열, 줄바꿈은 \\n).
+반드시 JSON 객체 하나로만 답하세요. 키: ${CATS.map(c => `"${c.key}"`).join(", ")}. 값: 피드백 글(문자열, 줄바꿈은 \\n).
 
 [규칙]
-- 의견에 없는 사실이나 통계를 지어내지 마세요. 사람 이름을 쓰지 마세요.
-- 한국어 논술체(~한다, ~이다). 마크다운 기호를 쓰지 마세요.`;
-  const old = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> ${CATS.length}개 항목 정리 중… (최대 1분)`; btn.disabled = true;
+- 모둠원 의견과 정리본에 있는 내용만 근거로 삼으세요. 없는 사실, 통계, 사례를 지어내지 마세요. 사람 이름을 쓰지 마세요.
+- 존댓말(~습니다). 마크다운 기호를 쓰지 마세요.`;
+  const old = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> ${CATS.length}개 항목 읽는 중… (최대 1분)`; btn.disabled = true;
   try {
     const raw = await callAI(prompt, true, { all: parts });
     let obj; try { obj = JSON.parse(raw.replace(/^```(json)?|```$/g, "").trim()); } catch (e) { throw new Error("AI 응답 형식을 읽지 못했습니다. 다시 시도해 주세요."); }
-    const html = CATS.map(c => `<div style="margin-bottom:12px"><b style="color:var(--pri-d)">${esc(c.label)}</b><div style="white-space:pre-wrap;line-height:1.6;font-size:14.5px">${esc(obj[c.key] || "(내용 없음)")}</div></div>`).join("");
-    const v = await modal({ title: "✨ 모둠 전체 AI 정리 결과", html, wide: true, buttons: [{ label: "닫기", cls: "ghost", value: false }, { label: "모든 항목에 바꿔 넣기", value: true }] });
-    if (v) {
-      const upd = { [`drafts/g${g}/updatedAt`]: TS }; CATS.forEach(c => { if (obj[c.key]) upd[`drafts/g${g}/${c.key}`] = String(obj[c.key]); });
-      await DB.update(upd); toast("모둠 결과물에 반영했습니다.");
-      CATS.forEach(c => { const ta = $(`textarea[data-draft="${c.key}"]`); if (ta && obj[c.key]) { ta.value = String(obj[c.key]); autosize(ta); } });
-    }
+    const html = CATS.map(c => `<div style="margin-bottom:12px"><b style="color:var(--pri-d)">${esc(c.label)}</b><div style="white-space:pre-wrap;line-height:1.6;font-size:14.5px">${esc(obj[c.key] || "(작성된 내용이 없어 피드백하지 않았습니다)")}</div></div>`).join("");
+    await modal({ title: "✨ 모둠 전체 AI 피드백", html: `<p class="small muted" style="margin:0 0 12px">피드백을 참고해 모둠 결과물을 직접 다듬어 주세요.</p>` + html, wide: true, buttons: [{ label: "닫기", value: true }] });
   } catch (e) { toast("AI 오류: " + e.message, 4500); }
   finally { btn.innerHTML = old; btn.disabled = false; }
 }
@@ -1286,9 +1271,9 @@ async function callAI(prompt, json, demoInfo) {
   return j.text || "";
 }
 function demoAI(json, d) {
-  const essayOf = (label, ops) => ops.length ? `서론\n${label} 영역에서 학생주도성을 높이기 위한 방향을 함께 모색하였다.\n\n본론\n${ops.slice(0, 4).map((o, i) => `${["첫째", "둘째", "셋째", "넷째"][i]}, ${o.replace(/\n+/g, " ")}`).join("\n")}\n\n결론\n이상의 의견을 차년도 교육계획에 반영하여 실천하고자 한다.\n(※ 데모 모드: Apps Script 연결 후 실제 Gemini가 정리합니다)` : "";
-  if (json) { const o = {}; d.all.forEach(p => o[p.c.key] = essayOf(p.c.label, p.ops.length ? p.ops : (p.draft ? [p.draft] : []))); return JSON.stringify(o); }
-  return essayOf(d.cat.label, d.ops.length ? d.ops : [d.draft]) || "(데모) 정리할 내용이 없습니다.";
+  const fb = (ops, draft) => (ops.length || (draft || "").trim()) ? `잘된 점\n- 모둠원 ${ops.length}명의 의견이 모였습니다.\n\n결과물에 아직 반영되지 않은 모둠원 의견\n- ${draft && draft.trim() ? "없음" : "아직 결과물이 비어 있습니다. 의견을 묶어 정리해 보세요."}\n\n더 구체화하면 좋을 점(질문 형태로)\n- 누가, 언제부터 실천할 수 있을까요?\n\n정리 방향 제안\n- 공통된 의견부터 묶어 보세요.\n(※ 데모 모드: Apps Script 연결 후 실제 Gemini가 피드백합니다)` : "";
+  if (json) { const o = {}; d.all.forEach(p => o[p.c.key] = fb(p.ops, p.draft)); return JSON.stringify(o); }
+  return fb(d.ops, d.draft) || "(데모) 피드백할 내용이 없습니다.";
 }
 async function shareGroup(g) {
   const d = {}; CATS.forEach(c => { const ta = $(`textarea[data-draft="${c.key}"]`); d[c.key] = (ta ? ta.value : (S.drafts["g" + g] || {})[c.key] || "").trim(); });
