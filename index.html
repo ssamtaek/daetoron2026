@@ -255,6 +255,7 @@ a.btn{text-decoration:none;display:inline-block}
 .hello-with span{width:100%;font-weight:800;margin-bottom:2px}
 .hello-with i{font-style:normal;background:var(--cream2);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .credit{position:fixed;left:0;right:0;bottom:16px;text-align:center;font-size:11px;font-weight:600;letter-spacing:.3px;color:rgba(255,248,228,.72);pointer-events:none;z-index:1;white-space:nowrap}
+.exit-btn{background:#c0392b!important;color:#fff!important;border-color:#7a1d14!important;display:inline-flex;align-items:center;gap:5px}.exit-btn:hover{background:#a93226!important}
 .lobby-hd{display:flex;align-items:center;gap:10px;margin:0 0 10px}
 .mtog{cursor:pointer;display:inline-flex;gap:2px;padding:3px;background:var(--cream2);border:1.5px solid var(--ink);border-radius:10px;flex:none}
 .mtog button{pointer-events:none;width:36px;height:30px;border:0;border-radius:7px;background:transparent;color:var(--sub);display:inline-flex;align-items:center;justify-content:center;padding:0}
@@ -381,10 +382,10 @@ a.btn{text-decoration:none;display:inline-block}
 
 /* ---------- admin ---------- */
 .admin{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:0 0 64px}
-.ahead{padding:14px 44px 8px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#fff}
+.ahead{padding:14px 44px 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff}
 .ahead .ttl{font-family:var(--chalk);font-size:34px;color:rgba(255,255,255,.85);transform:rotate(-4deg);font-weight:400}
-.ahead .phase{display:flex;gap:6px;flex-wrap:wrap}
-.ahead .phase span{padding:6px 12px;border-radius:999px;font-size:13px;font-weight:800;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);border:1.5px dashed rgba(255,255,255,.35)}
+.ahead .phase{display:flex;gap:4px;flex-wrap:wrap}
+.ahead .phase span{padding:5px 9px;border-radius:999px;font-size:12.5px;font-weight:800;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);border:1.5px dashed rgba(255,255,255,.35)}
 .ahead .phase span.on{background:var(--cream2);color:var(--board-d);border:2px solid var(--ink)}
 .ahead .conn{color:rgba(255,255,255,.85)}
 .ahead select{border:1.5px solid rgba(255,255,255,.5);border-radius:999px;background:transparent;color:#fff;padding:4px 8px;font-size:13px;font-weight:700}
@@ -1562,7 +1563,7 @@ function renderAdmin(force) {
     adminBuilt = true; app.onclick = null;
     app.innerHTML = `<div class="admin"><div class="ahead"><span class="ttl">Admin</span><div class="phase" id="aPhase"></div>
       <span class="grow"></span><span class="conn"></span><span id="aCount" class="small"></span><label class="small">화면 ${uiSelectHTML()}</label><button class="btn sm ghost" id="aQR" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.7)">QR 크게 보기</button><button class="btn sm acc" id="aMain"></button>
-      <button class="btn sm ghost" id="aExit" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">나가기</button></div>
+      <button class="btn sm exit-btn" id="aExit" title="관리자 화면 나가기"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>나가기</button></div>
       <div class="arow"><div class="apanel"><div class="atab-pill"><span id="dockCur"></span></div><section class="abody" id="abody"></section></div>
       <aside class="qrside hidden" id="qrSide"><button class="qr-x" id="qrX" aria-label="QR 닫기">✕</button><div class="qr-lb">QR로 입장하세요</div>
         ${C.qrApi ? `<div class="qr-img"><img src="${C.qrApi + encodeURIComponent(encodeURI(joinUrl()))}" alt="입장 QR"></div>` : ""}
