@@ -37,13 +37,13 @@ window.CONFIG = {
   theme: "AI시대 교육과 학생주도성 신장",
   meta: "2026. 12. 16.(수) 14:30 · 1층 시청각실",
 
-  // 5) 관리자 모드 진입: 숨은 버튼을 정해진 순서로 누르기
-  //    숨은 버튼 이름: TL(왼쪽 위 모서리), TR(오른쪽 위), BL(왼쪽 아래), BR(오른쪽 아래), TITLE(첫 화면 제목 글자)
-  //    예) ["TL","TL","TR","BR"]  → 왼쪽 위 2번, 오른쪽 위 1번, 오른쪽 아래 1번
+  // 5) 관리자 모드 진입: 맨 위 제목 배지("2026학년도 교직원 대토론회")를 마우스로 clicks번 누른 뒤,
+  //    키보드로 word를 입력 (한/영 상태와 관계없이 자판 위치로 인식)
   admin: {
-    sequence: ["TL", "TL", "TR", "TR", "BR", "BR", "BL", "BL"],   // 현재: 모서리마다 2번씩, 총 8번
-    timeoutMs: 10000,     // 이 시간(ms) 안에 순서를 끝내야 함
-    pin: ""               // 순서 입력 뒤 추가 비밀번호(선택). 비워 두면 묻지 않음.
+    clicks: 2,            // 제목 배지 클릭 횟수
+    word: "admin",        // 이어서 입력할 단어
+    timeoutMs: 10000,     // 첫 클릭부터 이 시간(ms) 안에 끝내야 함
+    pin: ""               // 추가 비밀번호(선택). 비워 두면 묻지 않음.
   },
 
   // 6) 모둠 편성 기준
@@ -116,8 +116,7 @@ label.lb{display:block;font-weight:700;margin:12px 0 6px}
 .card.plain{padding-left:18px}.card.plain::before,.card.plain::after{display:none}
 
 /* hidden admin zones */
-.hz{position:fixed;width:30px;height:30px;z-index:9000;background:transparent;-webkit-tap-highlight-color:transparent}
-#hz-TL{left:0;top:0}#hz-TR{right:0;top:0}#hz-BL{left:0;bottom:0}#hz-BR{right:0;bottom:0}
+.titlepill span[data-hz]{cursor:default;user-select:none}
 
 /* ---------- stage: chalk deco + cream panel ---------- */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -337,8 +336,6 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 </head>
 <body>
 <div id="app"><div class="big-center"><span class="spin"></span><p class="muted">불러오는 중…</p></div></div>
-<div class="hz" id="hz-TL" data-hz="TL"></div><div class="hz" id="hz-TR" data-hz="TR"></div>
-<div class="hz" id="hz-BL" data-hz="BL"></div><div class="hz" id="hz-BR" data-hz="BR"></div>
 <div id="toast"></div>
 <script type="module">
 /* =====================================================================
@@ -488,13 +485,18 @@ function autosize(ta) { ta.style.height = "auto"; ta.style.height = Math.max(96,
 /* =====================================================================
    관리자 진입: 숨은 버튼 순서
    ===================================================================== */
-let seq = [], seqT = 0;
+let adClicks = 0, adStart = 0, adTyped = "";
+const adExpired = () => Date.now() - adStart > C.admin.timeoutMs;
 document.addEventListener("click", e => {
-  const z = e.target.closest("[data-hz]"); if (!z) return;
-  const t = Date.now(); if (t - seqT > C.admin.timeoutMs) seq = []; seqT = t;
-  seq.push(z.dataset.hz);
-  const need = C.admin.sequence; if (seq.length > need.length) seq = seq.slice(-need.length);
-  if (need.length && need.join() === seq.join()) { seq = []; tryAdmin(); }
+  if (!e.target.closest("[data-hz]")) return;
+  if (adExpired() || adClicks >= C.admin.clicks) { adClicks = 0; adStart = Date.now(); adTyped = ""; }
+  adClicks++;
+});
+document.addEventListener("keydown", e => {
+  if (S.admin || adClicks < C.admin.clicks || adExpired()) return;
+  const m = /^Key([A-Z])$/.exec(e.code || ""); if (!m) return;
+  adTyped = (adTyped + m[1].toLowerCase()).slice(-C.admin.word.length);
+  if (adTyped === C.admin.word.toLowerCase()) { adClicks = 0; adTyped = ""; e.preventDefault(); tryAdmin(); }
 });
 async function tryAdmin() {
   if (S.admin) return;
