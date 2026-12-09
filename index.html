@@ -174,7 +174,14 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .btn-away.on{background:var(--away);color:#fff}
 .notice{margin:12px 16px 0;background:#fff8e6;border:1.5px solid #e2c27a;color:#7a4c08;border-radius:8px;padding:11px 14px;font-weight:800;font-size:15px}
 #pbody{padding:16px 16px 16px}
-.notice{flex:none}
+.notice{flex:none;display:flex;align-items:flex-start;gap:10px}
+.notice .nt-tx{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
+.nt-at{flex:none;font-size:11px;font-weight:700;color:#a07a3a;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.notice-pop{position:fixed;z-index:9800;top:96px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35);border-width:2px;padding-right:34px;animation:npIn .25s ease-out}
+.notice-pop .np-x{position:absolute;top:4px;right:6px;font-size:14px;line-height:1;color:#a07a3a;padding:4px;font-weight:900}
+.notice-pop .np-bar{position:absolute;left:0;bottom:0;height:3px;background:#e2c27a;border-radius:0 0 0 6px;animation:npBar 10s linear forwards}
+@keyframes npIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes npBar{from{width:100%}to{width:0}}
 .tabs{display:flex;gap:4px;background:var(--cream2);border:2px solid var(--ink);padding:4px;border-radius:999px;margin-bottom:16px;position:sticky;top:0;z-index:40;box-shadow:0 4px 0 var(--cream)}
 .tabs button{flex:1;border:0;background:transparent;border-radius:999px;padding:9px 4px;font-weight:800;font-size:14px;color:var(--sub)}
 .tabs button.on{background:var(--board-d);color:#fff}
@@ -865,12 +872,46 @@ function groupBanner(g) {
   return `<div class="mygroup"><div class="hub"><div class="lbl">우리 모둠</div><div class="num">${g}</div><div class="unit">모둠</div></div>
     <div class="conn-line"></div><div class="card roomcard"><div class="lbl2">이동 교실</div><div class="room">${esc(roomOf(g))}</div></div></div>`;
 }
+/* ---- 공지: 게시 시각 + 바로 볼 수 없을 때 10초 팝업 ---- */
+function fmtNoticeAt(t) {
+  if (!t) return ""; const d = new Date(t), z = n => String(n).padStart(2, "0");
+  return `${z(d.getMonth() + 1)}. ${z(d.getDate())}. ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
+}
+function noticeInner() {
+  return `<span class="nt-tx">📢 ${esc(S.state.notice)}</span>${S.state.noticeAt ? `<span class="nt-at">${fmtNoticeAt(S.state.noticeAt)}</span>` : ""}`;
+}
+// 공지 띠를 지금 바로 볼 수 없는 상태: 창이 가려짐(다른 앱·탭), 자리비움, 확인창이 열림, 휴대폰·태블릿에서 입력 중(키보드가 화면을 가림)
+function noticeBlocked() {
+  const me = S.participants[S.pid] || {};
+  const ae = document.activeElement;
+  const typing = ae && ae.matches && ae.matches("input,textarea,select") && matchMedia("(pointer:coarse)").matches;
+  return document.hidden || !!me.away || !!document.querySelector(".mback") || !!typing;
+}
+let npSeen = null, npEl = null, npTimer = 0, npWatch = 0;
+function closeNoticePopup() { if (npEl) npEl.remove(); npEl = null; clearTimeout(npTimer); clearInterval(npWatch); }
+function checkNoticePopup() {
+  const key = S.state.notice ? (S.state.noticeAt || "") + "|" + S.state.notice : "";
+  if (npSeen === null) { npSeen = key; return; }   // 처음 화면을 열 때 이미 있던 공지는 띠로만 표시
+  if (!key) { npSeen = key; closeNoticePopup(); return; }
+  if (key === npSeen) return;
+  npSeen = key; closeNoticePopup();
+  if (!noticeBlocked()) return;
+  const ph = $(".phone"), r = ph ? ph.getBoundingClientRect() : { left: 0, width: innerWidth };
+  npEl = document.createElement("div"); npEl.className = "notice notice-pop"; npEl.setAttribute("role", "alert");
+  npEl.style.left = (r.left + 16) + "px"; npEl.style.width = (r.width - 32) + "px"; npEl.style.margin = "0";
+  npEl.innerHTML = noticeInner() + `<span class="np-x" aria-label="닫기">✕</span><span class="np-bar"></span>`;
+  npEl.onclick = e => { e.stopPropagation(); closeNoticePopup(); };
+  document.body.appendChild(npEl);
+  npTimer = setTimeout(closeNoticePopup, 10000);
+  npWatch = setInterval(() => { if (!document.hidden && !noticeBlocked()) closeNoticePopup(); }, 400);
+}
 function patchPhone() {
   const me = S.participants[S.pid]; if (!me) return;
   const g = myGroup();
   const sub = $("#meSub"); if (sub) sub.textContent = g ? `${g}모둠 · ${roomOf(g)}` : "입장 완료";
   const ab = $("#awayBtn"); if (ab) { ab.textContent = me.away ? "자리비움 해제" : "자리비움"; ab.classList.toggle("on", !!me.away); }
-  const nt = $("#notice"); if (nt) { nt.textContent = S.state.notice ? "📢 " + S.state.notice : ""; nt.classList.toggle("hidden", !S.state.notice); }
+  const nt = $("#notice"); if (nt) { nt.innerHTML = S.state.notice ? noticeInner() : ""; nt.classList.toggle("hidden", !S.state.notice); }
+  checkNoticePopup();
   const rm = $(".mygroup .room"); if (rm && g) rm.textContent = roomOf(g);
   const ph = phase();
   if (ph === "lobby") patchLobby();
@@ -1435,7 +1476,8 @@ function aSettings(body) {
   if (body.contains(document.activeElement) && document.activeElement.id === "sNotice") return;
   body.innerHTML = `<h2>설정 · 관리</h2>
     <div class="card"><h3>📢 참가자 화면 공지</h3><textarea class="inp" id="sNotice" style="min-height:60px">${esc(S.state.notice || "")}</textarea>
-      <div class="row" style="margin-top:8px"><button class="btn sm" id="sNoticeGo">공지 표시</button><button class="btn ghost sm" id="sNoticeClear">공지 지우기</button><span class="small muted">예: 1차 분임토의 시작(15:00까지) / 2차 분임토의 / 시청각실로 모여 주세요</span></div></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="sNoticeGo">공지 표시</button><button class="btn ghost sm" id="sNoticeClear">공지 지우기</button><span class="small muted">예: 1차 분임토의 시작(15:00까지) / 2차 분임토의 / 시청각실로 모여 주세요</span></div>
+      ${S.state.notice && S.state.noticeAt ? `<p class="small muted" style="margin:8px 0 0">게시 중 · ${fmtNoticeAt(S.state.noticeAt)}</p>` : ""}</div>
     <div class="card"><h3>📋 명단·이동교실</h3><p class="small muted" style="margin:0 0 8px">현재 명단 ${S.roster.length}명 · 출처: ${{ db: "Firebase에 저장된 시트 명단", sheet: "Google 시트", sample: "샘플 명단" }[S.rosterSource] || "-"} · 교실 ${Object.keys(S.rooms).length}개 ${C.sheetApiUrl ? "" : "<b>(sheetApiUrl 미설정: 샘플 사용)</b>"}</p>
       <button class="btn sm" id="sSync">시트에서 명단·교실 다시 불러오기</button></div>
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
@@ -1443,8 +1485,8 @@ function aSettings(body) {
     <div class="card"><h3>🧪 리허설 도구</h3><div class="row"><button class="btn sm sec" id="sTest">테스트 참가자 20명 추가</button><button class="btn sm ghost" id="sTestDel">테스트 참가자 삭제</button></div></div>
     <div class="card"><h3>⚠️ 초기화</h3><div class="row"><button class="btn sm danger" data-reset="words">워드클라우드</button><button class="btn sm danger" data-reset="votes">투표</button><button class="btn sm danger" data-reset="groups">모둠 편성</button><button class="btn sm danger" data-reset="all">전체 초기화(명단 제외)</button></div></div>
     <p class="small muted">모드: ${S.demo ? "<b>데모 모드</b> (Firebase 미설정, 이 브라우저 안에서만 동작)" : "Firebase 연결"} · 행사 구분값: ${esc(C.eventId)}</p>`;
-  $("#sNoticeGo").onclick = async () => { await DB.set("state/notice", $("#sNotice").value.trim() || null); toast("공지를 표시했습니다."); };
-  $("#sNoticeClear").onclick = async () => { await DB.set("state/notice", null); $("#sNotice").value = ""; toast("공지를 지웠습니다."); };
+  $("#sNoticeGo").onclick = async () => { const v = $("#sNotice").value.trim(); await DB.update({ "state/notice": v || null, "state/noticeAt": v ? TS : null }); toast("공지를 표시했습니다."); renderAdmin(); };
+  $("#sNoticeClear").onclick = async () => { await DB.update({ "state/notice": null, "state/noticeAt": null }); $("#sNotice").value = ""; toast("공지를 지웠습니다."); renderAdmin(); };
   $("#sSync").onclick = () => syncRosterFromSheet(false);
   $("#sCsv").onclick = () => download(`대토론회_결과_${stamp()}.csv`, "﻿" + resultRows().map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
   $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
