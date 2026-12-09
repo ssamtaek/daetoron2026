@@ -275,18 +275,23 @@ a.btn{text-decoration:none;display:inline-block}
 .cat-label{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;margin-bottom:10px}
 .cat-label .no{width:30px;height:30px;border-radius:50%;background:var(--cream2);color:var(--ink);border:2px solid var(--ink);font-size:14px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .op-list{margin-bottom:10px}
-.op-list summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 16px;font-weight:800;font-size:14.5px;color:var(--pri-d);cursor:pointer;background:var(--cream2);border:2px solid var(--ink);border-radius:999px;box-shadow:0 2px 0 var(--ink);-webkit-user-select:none;user-select:none;transition:transform .05s}
+.op-list summary{list-style:none;display:flex;align-items:center;gap:8px;padding:7px 12px;font-weight:700;font-size:13.5px;color:var(--pri-d);cursor:pointer;background:#fffdf7;border:1px solid #cbbf9f;border-radius:8px;-webkit-user-select:none;user-select:none;transition:background .15s,border-color .15s}
 .op-list summary::-webkit-details-marker{display:none}
-.op-list summary::before{content:"👀";font-size:15px}
-.op-list summary::after{content:"펼치기 ▾";margin-left:auto;font-size:12.5px;color:#fff;background:var(--board-d);border-radius:999px;padding:3px 10px;white-space:nowrap}
-.op-list[open] summary::after{content:"접기 ▴"}
-.op-list summary:active{transform:translateY(2px);box-shadow:none}
-@media (hover:hover){.op-list summary:hover{background:#e6eee8}}
-.op-list[open] summary{border-radius:14px 14px 0 0;box-shadow:none}
-.op-list .op-body{background:#f8f6ee;border:2px solid var(--ink);border-top:0;border-radius:0 0 12px 12px;padding:2px 14px}
-.op-list .op-body:empty{display:none}
+.op-list summary::before{content:"";width:0;height:0;border-left:6px solid var(--pri-d);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;transition:transform .15s;flex:none}
+.op-list[open] summary::before{transform:rotate(90deg)}
+.op-list summary::after{content:"펼치기";margin-left:auto;font-size:12px;font-weight:600;color:var(--sub)}
+.op-list[open] summary::after{content:"접기"}
+@media (hover:hover){.op-list summary:hover{background:#fbf6e8;border-color:#a99d7c}}
+.op-list summary:active{background:#f6efdc}
+.op-list .op-body{display:grid;gap:8px;margin-top:8px}
+.op-card{background:#fff;border:1px solid var(--line);border-left:3px solid var(--sage);border-radius:6px;padding:10px 12px 11px}
+.op-hd{display:flex;align-items:center;gap:8px;padding-bottom:7px;margin-bottom:7px;border-bottom:1px dashed var(--line)}
+.op-hd .av{width:24px;height:24px;border-radius:50%;background:var(--board-d);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.op-hd b{font-size:14px;color:var(--ink)}
+.op-tx{font-size:14px;line-height:1.65;white-space:pre-wrap;color:#3a3933;word-break:break-word}
 .op-item{border-top:1px dashed var(--line);padding:8px 0;font-size:14px;line-height:1.55;white-space:pre-wrap}
 .op-item b{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}
+.op-none{font-size:13px;color:var(--sub);padding:8px 2px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1.5px solid var(--edge);background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:800;color:var(--sub)}
 .chip.on{border-color:var(--ink);background:var(--board-d);color:#fff}
@@ -1189,7 +1194,7 @@ function patchGroup(g) {
   CATS.forEach(c => {
     const box = $(`#ops-${c.key} .op-body`); if (!box) return;
     const items = mem.map(id => ({ p: S.participants[id], t: ((S.opinions[id] || {})[c.key] || "").trim() })).filter(x => x.t);
-    box.innerHTML = items.length ? items.map(x => `<div class="op-item"><b>${esc(x.p.name)}</b>${esc(x.t)}</div>`).join("") : `<div class="op-item muted">아직 작성된 의견이 없습니다.</div>`;
+    box.innerHTML = items.length ? items.map(x => `<div class="op-card"><div class="op-hd"><span class="av">${esc((x.p.name || "?").slice(0, 1))}</span><b>${esc(x.p.name)}</b></div><div class="op-tx">${esc(x.t)}</div></div>`).join("") : `<div class="op-none">아직 작성된 의견이 없습니다.</div>`;
     const sm = $(`#ops-${c.key} summary`); if (sm) sm.textContent = `모둠원 의견 보기 (${items.length}/${mem.length}명 작성)`;
     const ta = $(`textarea[data-draft="${c.key}"]`);
     if (ta && document.activeElement !== ta && !$("#dst-" + c.key).textContent.startsWith("저장 중")) {
