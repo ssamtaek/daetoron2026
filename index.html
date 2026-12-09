@@ -370,7 +370,9 @@ a.btn{text-decoration:none;display:inline-block}
 .wc-wrap .card{flex:1;min-height:300px;margin:0;padding:10px}
 .wc-wrap .cloud{height:100%}
 .wc-reset{position:absolute;top:10px;right:10px;z-index:3;opacity:.55}
-.wc-reset:hover{opacity:1}
+.wc-reset:hover,.wc-reset.armed{opacity:1}
+.btn.armed{background:#8c1d14;color:#fff;border-color:#8c1d14;animation:armPulse .6s ease-in-out infinite alternate}
+@keyframes armPulse{from{box-shadow:0 0 0 0 rgba(217,72,59,.5)}to{box-shadow:0 0 0 5px rgba(217,72,59,.15)}}
 .abody h2{margin:0 0 14px;color:var(--board-d)}
 .stat{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .stat .s{background:#fff;border:1.5px solid var(--edge);border-radius:999px;padding:8px 16px;font-weight:800}
@@ -1502,7 +1504,12 @@ function aCloud(body) {
   if (!$("#aCloudBox", body)) {
     body.innerHTML = `<div class="wc-wrap"><div class="card plain"><button class="btn ghost sm wc-reset" id="wcReset">초기화</button><div class="cloud" id="aCloudBox"></div></div></div>`;
     $("#aCloudBox")._opt = { max: 120, min: 20, limit: 150 };
-    $("#wcReset").onclick = async () => { if (await confirmBox("워드클라우드 초기화", "모든 답변을 지웁니다.", "초기화", "danger")) await DB.remove("words"); };
+    $("#wcReset").onclick = async e => {
+      const b = e.currentTarget;
+      if (armed("wc")) { S.armed = null; b.classList.remove("armed"); b.textContent = "초기화"; await DB.remove("words"); toast("워드클라우드를 초기화했습니다."); return; }
+      arm("wc"); b.classList.add("armed"); b.textContent = "⚠ 한 번 더 누르면 초기화";
+      setTimeout(() => { if (!armed("wc")) { b.classList.remove("armed"); b.textContent = "초기화"; } }, 3100);
+    };
   }
   renderCloud($("#aCloudBox"), list, $("#aCloudBox")._opt);
 }
@@ -1762,7 +1769,8 @@ function aSettings(body) {
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
       <p class="small muted" style="margin:8px 0 0">개인 의견·모둠 결과물·전체 결과물·투표 결과가 모두 담깁니다. 행사 후 꼭 저장해 두세요.</p></div>
     <div class="card"><h3>🧪 리허설 도구</h3><div class="row"><button class="btn sm sec" id="sTest">테스트 참가자 20명 추가</button><button class="btn sm ghost" id="sTestDel">테스트 참가자 삭제</button></div></div>
-    <div class="card"><h3>⚠️ 초기화</h3><div class="row"><button class="btn sm danger" data-reset="words">워드클라우드</button><button class="btn sm danger" data-reset="votes">투표</button><button class="btn sm danger" data-reset="groups">모둠 편성</button><button class="btn sm danger" data-reset="all">전체 초기화(명단·추가 안건 제외)</button></div></div>
+    <div class="card"><h3>⚠️ 초기화</h3><div class="row">${[["words", "워드클라우드"], ["votes", "투표"], ["groups", "모둠 편성"], ["all", "전체 초기화(명단·추가 안건 제외)"]].map(([k, l]) => `<button class="btn sm danger ${armed("rs_" + k) ? "armed" : ""}" data-reset="${k}">${armed("rs_" + k) ? "⚠ 한 번 더 누르면 초기화" : l}</button>`).join("")}</div>
+      <p class="small muted" style="margin:8px 0 0">버튼을 누른 뒤 3초 안에 한 번 더 누르면 초기화됩니다. 되돌릴 수 없습니다.</p></div>
     <p class="small muted">모드: ${S.demo ? "<b>데모 모드</b> (Firebase 미설정, 이 브라우저 안에서만 동작)" : "Firebase 연결"} · 행사 구분값: ${esc(C.eventId)}</p>`;
   $("#sNoticeGo").onclick = async () => { const v = $("#sNotice").value.trim(); await DB.update({ "state/notice": v || null, "state/noticeAt": v ? TS : null }); toast("공지를 표시했습니다."); renderAdmin(); };
   $("#sNoticeClear").onclick = async () => { await DB.update({ "state/notice": null, "state/noticeAt": null }); $("#sNotice").value = ""; toast("공지를 지웠습니다."); renderAdmin(); };
@@ -1772,12 +1780,12 @@ function aSettings(body) {
   $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows() }); toast(`시트 '${j.sheet}' 탭에 저장했습니다.`); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
   $("#sTest").onclick = addTestPeople;
   $("#sTestDel").onclick = async () => { const upd = {}; Object.keys(S.participants).forEach(id => { if (S.participants[id].test) { upd["participants/" + id] = null; upd["assign/" + id] = null; upd["opinions/" + id] = null; upd["votes/" + id] = null; } }); await DB.update(upd); toast("테스트 참가자를 삭제했습니다."); };
-  $$("[data-reset]", body).forEach(b => b.onclick = () => resetData(b.dataset.reset));
+  $$("[data-reset]", body).forEach(b => b.onclick = () => { const k = "rs_" + b.dataset.reset; if (armed(k)) { S.armed = null; resetData(b.dataset.reset); renderAdmin(); } else { arm(k); renderAdmin(); } });
 }
+// 초기화 버튼: 한 번 누르면 3초 동안 "한 번 더 누르면 초기화"로 바뀌고, 그 안에 다시 누르면 실행
+function armed(k) { return !!(S.armed && S.armed.k === k && Date.now() < S.armed.t); }
+function arm(k) { S.armed = { k, t: Date.now() + 3000 }; setTimeout(() => { if (S.armed && S.armed.k === k && Date.now() >= S.armed.t) { S.armed = null; if (S.admin) renderAdmin(); } }, 3050); }
 async function resetData(kind) {
-  const label = { words: "워드클라우드", votes: "투표", groups: "모둠 편성(배정·작성 내용 유지)", all: "전체(참석자·편성·의견·결과·투표·워드클라우드)" }[kind];
-  const v = await modal({ title: "초기화 확인", html: `<b>${esc(label)}</b>을(를) 초기화합니다. 되돌릴 수 없습니다.<br>계속하려면 <b>초기화</b>라고 입력하세요.`, input: { placeholder: "초기화" }, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "초기화", cls: "danger", value: true }] });
-  if (v !== "초기화") { if (v !== false) toast("입력이 맞지 않아 취소했습니다."); return; }
   if (kind === "words") await DB.remove("words");
   if (kind === "votes") await DB.remove("votes");
   if (kind === "groups") await DB.update({ assign: null, "state/groupCount": null, "state/confirmed": false, "state/phase": "lobby", "state/leaders": null });
