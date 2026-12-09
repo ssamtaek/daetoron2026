@@ -61,8 +61,11 @@ window.CONFIG = {
     { key: "c4", label: "기타 안건" }
   ],
 
-  // 8) QR 코드 이미지(관리자 워드클라우드 화면에 표시). 비우면 QR을 표시하지 않습니다.
-  qrApi: "https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=8&data="
+  // 8) QR 코드: 관리자 화면 위쪽 "QR 크게 보기"를 누르면 화면 오른쪽에 표시됩니다.
+  //    joinUrl: QR에 담을 입장 주소(단축 주소). 비우면 이 웹앱 주소를 씁니다.
+  //    qrApi: QR 이미지를 만드는 외부 서비스. 비우면 QR 그림 없이 주소만 표시합니다.
+  joinUrl: "https://joo.is/2026교직원대토론회",
+  qrApi: "https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=10&data="
 };
 </script>
 <style>
@@ -223,12 +226,26 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .ahead .conn{color:rgba(255,255,255,.85)}
 .ahead select{border:1.5px solid rgba(255,255,255,.5);border-radius:999px;background:transparent;color:#fff;padding:4px 8px;font-size:13px;font-weight:700}
 .ahead select option{color:#000}
-.apanel{margin:18px 28px 0;background:var(--cream);border:3px solid var(--ink);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.25);flex:1;min-height:0;display:flex;flex-direction:column}
+.arow{flex:1;min-height:0;display:flex;gap:18px;margin:18px 28px 0}
+.apanel{min-width:0;background:var(--cream);border:3px solid var(--ink);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.25);flex:1;min-height:0;display:flex;flex-direction:column}
 .anav{display:flex;gap:4px;padding:0 20px;overflow-x:auto;justify-content:center;margin-top:-24px;position:relative;z-index:2}
 .anav-in{display:flex;gap:4px;background:var(--cream2);border:3px solid var(--ink);border-radius:999px;padding:5px;box-shadow:0 3px 0 var(--ink)}
 .anav button{border:0;background:none;padding:9px 16px;font-weight:900;color:var(--sub);border-radius:999px;white-space:nowrap;font-size:15px}
 .anav button.on{background:var(--board-d);color:#fff}
 .abody{padding:22px 32px 30px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.qrside{flex:0 0 clamp(300px,32%,520px);background:var(--cream);border:3px solid var(--ink);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 22px;position:relative;min-height:0;overflow:hidden}
+.qrside .qr-lb{font-family:var(--chalk);font-size:34px;color:var(--board-d);line-height:1}
+.qrside .qr-img{background:#fff;border:3px solid var(--ink);border-radius:10px;padding:10px;box-shadow:0 4px 0 var(--ink);width:100%;max-width:min(100%,calc(100dvh - 330px));aspect-ratio:1}
+.qrside .qr-img img{display:block;width:100%;height:100%}
+.qrside .qr-url{font-size:clamp(17px,1.6vw,26px);font-weight:900;color:var(--board-d);text-align:center;word-break:break-all;background:var(--cream2);border:2px solid var(--ink);border-radius:999px;padding:8px 18px}
+.qrside .qr-x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:22px;color:var(--sub);padding:4px 8px}
+.ui-phone .qrside{position:fixed;inset:70px 10px 70px;z-index:8000;flex:none}
+#aQR.on{background:var(--cream2);color:var(--board-d);border-color:var(--ink)}
+.wc-wrap{height:100%;display:flex;flex-direction:column}
+.wc-wrap .card{flex:1;min-height:300px;margin:0;padding:10px}
+.wc-wrap .cloud{height:100%}
+.wc-reset{position:absolute;top:10px;right:10px;z-index:3;opacity:.55}
+.wc-reset:hover{opacity:1}
 .abody h2{margin:0 0 14px;color:var(--board-d)}
 .stat{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .stat .s{background:#fff;border:1.5px solid var(--edge);border-radius:999px;padding:8px 16px;font-weight:800}
@@ -308,7 +325,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .ui-phone .hero{padding:22px 14px 4px}.ui-phone .hero .theme{padding:4px 18px 10px}.ui-phone .hero .theme-tx{font-size:20px}.ui-phone .hero .theme-lb{font-size:19px}
 .ui-phone .chalk-check{font-size:34px}
 .ui-phone .ahead{padding:12px 36px 8px}
-.ui-phone .apanel{margin:16px 8px 0;min-width:0}
+.ui-phone .arow{margin:16px 8px 0}
 .ui-phone .abody{overflow-x:auto}
 .ui-phone .abody{padding:16px 12px}
 .ui-phone .anav{justify-content:flex-start;padding:0 8px}
@@ -330,7 +347,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .ui-tablet #pbody,.ui-tablet .entry{padding-left:24px;padding-right:24px}
 .ui-tablet .me-name{font-size:18px}
 .ui-tablet .tabs button{font-size:16px;padding:11px}
-.ui-tablet .apanel{margin:18px 14px 0}
+.ui-tablet .arow{margin:18px 14px 0;gap:14px}
 .ui-tablet .abody{padding:20px 18px}
 .ui-tablet .board{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 
@@ -694,9 +711,6 @@ function renderCloud(box, list, opt = {}) {
     sp.title = `${it.text} (${it.n})`;
   });
   [...box.querySelectorAll("span[data-k]")].forEach(sp => { if (!keep.has(sp.dataset.k)) sp.remove(); });
-  let empty = box.querySelector(".cloud-empty");
-  if (!list.length) { if (!empty) { empty = document.createElement("div"); empty.className = "cloud-empty muted"; empty.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center"; empty.textContent = "아직 답변이 없습니다"; box.appendChild(empty); } }
-  else if (empty) empty.remove();
 }
 addEventListener("resize", debounce(() => { $$(".cloud").forEach(b => renderCloud(b, wordCounts(), b._opt || {})); }, 300));
 
@@ -868,15 +882,13 @@ function patchPhone() {
 }
 
 /* ---- 대기(워드클라우드) ---- */
-let myWordCount = 0;
 function buildLobby(body) {
   body.innerHTML = `<div class="card"><h3>✅ 입장이 완료되었습니다</h3><p class="muted" style="margin:0">대토론회 시작 전, 진행자의 질문에 자유롭게 답해 주세요. (익명)</p></div>
-    <div class="card"><div class="row"><input class="inp grow" id="wIn" maxlength="30" autocomplete="off" style="flex:1"><button class="btn" id="wGo">보내기</button></div>
-    <div class="small muted" id="wMy" style="margin-top:8px"></div></div>
+    <div class="card"><div class="row"><input class="inp grow" id="wIn" maxlength="30" autocomplete="off" style="flex:1"><button class="btn" id="wGo">보내기</button></div></div>
     <div class="card"><div class="cloud" id="pCloud" style="height:280px"></div></div>`;
   const go = async () => {
     const v = $("#wIn").value.trim(); if (!v) return;
-    $("#wIn").value = ""; myWordCount++; $("#wMy").textContent = `보낸 답변 ${myWordCount}개 · 여러 번 보낼 수 있습니다.`;
+    $("#wIn").value = ""; 
     await DB.push("words", { t: v.slice(0, 30), at: TS }); toast("전송되었습니다.");
   };
   $("#wGo").onclick = go; $("#wIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) go(); });
@@ -1134,9 +1146,15 @@ function renderAdmin(force) {
   if (!adminBuilt || force) {
     adminBuilt = true; app.onclick = null;
     app.innerHTML = `<div class="admin"><div class="ahead"><span class="ttl">Admin</span><div class="phase" id="aPhase"></div>
-      <span class="grow"></span><span class="conn"></span><span id="aCount" class="small"></span><label class="small">화면 ${uiSelectHTML()}</label><button class="btn sm acc" id="aMain"></button>
+      <span class="grow"></span><span class="conn"></span><span id="aCount" class="small"></span><label class="small">화면 ${uiSelectHTML()}</label><button class="btn sm ghost" id="aQR" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.7)">QR 크게 보기</button><button class="btn sm acc" id="aMain"></button>
       <button class="btn sm ghost" id="aExit" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">나가기</button></div>
-      <div class="apanel"><nav class="anav"><div class="anav-in">${ATABS.map(([k, l]) => `<button data-at="${k}">${l}</button>`).join("")}</div></nav><section class="abody" id="abody"></section></div></div>`;
+      <div class="arow"><div class="apanel"><nav class="anav"><div class="anav-in">${ATABS.map(([k, l]) => `<button data-at="${k}">${l}</button>`).join("")}</div></nav><section class="abody" id="abody"></section></div>
+      <aside class="qrside hidden" id="qrSide"><button class="qr-x" id="qrX" aria-label="QR 닫기">✕</button><div class="qr-lb">QR로 입장하세요</div>
+        ${C.qrApi ? `<div class="qr-img"><img src="${C.qrApi + encodeURIComponent(encodeURI(joinUrl()))}" alt="입장 QR"></div>` : ""}
+        <div class="qr-url">${esc(joinUrl().replace(/^https?:\/\//, ""))}</div></aside></div></div>`;
+    $("#aQR").onclick = () => setQR(!S.qrOn);
+    $("#qrX").onclick = () => setQR(false);
+    setQR(sessionStorage.getItem("dt_qr") === "1");
     $$(".anav button").forEach(b => b.onclick = () => { S.atab = b.dataset.at; renderAdmin(); });
     $("#aExit").onclick = () => { sessionStorage.removeItem("dt_admin_" + C.eventId); location.reload(); };
     $("#aMain").onclick = mainAction;
@@ -1151,6 +1169,13 @@ function renderAdmin(force) {
   $$(".anav button").forEach(b => b.classList.toggle("on", b.dataset.at === S.atab));
   const body = $("#abody"); body.onclick = null;
   ({ people: aPeople, cloud: aCloud, groups: aGroups, live: aLive, shared: aShared, vote: aVote, settings: aSettings })[S.atab](body);
+}
+function joinUrl() { return C.joinUrl || location.href.split("#")[0].split("?")[0]; }
+function setQR(on) {
+  S.qrOn = on; sessionStorage.setItem("dt_qr", on ? "1" : "");
+  $("#qrSide").classList.toggle("hidden", !on); $("#aQR").classList.toggle("on", on);
+  $("#aQR").textContent = on ? "QR 닫기" : "QR 크게 보기";
+  requestAnimationFrame(() => $$(".cloud").forEach(b => renderCloud(b, wordCounts(), b._opt || {})));
 }
 async function mainAction() {
   const ph = phase();
@@ -1192,15 +1217,10 @@ function aPeople(body) {
 function aCloud(body) {
   const list = wordCounts();
   if (!$("#aCloudBox", body)) {
-    const url = location.href.split("#")[0].split("?")[0];
-    body.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">워드클라우드 <span class="muted small" id="wcN"></span></h2>
-      <div class="row"><button class="btn ghost sm" id="wcQR">QR 크게 보기</button><button class="btn danger sm" id="wcReset">초기화</button></div></div>
-      <div class="card" style="padding:10px"><div class="cloud" id="aCloudBox" style="height:68vh"></div></div>`;
+    body.innerHTML = `<div class="wc-wrap"><div class="card plain"><button class="btn ghost sm wc-reset" id="wcReset">초기화</button><div class="cloud" id="aCloudBox"></div></div></div>`;
     $("#aCloudBox")._opt = { max: 120, min: 20, limit: 150 };
     $("#wcReset").onclick = async () => { if (await confirmBox("워드클라우드 초기화", "모든 답변을 지웁니다.", "초기화", "danger")) await DB.remove("words"); };
-    $("#wcQR").onclick = () => modal({ title: "입장 QR", html: C.qrApi ? `<div style="text-align:center"><img src="${C.qrApi + encodeURIComponent(url)}" style="width:min(70vh,100%)" alt="QR"><p class="muted small">${esc(url)}</p></div>` : esc(url), buttons: [{ label: "닫기", value: true }] });
   }
-  $("#wcN").textContent = `(답변 ${Object.keys(S.words || {}).length}개)`;
   renderCloud($("#aCloudBox"), list, $("#aCloudBox")._opt);
 }
 
