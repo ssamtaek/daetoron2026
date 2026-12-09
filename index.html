@@ -748,7 +748,6 @@ function renderEntry() {
     body = `<div class="card"><div class="step">2단계 · ${esc(E.dept)}</div><h3>이름을 선택하세요</h3>
       ${reBtn}
       <div class="namegrid">${list.map(p => `<button class="namebtn" data-pi="${S.roster.indexOf(p)}"><b>${esc(p.name)}</b><span class="nm-sub">${esc([p.rank, p.subject].filter(Boolean).join(" · "))}</span></button>`).join("")}</div>
-      ${reBtn}
       <div style="text-align:center;margin-top:8px"><button class="link" data-etc="1">명단에 이름이 없어요</button></div></div>`;
   } else if (E.step === "etc") {
     body = `<div class="card"><div class="step">직접 입력</div><h3>소속과 이름을 입력하세요</h3>
