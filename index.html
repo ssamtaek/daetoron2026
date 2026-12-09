@@ -1050,7 +1050,7 @@ function patchPhone() {
 /* ---- 대기(워드클라우드) ---- */
 function buildLobby(body) {
   body.innerHTML = `<div class="card"><h3>✅ 입장이 완료되었습니다</h3><p class="muted" style="margin:0">대토론회 시작 전, 진행자의 질문에 자유롭게 답해 주세요. (익명)</p></div>
-    <div class="card"><div class="row"><input class="inp grow" id="wIn" maxlength="30" autocomplete="off" style="flex:1"><button class="btn" id="wGo">보내기</button></div></div>
+    <div class="card"><div class="row"><input class="inp grow" id="wIn" maxlength="30" autocomplete="off" placeholder="아무 말이나 해보세요! 👏" style="flex:1"><button class="btn" id="wGo">보내기</button></div></div>
     <div class="card"><div class="cloud" id="pCloud" style="height:280px"></div></div>`;
   const go = async () => {
     const v = $("#wIn").value.trim(); if (!v) return;
