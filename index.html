@@ -228,6 +228,7 @@ a.btn{text-decoration:none;display:inline-block}
 .tp-list{margin:0;padding-left:24px;line-height:1.8;font-weight:700}
 .tp-list.add li{color:var(--acc-d)}
 #wIn::placeholder{font-size:14px}
+.hello{text-align:center;padding:6px 4px 0}.hello-emo{font-size:44px;line-height:1}.hello p{font-size:20px;font-weight:900;line-height:1.6;color:var(--board-d);margin:10px 0 14px}.hello small{display:block;font-size:11.5px;color:var(--sub);letter-spacing:.2px}
 .pp-sum{display:flex;flex-wrap:nowrap;gap:4px 12px;align-items:center;font-size:12.5px;font-weight:700;color:var(--sub);white-space:nowrap;margin:0 0 10px;padding:6px 10px;background:var(--cream2);border:1.5px solid var(--edge);border-radius:999px;overflow-x:auto}
 .pp-sum span{display:inline-flex;align-items:center;gap:4px}.pp-sum b{color:var(--ink);font-size:13.5px}.pp-sum .dot{width:9px;height:9px}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
@@ -623,7 +624,15 @@ document.addEventListener("click", e => {
   if (!e.target.closest("[data-hz]")) return;
   if (adExpired() || adClicks >= C.admin.clicks) { adClicks = 0; adStart = Date.now(); adTyped = ""; }
   adClicks++;
+  // 제목 배지를 빠르게 3번 연속 누르면 인사 팝업 (2번 누른 뒤 admin 입력은 그대로 동작)
+  const t = Date.now(); egg = (t - eggT < 600) ? egg + 1 : 1; eggT = t;
+  if (egg >= 3) { egg = 0; adClicks = 0; adTyped = ""; showHello(); }
 });
+let egg = 0, eggT = 0;
+function showHello() {
+  if (document.querySelector(".mback")) return;
+  modal({ html: `<div class="hello"><div class="hello-emo">👋</div><p>안녕하세요 ^^<br>교육연구부 남택상입니다.<br>감사합니다!</p><small>created by 남택상 with Claude</small></div>`, buttons: [{ label: "닫기", value: true }] });
+}
 let seq = [], seqT = 0;
 document.addEventListener("click", e => {
   const z = e.target.closest("[data-corner]"); if (!z) return;
