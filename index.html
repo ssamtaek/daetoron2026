@@ -90,6 +90,9 @@ window.CONFIG = {
     ]
   },
 
+  // 7-3) 아이스브레이킹 채팅·후원(가상 화폐, 실제 돈 아님). 입장~대토론회 시작 전(워드클라우드 단계)에만 동작
+  chat: { unit: "성지", start: 10000, amounts: [1000, 3000, 5000, 10000], maxLen: 80 },
+
   // 8) QR 코드: 관리자 화면 위쪽 "QR 크게 보기"를 누르면 화면 오른쪽에 표시됩니다.
   //    joinUrl: QR에 담을 입장 주소(단축 주소). 비우면 이 웹앱 주소를 씁니다.
   //    qrApi: QR 이미지를 만드는 외부 서비스. 비우면 QR 그림 없이 주소만 표시합니다.
@@ -252,6 +255,44 @@ a.btn{text-decoration:none;display:inline-block}
 .hello-with span{width:100%;font-weight:800;margin-bottom:2px}
 .hello-with i{font-style:normal;background:var(--cream2);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .credit{position:fixed;left:0;right:0;bottom:16px;text-align:center;font-size:11px;font-weight:600;letter-spacing:.3px;color:rgba(255,248,228,.72);pointer-events:none;z-index:1;white-space:nowrap}
+.lobby-hd{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.mtog{display:inline-flex;gap:2px;padding:3px;background:var(--cream2);border:1.5px solid var(--ink);border-radius:10px;flex:none}
+.mtog button{width:36px;height:30px;border:0;border-radius:7px;background:transparent;color:var(--sub);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.mtog button.on{background:var(--board-d);color:#fff}
+.wc-wrap .card{position:relative}
+.wc-wrap .mtog{position:absolute;top:10px;left:10px;z-index:3}
+.chat-card{padding:0!important;overflow:hidden;display:flex;flex-direction:column}
+.chat-card::before,.chat-card::after{display:none}
+.chatlog{height:clamp(200px,calc(100dvh - 620px),520px);overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:#fff;overscroll-behavior:contain}
+.cm{position:relative;font-size:14.5px;line-height:1.45;word-break:break-word}
+.cm-nk{font-weight:800;margin-right:6px}
+.cm.don{background:linear-gradient(90deg,#fff3d6,#fde6c7);border:1.5px solid #e2b469;border-radius:10px;padding:8px 10px}
+.cm-don{font-weight:700}.cm-don .amt{color:var(--acc-d);font-weight:900}
+.cm.don .cm-tx{display:block;margin-top:3px;color:#5b4520}
+.cm-empty{color:var(--sub);text-align:center;margin:auto;font-size:14px}
+.chat-in{display:flex;gap:6px;align-items:center;padding:10px;border-top:1.5px solid var(--line);background:var(--cream)}
+.chat-in .inp{flex:1;min-width:0;padding:10px 11px}
+.chat-in .btn{padding:9px 14px}
+.nick-chip{flex:none;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1.5px solid var(--edge);background:#fff;border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:800;color:var(--pri-d)}
+.don-btn{padding:9px 11px!important}
+.don-bal{background:var(--cream2);border:1.5px solid var(--edge);border-radius:10px;padding:10px 12px;font-weight:700;margin-bottom:10px}.don-bal b{color:var(--acc-d)}
+.don-amts{display:flex;flex-wrap:wrap;gap:6px}.don-amts .chip{font-size:14px;padding:7px 13px}.don-amts .chip:disabled{opacity:.35}
+.achat-wrap{height:100%;display:flex;flex-direction:column}
+.achat-hd{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 110px 8px 110px}
+.don-total{font-weight:900;color:var(--acc-d);font-size:18px}
+.chatlog.big{height:auto;flex:1;min-height:0;font-size:22px;gap:10px;border:1px solid var(--line);border-radius:6px}
+.chatlog.big .cm{font-size:24px}
+.cm-del{position:absolute;right:0;top:0;border:0;background:none;color:var(--sub);font-size:14px;opacity:0;padding:2px 6px}
+.cm:hover .cm-del{opacity:.8}
+.don-alert{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9900;cursor:pointer;animation:daIn .5s cubic-bezier(.2,1.4,.4,1)}
+.don-alert.out{animation:daOut .4s ease-in forwards}
+.da-in{background:linear-gradient(135deg,#fff6df,#ffe3bd);border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink),0 20px 60px rgba(0,0,0,.45);padding:22px 40px;text-align:center;min-width:min(520px,90vw);max-width:90vw}
+.da-emo{font-size:64px;line-height:1;animation:daBounce .8s ease-in-out infinite alternate}
+.da-tt{font-size:clamp(22px,3vw,36px);font-weight:900;color:var(--board-d);margin-top:8px}.da-tt .amt{color:var(--acc-d)}
+.da-msg{font-size:clamp(18px,2.2vw,28px);font-weight:700;color:#5b4520;margin-top:8px;word-break:break-word}
+@keyframes daIn{from{opacity:0;transform:translate(-50%,-30px) scale(.7)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes daOut{to{opacity:0;transform:translate(-50%,-20px) scale(.9)}}
+@keyframes daBounce{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-8px) rotate(6deg)}}
 .pp-sum{display:flex;flex-wrap:nowrap;gap:4px 12px;align-items:center;font-size:12.5px;font-weight:700;color:var(--sub);white-space:nowrap;margin:0 0 10px;padding:6px 10px;background:var(--cream2);border:1.5px solid var(--edge);border-radius:999px;overflow-x:auto}
 .pp-sum span{display:inline-flex;align-items:center;gap:4px}.pp-sum b{color:var(--ink);font-size:13.5px}.pp-sum .dot{width:9px;height:9px}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
@@ -548,7 +589,7 @@ const SAMPLE_ROSTER = (() => {
 /* ---------------- 전역 상태 ---------------- */
 const S = {
   pid: null, admin: false, demo: false, connected: false, offset: 0, loaded: {},
-  state: {}, participants: {}, presence: {}, assign: {}, opinions: {}, drafts: {}, shared: {}, votes: {}, words: {},
+  state: {}, participants: {}, presence: {}, assign: {}, opinions: {}, drafts: {}, shared: {}, votes: {}, words: {}, chat: {},
   roster: [], rooms: {}, rosterSource: "", myVote: null,
   tab: null, atab: "people", entry: { step: 1 }, aiBusy: {}, sel: null, dragging: false, showVoteLive: false, reveal: 0, presentG: null
 };
@@ -749,7 +790,7 @@ function subscribeCommon() {
   DB.onOffset(o => S.offset = o);
   const sub = (path, key, fallback = {}) => DB.on(path, v => { S[key] = v || fallback; S.loaded[key] = true; onData(key); });
   sub("state", "state"); sub("participants", "participants"); sub("assign", "assign"); sub("rooms", "rooms");
-  sub("opinions", "opinions"); sub("drafts", "drafts"); sub("shared", "shared"); sub("words", "words");
+  sub("opinions", "opinions"); sub("drafts", "drafts"); sub("shared", "shared"); sub("words", "words"); sub("chat", "chat");
 }
 let adminSubbed = false;
 function startAdminSubs() {
@@ -1145,19 +1186,93 @@ function patchPhone() {
 }
 
 /* ---- 대기(워드클라우드) ---- */
-function buildLobby(body) {
-  body.innerHTML = `<div class="card"><h3>✅ 입장이 완료되었습니다</h3><p class="muted" style="margin:0">대토론회 시작 전, 진행자의 질문에 자유롭게 답해 주세요. (익명)</p></div>
-    <div class="card"><div class="row"><input class="inp grow" id="wIn" maxlength="30" autocomplete="off" placeholder="아무 말이나 해보세요! 👏" style="flex:1"><button class="btn" id="wGo">보내기</button></div></div>
-    <div class="card"><div class="cloud" id="pCloud" style="height:280px"></div></div>`;
-  const go = async () => {
-    const v = $("#wIn").value.trim(); if (!v) return;
-    $("#wIn").value = ""; 
-    await DB.push("words", { t: v.slice(0, 30), at: TS }); toast("전송되었습니다.");
-  };
-  $("#wGo").onclick = go; $("#wIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) go(); });
-  $("#pCloud")._opt = { max: 44, min: 13, limit: 50 };
+// 대기 화면: 워드클라우드 ↔ 채팅(후원) 토글
+const LOBBY_KEY = "dt_lobby_mode";
+const lobbyMode = () => localStorage.getItem(LOBBY_KEY) === "chat" ? "chat" : "cloud";
+const ICON_CLOUD = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const ICON_CHAT = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+function modeToggleHTML(m, id) {
+  return `<div class="mtog" id="${id}" role="tablist"><button data-lm="cloud" class="${m === "cloud" ? "on" : ""}" title="워드클라우드" aria-label="워드클라우드">${ICON_CLOUD}</button><button data-lm="chat" class="${m === "chat" ? "on" : ""}" title="채팅·후원" aria-label="채팅·후원">${ICON_CHAT}</button></div>`;
 }
-function patchLobby() { const b = $("#pCloud"); if (b) renderCloud(b, wordCounts(), b._opt); }
+const fmtAmt = n => Number(n || 0).toLocaleString("ko-KR") + C.chat.unit;
+const myNick = () => { const me = S.participants[S.pid] || {}; return (me.nick || me.name || "").trim(); };
+const myBalance = () => Math.max(0, C.chat.start - (+((S.participants[S.pid] || {}).spent) || 0));
+function chatList() { return Object.entries(S.chat || {}).map(([k, v]) => ({ k, ...v })).filter(x => x && (x.t || x.amt)).sort((a, b) => (a.at || 0) - (b.at || 0)); }
+function chatItemHTML(x, admin) {
+  const don = +x.amt > 0;
+  return `<div class="cm ${don ? "don" : ""}" data-ck="${x.k}">${don ? `<div class="cm-don">🎁 <b>${esc(x.nick || "익명")}</b>님 <span class="amt">${fmtAmt(x.amt)}</span> 후원!</div>${x.t ? `<div class="cm-tx">${esc(x.t)}</div>` : ""}` : `<span class="cm-nk" style="color:${nickColor(x.pid || x.nick)}">${esc(x.nick || "익명")}</span><span class="cm-tx">${esc(x.t)}</span>`}${admin ? `<button class="cm-del" data-cdel="${x.k}" title="삭제">✕</button>` : ""}</div>`;
+}
+function nickColor(seed) { let h = 0; String(seed || "").split("").forEach(c => h = (h * 31 + c.charCodeAt(0)) % 360); return `hsl(${h},55%,38%)`; }
+// 새 메시지만 덧붙이는 방식으로 채팅 목록 갱신(아래에 붙어 있으면 자동 스크롤)
+function renderChat(box, admin) {
+  if (!box) return;
+  const list = chatList().slice(-200), keys = new Set(list.map(x => x.k));
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  $$("[data-ck]", box).forEach(el => { if (!keys.has(el.dataset.ck)) el.remove(); });
+  const have = new Set($$("[data-ck]", box).map(el => el.dataset.ck));
+  list.forEach(x => { if (!have.has(x.k)) box.insertAdjacentHTML("beforeend", chatItemHTML(x, admin)); });
+  const empty = $(".cm-empty", box); if (!list.length && !empty) box.insertAdjacentHTML("afterbegin", `<div class="cm-empty">첫 채팅을 남겨 보세요 👋</div>`); else if (list.length && empty) empty.remove();
+  if (nearBottom || box._first !== true) { box.scrollTop = box.scrollHeight; box._first = true; }
+}
+function buildLobby(body) {
+  const m = lobbyMode();
+  body.innerHTML = `<div class="card"><h3>✅ 입장이 완료되었습니다</h3><p class="muted" style="margin:0">대토론회 시작 전, 진행자의 질문에 자유롭게 답해 주세요.</p></div>
+    <div class="lobby-hd">${modeToggleHTML(m, "lobTog")}<span class="small muted">${m === "cloud" ? "워드클라우드 (익명)" : `채팅 · 후원 <span class="pill" id="myBal"></span>`}</span></div>
+    ${m === "cloud" ? `<div class="card"><div class="row"><input class="inp grow" id="wIn" maxlength="30" autocomplete="off" placeholder="아무 말이나 해보세요! 👏" style="flex:1"><button class="btn" id="wGo">보내기</button></div></div>
+    <div class="card"><div class="cloud" id="pCloud" style="height:280px"></div></div>` : `<div class="card chat-card"><div class="chatlog" id="pChat"></div>
+      <div class="chat-in"><button class="nick-chip" id="nickBtn" title="닉네임 바꾸기"></button><input class="inp" id="cIn" maxlength="${C.chat.maxLen}" autocomplete="off" placeholder="채팅 입력"><button class="btn" id="cGo">보내기</button><button class="btn acc don-btn" id="donBtn" title="후원">🎁</button></div></div>`}`;
+  $("#lobTog").onclick = e => { const b = e.target.closest("[data-lm]"); if (!b || b.dataset.lm === m) return; localStorage.setItem(LOBBY_KEY, b.dataset.lm); buildLobby(body); patchLobby(); };
+  if (m === "cloud") {
+    const go = async () => {
+      const v = $("#wIn").value.trim(); if (!v) return;
+      $("#wIn").value = "";
+      await DB.push("words", { t: v.slice(0, 30), at: TS }); toast("전송되었습니다.");
+    };
+    $("#wGo").onclick = go; $("#wIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) go(); });
+    $("#pCloud")._opt = { max: 44, min: 13, limit: 50 };
+  } else {
+    const send = async () => {
+      const v = $("#cIn").value.trim(); if (!v) return; $("#cIn").value = "";
+      await DB.push("chat", { pid: S.pid, nick: myNick().slice(0, 12), t: v.slice(0, C.chat.maxLen), at: TS });
+    };
+    $("#cGo").onclick = send; $("#cIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) send(); });
+    $("#nickBtn").onclick = async () => {
+      const v = await modal({ title: "닉네임", html: "채팅에 보일 이름입니다. 비우면 본인 이름으로 돌아갑니다. (최대 12자)", input: { placeholder: (S.participants[S.pid] || {}).name || "" }, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "저장", value: true }] });
+      if (v === false) return; await DB.set(`participants/${S.pid}/nick`, String(v).trim().slice(0, 12) || null); toast("닉네임을 바꿨습니다.");
+    };
+    $("#donBtn").onclick = openDonate;
+  }
+}
+async function openDonate() {
+  const bal = myBalance();
+  let amt = C.chat.amounts.find(a => a <= bal) || 0;
+  const back = document.createElement("div"); back.className = "mback";
+  back.innerHTML = `<div class="mbox don-box"><h3>🎁 후원하기</h3><p class="small muted" style="margin:-6px 0 12px">진행자에게 응원 후원을 보냅니다. 실제 돈이 아닌 가상 화폐(${C.chat.unit})입니다.</p>
+    <div class="don-bal">내 잔액 <b>${fmtAmt(bal)}</b></div>
+    <div class="don-amts">${C.chat.amounts.map(a => `<button class="chip ${a === amt ? "on" : ""}" data-amt="${a}" ${a > bal ? "disabled" : ""}>${fmtAmt(a)}</button>`).join("")}</div>
+    <input class="inp" id="donMsg" maxlength="${C.chat.maxLen}" placeholder="응원 메시지 (선택)" style="margin-top:10px">
+    <div class="mbtns"><button class="btn ghost" data-x="0">취소</button><button class="btn acc" data-x="1" ${amt ? "" : "disabled"}>후원하기</button></div></div>`;
+  document.body.appendChild(back);
+  back.onclick = async e => {
+    const c = e.target.closest("[data-amt]"); if (c && !c.disabled) { amt = +c.dataset.amt; $$("[data-amt]", back).forEach(x => x.classList.toggle("on", x === c)); return; }
+    const x = e.target.closest("[data-x]"); if (!x) return;
+    if (x.dataset.x === "1") {
+      const b2 = myBalance(); if (!amt || amt > b2) { toast("잔액이 부족합니다."); return; }
+      const msg = $("#donMsg", back).value.trim().slice(0, C.chat.maxLen);
+      const spent = (+((S.participants[S.pid] || {}).spent) || 0) + amt;
+      await DB.set(`participants/${S.pid}/spent`, spent);
+      await DB.push("chat", { pid: S.pid, nick: myNick().slice(0, 12), t: msg, amt, at: TS });
+      toast(`${fmtAmt(amt)} 후원했습니다!`);
+    }
+    back.remove();
+  };
+}
+function patchLobby() {
+  const b = $("#pCloud"); if (b) renderCloud(b, wordCounts(), b._opt);
+  const c = $("#pChat"); if (c) renderChat(c, false);
+  const nb = $("#nickBtn"); if (nb) nb.textContent = myNick() || "닉네임";
+  const mb = $("#myBal"); if (mb) mb.textContent = "잔액 " + fmtAmt(myBalance());
+}
 
 /* ---- 내 의견 ---- */
 const saveMine = {};
@@ -1406,6 +1521,7 @@ const ATABS = [["people", "참석자"], ["cloud", "워드클라우드"], ["group
 const PHASES = [["lobby", "① 입장·워드클라우드"], ["grouping", "② 모둠 편성"], ["discussion", "③ 분임토의"], ["voting", "④ 투표"], ["results", "⑤ 결과 발표"]];
 let adminBuilt = false;
 function adminOnData(kind) {
+  if (kind === "chat") checkDonations();
   if (kind === "participants" && phase() === "grouping" && !S.state.confirmed) autoPlaceNew();
   if ((kind === "assign" || kind === "state" || kind === "participants") && S.state.confirmed && S.loaded.assign && S.loaded.participants) ensureLeaders(false);
   if (S.dragging) return;
@@ -1495,19 +1611,44 @@ function aPeople(body) {
 }
 
 /* ---- 워드클라우드 ---- */
+const AMODE_KEY = "dt_admin_lobby_mode";
+let donSeen = null, donQueue = [], donShowing = false;
 function aCloud(body) {
-  const list = wordCounts();
-  if (!$("#aCloudBox", body)) {
-    body.innerHTML = `<div class="wc-wrap"><div class="card plain"><button class="btn ghost sm wc-reset" id="wcReset">초기화</button><div class="cloud" id="aCloudBox"></div></div></div>`;
-    $("#aCloudBox")._opt = { max: 120, min: 20, limit: 150 };
+  const m = sessionStorage.getItem(AMODE_KEY) === "chat" ? "chat" : "cloud";
+  if (!$("#aCloudBox", body) || body._mode !== m) {
+    body._mode = m;
+    body.innerHTML = `<div class="wc-wrap"><div class="card plain">${modeToggleHTML(m, "aTog")}<button class="btn ghost sm wc-reset" id="wcReset">초기화</button>
+      ${m === "cloud" ? `<div class="cloud" id="aCloudBox"></div>` : `<div class="achat-wrap" id="aCloudBox"><div class="achat-hd"><span class="chalk-lb">Live Chat</span><span class="don-total" id="donTotal"></span></div><div class="chatlog big" id="aChat"></div></div>`}</div></div>`;
+    $("#aTog").onclick = e => { const b = e.target.closest("[data-lm]"); if (!b) return; sessionStorage.setItem(AMODE_KEY, b.dataset.lm); aCloud(body); };
+    if (m === "cloud") $("#aCloudBox")._opt = { max: 120, min: 20, limit: 150 };
     $("#wcReset").onclick = async e => {
-      const b = e.currentTarget;
-      if (armed("wc")) { S.armed = null; b.classList.remove("armed"); b.textContent = "초기화"; await DB.remove("words"); toast("워드클라우드를 초기화했습니다."); return; }
+      const b = e.currentTarget, what = m === "cloud" ? "워드클라우드" : "채팅";
+      if (armed("wc")) { S.armed = null; b.classList.remove("armed"); b.textContent = "초기화"; await DB.remove(m === "cloud" ? "words" : "chat"); toast(what + "을 초기화했습니다."); return; }
       arm("wc"); b.classList.add("armed"); b.textContent = "⚠ 한 번 더 누르면 초기화";
       setTimeout(() => { if (!armed("wc")) { b.classList.remove("armed"); b.textContent = "초기화"; } }, 3100);
     };
+    if (m === "chat") $("#aChat").onclick = async e => { const d = e.target.closest("[data-cdel]"); if (d) await DB.remove("chat/" + d.dataset.cdel); };
   }
-  renderCloud($("#aCloudBox"), list, $("#aCloudBox")._opt);
+  if (m === "cloud") renderCloud($("#aCloudBox"), wordCounts(), $("#aCloudBox")._opt);
+  else { renderChat($("#aChat"), true); const tot = chatList().reduce((a, x) => a + (+x.amt || 0), 0); $("#donTotal").textContent = tot ? `🎁 누적 후원 ${fmtAmt(tot)}` : ""; }
+}
+// 관리자(발표) 화면: 새 후원이 들어오면 어느 탭에서든 크게 알림
+function checkDonations() {
+  if (!S.admin || !S.loaded.chat) return;
+  const dons = chatList().filter(x => +x.amt > 0);
+  if (donSeen === null) { donSeen = new Set(dons.map(x => x.k)); return; }
+  dons.forEach(x => { if (!donSeen.has(x.k)) { donSeen.add(x.k); donQueue.push(x); } });
+  showNextDonation();
+}
+function showNextDonation() {
+  if (donShowing || !donQueue.length) return;
+  const x = donQueue.shift(); donShowing = true;
+  const el = document.createElement("div"); el.className = "don-alert";
+  el.innerHTML = `<div class="da-in"><div class="da-emo">🎁</div><div class="da-tt"><b>${esc(x.nick || "익명")}</b>님이 <span class="amt">${fmtAmt(x.amt)}</span> 후원!</div>${x.t ? `<div class="da-msg">${esc(x.t)}</div>` : ""}</div>`;
+  el.onclick = () => done();
+  document.body.appendChild(el);
+  let closed = false; const done = () => { if (closed) return; closed = true; el.classList.add("out"); setTimeout(() => { el.remove(); donShowing = false; showNextDonation(); }, 400); };
+  setTimeout(done, 5500);
 }
 
 /* ---- 모둠 편성 ---- */
@@ -1765,7 +1906,7 @@ function aSettings(body) {
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
       <p class="small muted" style="margin:8px 0 0">개인 의견·모둠 결과물·전체 결과물·투표 결과가 모두 담깁니다. 행사 후 꼭 저장해 두세요.</p></div>
     <div class="card"><h3>🧪 리허설 도구</h3><div class="row"><button class="btn sm sec" id="sTest">테스트 참가자 20명 추가</button><button class="btn sm ghost" id="sTestDel">테스트 참가자 삭제</button></div></div>
-    <div class="card"><h3>⚠️ 초기화</h3><div class="row">${[["words", "워드클라우드"], ["votes", "투표"], ["groups", "모둠 편성"], ["all", "전체 초기화(명단·추가 안건 제외)"]].map(([k, l]) => `<button class="btn sm danger ${armed("rs_" + k) ? "armed" : ""}" data-reset="${k}">${armed("rs_" + k) ? "⚠ 한 번 더 누르면 초기화" : l}</button>`).join("")}</div>
+    <div class="card"><h3>⚠️ 초기화</h3><div class="row">${[["words", "워드클라우드"], ["chat", "채팅·후원"], ["votes", "투표"], ["groups", "모둠 편성"], ["all", "전체 초기화(명단·추가 안건 제외)"]].map(([k, l]) => `<button class="btn sm danger ${armed("rs_" + k) ? "armed" : ""}" data-reset="${k}">${armed("rs_" + k) ? "⚠ 한 번 더 누르면 초기화" : l}</button>`).join("")}</div>
       <p class="small muted" style="margin:8px 0 0">버튼을 누른 뒤 3초 안에 한 번 더 누르면 초기화됩니다. 되돌릴 수 없습니다.</p></div>
     <p class="small muted">모드: ${S.demo ? "<b>데모 모드</b> (Firebase 미설정, 이 브라우저 안에서만 동작)" : "Firebase 연결"} · 행사 구분값: ${esc(C.eventId)}</p>`;
   $("#sNoticeGo").onclick = async () => { const v = $("#sNotice").value.trim(); await DB.update({ "state/notice": v || null, "state/noticeAt": v ? TS : null }); toast("공지를 표시했습니다."); renderAdmin(); };
@@ -1783,9 +1924,10 @@ function armed(k) { return !!(S.armed && S.armed.k === k && Date.now() < S.armed
 function arm(k) { S.armed = { k, t: Date.now() + 3000 }; setTimeout(() => { if (S.armed && S.armed.k === k && Date.now() >= S.armed.t) { S.armed = null; if (S.admin) renderAdmin(); } }, 3050); }
 async function resetData(kind) {
   if (kind === "words") await DB.remove("words");
+  if (kind === "chat") { const upd = { chat: null }; Object.keys(S.participants).forEach(id => { upd[`participants/${id}/spent`] = null; }); await DB.update(upd); }
   if (kind === "votes") await DB.remove("votes");
   if (kind === "groups") await DB.update({ assign: null, "state/groupCount": null, "state/confirmed": false, "state/phase": "lobby", "state/leaders": null });
-  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, state: { phase: "lobby", topics: S.state.topics || null } });
+  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, chat: null, state: { phase: "lobby", topics: S.state.topics || null } });
   toast("초기화했습니다.");
 }
 async function addTestPeople() {
