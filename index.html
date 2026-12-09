@@ -558,9 +558,19 @@ function onData(kind) {
   if (!S.loaded.participants || !S.loaded.state) return;
   renderPhone(kind);
 }
+const bootT = Date.now();
 function refreshConn() {
   $$(".conn").forEach(el => { el.innerHTML = S.connected ? `<i class="dot green"></i>온라인` : `<i class="dot red"></i>연결 끊김(재연결 중)`; });
+  const w = $("#netWarn"); if (w) w.classList.toggle("hidden", S.connected || Date.now() - bootT < 5000);
 }
+setInterval(refreshConn, 3000);
+/* 예기치 못한 오류는 화면 위에 표시(현장 확인용) */
+function showErrBar(msg) {
+  let b = $("#errBar"); if (!b) { b = document.createElement("div"); b.id = "errBar"; b.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:9800;background:#fbe3df;border:2px solid #a02a1f;color:#7a1d14;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700"; b.onclick = () => b.classList.add("hidden"); document.body.appendChild(b); }
+  b.classList.remove("hidden"); b.textContent = "⚠️ 오류: " + msg + " (눌러서 닫기)";
+}
+addEventListener("error", e => showErrBar(e.message || "스크립트 오류"));
+addEventListener("unhandledrejection", e => showErrBar(errText(e.reason)));
 
 /* =====================================================================
    공통 계산
@@ -683,10 +693,12 @@ function renderEntry() {
       <div class="confirm-name">${esc(display(p))}</div>
       ${dup ? `<p class="pill warn" style="display:block;text-align:center;padding:8px">이미 입장한 이름입니다. 본인이 맞으면 그대로 입장하세요(작성 내용이 이어집니다).</p>` : ""}
       <button class="btn big" id="eJoin">입장완료</button>
+      <p class="pill bad hidden" id="joinErr" style="display:block;margin-top:10px;padding:8px;line-height:1.5"></p>
       <div style="text-align:center;margin-top:8px"><button class="link" data-back="1">← 다시 선택</button></div></div>`;
   }
   app.innerHTML = `<div class="phone">${topDeco()}${heroHTML()}<div class="entry">${body}
-    <p class="muted small" style="text-align:center">${S.rosterSource === "sample" ? "※ 샘플 명단으로 표시 중입니다." : ""}</p></div>${panelFoot()}</div>`;
+    <p class="muted small" style="text-align:center">${S.rosterSource === "sample" ? "※ 샘플 명단으로 표시 중입니다." : ""}</p>
+    <p class="pill warn hidden" id="netWarn" style="display:block;text-align:center;padding:8px;line-height:1.5">서버에 연결되지 않고 있습니다. 와이파이를 끄고 모바일 데이터로 접속해 보세요.</p></div>${panelFoot()}</div>`;
   app.onclick = async e => {
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.dept) { S.entry = { step: 2, dept: t.dataset.dept }; renderEntry(); scrollTo(0, 0); }
@@ -697,20 +709,32 @@ function renderEntry() {
       const p = { dept: $("#eDept").value.trim() || "기타", name: $("#eName").value.trim(), rank: $("#eRank").value.trim(), subject: $("#eSub").value.trim(), guest: true };
       if (!p.name) { toast("성명을 입력하세요."); return; }
       S.entry = { step: 3, person: p }; renderEntry();
-    } else if (t.id === "eJoin") { t.disabled = true; await join(S.entry.person).catch(err => { toast("입장 실패: " + err.message, 4000); t.disabled = false; }); }
+    } else if (t.id === "eJoin") {
+      t.disabled = true; t.textContent = "입장 중…";
+      await join(S.entry.person).catch(err => {
+        t.disabled = false; t.textContent = "입장완료";
+        const box = $("#joinErr"); if (box) { box.classList.remove("hidden"); box.textContent = "입장하지 못했습니다: " + errText(err) + " · 다시 눌러 보시고, 계속 안 되면 이 화면을 캡처해 진행자에게 보여 주세요."; }
+      });
+    }
   };
 }
+const errText = e => String((e && (e.code || e.message)) || e || "알 수 없는 오류");
 async function join(p) {
   const pid = p.guest ? "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : hashId([p.dept, p.name, p.rank, p.subject].join("|"));
-  const exist = await DB.get("participants/" + pid);
+  const exist = S.participants[pid]; // 서버 재조회 없이 실시간 목록 사용(네트워크가 느려도 멈추지 않게)
   const rec = { dept: p.dept, name: p.name, rank: p.rank || "", subject: p.subject || "", guest: !!p.guest, away: false };
-  if (!exist) rec.joinedAt = TS;
+  if (!exist || !exist.joinedAt) rec.joinedAt = TS;
   const upd = {}; for (const k in rec) upd[`participants/${pid}/${k}`] = rec[k];
-  await DB.update(upd);
-  S.pid = pid; localStorage.setItem(LS_PID, pid);
-  DB.presence(pid); subscribeMine();
-  app.onclick = null; phoneKey = ""; renderPhone();
+  let failed = null;
+  const w = DB.update(upd); w.catch(e => { failed = e; });
+  await Promise.race([w, sleep(2500)]);       // 서버 응답이 늦어도 2.5초 뒤 화면 진행(저장은 계속 시도)
+  if (failed) throw failed;
+  S.pid = pid; try { localStorage.setItem(LS_PID, pid); } catch (e) { console.warn(e); }
+  try { DB.presence(pid); subscribeMine(); } catch (e) { console.warn(e); }
+  app.onclick = null; phoneKey = "";
+  renderPhone();
   toast("입장이 완료되었습니다.");
+  w.catch(e => { toast("서버 저장 실패: " + errText(e) + " (다시 입장해 주세요)", 6000); });
 }
 
 /* =====================================================================
