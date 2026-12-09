@@ -366,6 +366,8 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .gcol .gb{padding:8px;display:flex;flex-direction:column;gap:5px;flex:1}
 .gcol .gs{padding:6px 12px 10px;font-size:12px;color:var(--sub)}
 .pchip{display:flex;align-items:center;gap:7px;background:#f7f5ee;border-radius:6px;padding:7px 9px;font-size:14px;cursor:grab;user-select:none;border:1.5px solid transparent}
+.pchip .lbtn{border:0;background:none;padding:0 2px;font-size:13px;opacity:.22;filter:grayscale(1);cursor:pointer;flex:none}.pchip .lbtn:hover{opacity:.7}.pchip .lbtn.on{opacity:1;filter:none}
+.pchip.lead{background:#fdf6e3;border-color:#e2c27a}
 .pchip.sel{border-color:var(--acc);background:#fdf0e3}
 .pchip .pd{font-size:11px;color:var(--sub);margin-left:auto;text-align:right}
 .pchip.new{box-shadow:0 0 0 2px var(--acc) inset}
@@ -771,6 +773,16 @@ const roomOf = g => S.rooms["g" + g] || "교실 추후 안내";
 const byJoin = (a, b) => ((S.participants[a] || {}).joinedAt || 0) - ((S.participants[b] || {}).joinedAt || 0);
 const membersOf = g => Object.keys(S.participants).filter(id => +S.assign[id] === +g).sort(byJoin);
 const myGroup = () => (S.state.confirmed && S.assign[S.pid]) ? +S.assign[S.pid] : null;
+// 조장: state/leaders/g{n} = pid. 지금은 모둠 확정 때 무작위로 뽑고, 관리자가 모둠 편성 탭에서 👑로 바꿀 수 있습니다.
+const leaderOf = g => { const id = (S.state.leaders || {})["g" + g]; return id && S.participants[id] && +S.assign[id] === +g ? id : null; };
+const pickLeader = ids => ids.length ? ids[Math.floor(Math.random() * ids.length)] : null;
+let leaderBusy = false;
+async function ensureLeaders(force) {
+  if (leaderBusy || !S.state.confirmed) return; const upd = {};
+  for (let g = 1; g <= groupCount(); g++) { if (force || !leaderOf(g)) { const id = pickLeader(membersOf(g)); if (id) upd["state/leaders/g" + g] = id; } }
+  if (!Object.keys(upd).length) return;
+  leaderBusy = true; try { await DB.update(upd); } finally { leaderBusy = false; }
+}
 function statusOf(pid) {
   const p = S.participants[pid] || {}; if (p.away) return "red";
   if (p.test) return "green";
@@ -989,7 +1001,7 @@ function buildPhone() {
 function groupBanner(g) {
   if (!g) return "";
   return `<div class="mygroup"><div class="hub"><div class="lbl">우리 모둠</div><div class="num">${g}</div><div class="unit">모둠</div></div>
-    <div class="conn-line"></div><div class="card roomcard"><div class="lbl2">이동 교실</div><div class="room">${esc(roomOf(g))}</div></div></div>`;
+    <div class="conn-line"></div><div class="card roomcard"><div class="lbl2">이동 교실</div><div class="room">${esc(roomOf(g))}</div><div class="lbl2" id="leadLine" style="margin-top:4px"></div></div></div>`;
 }
 /* ---- 참가자 메뉴(☰): 대토론회 문서 / 주제 / 참가현황 / 이동 ---- */
 let menuLive = null, menuPresUnsub = null;
@@ -1102,6 +1114,7 @@ function patchPhone() {
   const nt = $("#notice"); if (nt) { nt.innerHTML = S.state.notice ? noticeInner() : ""; nt.classList.toggle("hidden", !S.state.notice); }
   checkNoticePopup();
   const rm = $(".mygroup .room"); if (rm && g) rm.textContent = roomOf(g);
+  const ll = $("#leadLine"); if (ll && g) { const lid = leaderOf(g); ll.textContent = lid ? `👑 조장 ${S.participants[lid].name}${lid === S.pid ? " (나)" : ""}` : ""; }
   const ph = phase();
   if (ph === "lobby") patchLobby();
   if (S.tab === "mine") patchMine();
@@ -1170,8 +1183,8 @@ function buildGroup(tb, g) {
       <div class="ai-out hidden" id="ai-${c.key}"><div class="ai-text"></div><div class="row">
         <button class="btn ghost sm" data-ins="close" data-k="${c.key}">닫기</button></div></div>
     </div>`).join("") +
-    `</div><div class="card" style="margin-top:16px"><h3>📤 의견공유</h3><p class="muted small" style="margin:0 0 10px">아래 버튼을 눌러야 모둠 결과물이 <b>전체 공유</b> 칸으로 넘어가고 투표 대상이 됩니다. 수정 후 다시 누르면 갱신됩니다.</p>
-      <div id="shareSt" class="small" style="margin-bottom:8px"></div><button class="btn big acc" id="shareBtn" ${ro ? "disabled" : ""}>의견공유 (전체 결과물로 제출)</button></div>`;
+    `</div><div class="card" style="margin-top:16px"><h3>📤 의견공유</h3><p class="muted small" style="margin:0 0 10px"><b>조장</b>이 아래 버튼을 눌러야 모둠 결과물이 <b>전체 공유</b> 칸으로 넘어가고 투표 대상이 됩니다. 제출 후 고치려면 조장이 회수한 뒤 다시 제출합니다. 투표가 시작되면 회수할 수 없습니다.</p>
+      <div id="shareSt" class="small" style="margin-bottom:8px"></div><div id="shareAct"></div></div>`;
   $$("textarea[data-draft]", tb).forEach(ta => {
     const k = ta.dataset.draft;
     ta.value = ((S.drafts["g" + g] || {})[k]) || ""; setTimeout(() => autosize(ta), 0);
@@ -1187,6 +1200,7 @@ function buildGroup(tb, g) {
     if (ins) { $("#ai-" + ins.dataset.k).classList.add("hidden"); return; }
     if (e.target.id === "aiAll") runAIAll(g, e.target);
     if (e.target.id === "shareBtn") shareGroup(g);
+    if (e.target.id === "withdrawBtn") withdrawGroup(g);
   };
 }
 function patchGroup(g) {
@@ -1202,7 +1216,18 @@ function patchGroup(g) {
     }
   });
   const sh = S.shared["g" + g]; const st = $("#shareSt");
-  if (st) st.innerHTML = sh ? `<span class="pill ok">공유 완료 · ${fmtTime(sh.at)} · ${esc(sh.by || "")}</span>` : `<span class="pill warn">아직 공유하지 않았습니다</span>`;
+  const lid = leaderOf(g), isLead = lid === S.pid, open = phase() === "discussion", lock = !!S.state.withdrawLock;
+  if (st) st.innerHTML = `<span class="pill">👑 조장 ${lid ? esc(S.participants[lid].name) : "미정"}</span> ` + (sh ? `<span class="pill ok">제출 완료 · ${fmtTime(sh.at)}</span>` : `<span class="pill warn">아직 제출하지 않았습니다</span>`);
+  const act = $("#shareAct");
+  if (act) {
+    let h;
+    if (!isLead) h = `<button class="btn big" disabled>${sh ? "제출되었습니다" : "조장만 제출할 수 있습니다"}</button>`;
+    else if (!open) h = `<button class="btn big" disabled>${sh ? "제출 확정 (회수 불가)" : "제출 기간이 끝났습니다"}</button>`;
+    else if (!sh) h = `<button class="btn big acc" id="shareBtn">의견공유 (전체 결과물로 제출)</button>`;
+    else if (lock) h = `<button class="btn big" disabled>제출됨 · 지금은 회수할 수 없습니다</button>`;
+    else h = `<button class="btn big danger" id="withdrawBtn">회수 (제출 취소)</button><p class="small muted" style="margin:8px 0 0">고친 뒤 다시 제출하려면 회수한 다음 제출해 주세요.</p>`;
+    if (act._h !== h) { act._h = h; act.innerHTML = h; }
+  }
 }
 function opinionsText(g, k) {
   return membersOf(g).map(id => ((S.opinions[id] || {})[k] || "").trim()).filter(Boolean);
@@ -1280,7 +1305,16 @@ function demoAI(json, d) {
   if (json) { const o = {}; d.all.forEach(p => o[p.c.key] = fb(p.ops, p.draft)); return JSON.stringify(o); }
   return fb(d.ops, d.draft) || "(데모) 피드백할 내용이 없습니다.";
 }
+async function withdrawGroup(g) {
+  if (leaderOf(g) !== S.pid) { toast("조장만 회수할 수 있습니다."); return; }
+  if (phase() !== "discussion" || S.state.withdrawLock) { toast("지금은 회수할 수 없습니다."); return; }
+  if (!(await confirmBox("회수", `${g}모둠 결과물 제출을 취소합니다. 전체 공유 칸에서 빠지고, 모둠 결과물 작성 내용은 그대로 남습니다.`, "회수하기", "danger"))) return;
+  if (phase() !== "discussion" || S.state.withdrawLock) { toast("지금은 회수할 수 없습니다."); return; }
+  await DB.remove(`shared/g${g}`); toast("제출을 회수했습니다.");
+}
 async function shareGroup(g) {
+  if (leaderOf(g) !== S.pid) { toast("조장만 제출할 수 있습니다."); return; }
+  if (phase() !== "discussion") { toast("제출 기간이 끝났습니다."); return; }
   const d = {}; CATS.forEach(c => { const ta = $(`textarea[data-draft="${c.key}"]`); d[c.key] = (ta ? ta.value : (S.drafts["g" + g] || {})[c.key] || "").trim(); });
   if (!CATS.some(c => d[c.key])) { toast("모둠 결과물을 먼저 작성해 주세요."); return; }
   const empty = CATS.filter(c => !d[c.key]).map(c => c.label);
@@ -1352,6 +1386,7 @@ const PHASES = [["lobby", "① 입장·워드클라우드"], ["grouping", "② �
 let adminBuilt = false;
 function adminOnData(kind) {
   if (kind === "participants" && phase() === "grouping" && !S.state.confirmed) autoPlaceNew();
+  if ((kind === "assign" || kind === "state" || kind === "participants") && S.state.confirmed && S.loaded.assign && S.loaded.participants) ensureLeaders(false);
   if (S.dragging) return;
   renderAdmin();
 }
@@ -1542,16 +1577,18 @@ function aGroups(body) {
   const col = (n, ids) => {
     const isBin = n === 0; const sz = ids.length; const bad = !isBin && (sz < C.group.min || sz > C.group.max);
     return `<div class="gcol ${isBin ? "bin" : ""}" data-g="${n}"><div class="gh" data-g="${n}"><span>${isBin ? "미배정" : n + "모둠"} <span class="pill ${bad ? "bad" : ""}">${sz}명</span></span>${isBin ? "" : `<span class="room">${esc(roomOf(n))}</span>`}</div>
-      <div class="gb">${ids.map(id => { const p = S.participants[id]; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""}" draggable="true" data-pid="${id}"><i class="dot ${statusOf(id)}"></i><span><b>${esc(p.name)}</b> ${esc(p.rank)}</span><span class="pd">${esc(p.dept)}<br>${esc(p.subject)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
+      <div class="gb">${ids.map(id => { const p = S.participants[id]; const lead = !isBin && S.state.confirmed && leaderOf(n) === id; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${lead ? "lead" : ""}" draggable="true" data-pid="${id}">${!isBin && S.state.confirmed ? `<button class="lbtn ${lead ? "on" : ""}" data-lead="${id}" data-lg="${n}" title="${lead ? "조장" : "조장으로 지정"}">👑</button>` : ""}<i class="dot ${statusOf(id)}"></i><span><b>${esc(p.name)}</b> ${esc(p.rank)}</span><span class="pd">${esc(p.dept)}<br>${esc(p.subject)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
       ${isBin ? "" : `<div class="gs">${groupStats(ids)}</div>`}</div>`;
   };
   body.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
       <h2 style="margin:0">모둠 편성 ${S.state.confirmed ? '<span class="pill ok">확정됨</span>' : '<span class="pill warn">조정 중 (참가자 화면엔 아직 비공개)</span>'}</h2>
       <div class="row"><button class="btn ghost sm" id="gAdd">＋ 모둠 추가</button><button class="btn ghost sm" id="gDelLast">－ 마지막 모둠 삭제</button>
-      <button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
-    <p class="muted small" style="margin:0 0 12px">이름을 끌어다 다른 모둠에 놓으세요. (또는 이름을 눌러 선택한 뒤 모둠 제목을 누르기) · 모둠당 ${C.group.min}-${C.group.max}명 범위를 벗어나면 빨간색으로 표시됩니다. ${S.state.confirmed ? "확정 후 새로 입장한 사람은 <b>미배정</b>에 나타나니 직접 배치해 주세요." : "확정 전 새로 입장한 사람은 인원이 적은 모둠에 자동 배치됩니다."}</p>
+      <button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed ? `<button class="btn ghost sm" id="gLeadRand">👑 조장 다시 뽑기</button>` : ""}${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
+    <p class="muted small" style="margin:0 0 12px">${S.state.confirmed ? "👑 표시가 조장입니다(모둠 결과물 제출·회수 담당). 다른 사람의 👑를 누르면 조장이 바뀝니다. " : ""}이름을 끌어다 다른 모둠에 놓으세요. (또는 이름을 눌러 선택한 뒤 모둠 제목을 누르기) · 모둠당 ${C.group.min}-${C.group.max}명 범위를 벗어나면 빨간색으로 표시됩니다. ${S.state.confirmed ? "확정 후 새로 입장한 사람은 <b>미배정</b>에 나타나니 직접 배치해 주세요." : "확정 전 새로 입장한 사람은 인원이 적은 모둠에 자동 배치됩니다."}</p>
     <div class="board">${un.length || S.state.confirmed ? col(0, un) : ""}${Array.from({ length: g }, (_, i) => col(i + 1, membersOf(i + 1))).join("")}</div>`;
   const move = async (pid, n) => { S.sel = null; await DB.set("assign/" + pid, n ? n : null); };
+  $$(".lbtn", body).forEach(b => b.addEventListener("click", async e => { e.stopPropagation(); await DB.set("state/leaders/g" + b.dataset.lg, b.dataset.lead); toast(`${b.dataset.lg}모둠 조장: ${S.participants[b.dataset.lead].name}`); }));
+  if ($("#gLeadRand")) $("#gLeadRand").onclick = async () => { if (await confirmBox("조장 다시 뽑기", "모든 모둠의 조장을 무작위로 다시 뽑습니다.", "다시 뽑기")) { await ensureLeaders(true); toast("조장을 다시 뽑았습니다."); } };
   $$(".pchip", body).forEach(ch => {
     ch.addEventListener("dragstart", e => { S.dragging = true; e.dataTransfer.setData("text/plain", ch.dataset.pid); e.dataTransfer.effectAllowed = "move"; });
     ch.addEventListener("dragend", () => { S.dragging = false; setTimeout(() => renderAdmin(), 50); });
@@ -1581,8 +1618,9 @@ async function confirmGroups() {
   const ok = await confirmBox("모둠 확정", `모둠 편성을 확정하면 각자 화면에 <b>우리 모둠</b>과 <b>이동 교실</b>이 표시되고 분임토의가 시작됩니다.
     ${bad.length ? `<br><br><span class="pill bad">인원 범위 밖: ${esc(bad.join(", "))}</span>` : ""}${un ? `<br><span class="pill warn">미배정 ${un}명</span>` : ""}`, "확정", "ok");
   if (!ok) return;
-  await DB.update({ "state/phase": "discussion", "state/confirmed": true, "state/confirmedAt": TS });
-  toast("모둠이 확정되었습니다.");
+  const leaders = {}; for (let n = 1; n <= g; n++) { const id = pickLeader(membersOf(n)); if (id) leaders["g" + n] = id; }
+  await DB.update({ "state/phase": "discussion", "state/confirmed": true, "state/confirmedAt": TS, "state/leaders": leaders });
+  toast("모둠이 확정되었습니다. 모둠마다 조장을 무작위로 뽑았습니다.");
 }
 
 /* ---- 실시간 현황 ---- */
@@ -1610,15 +1648,21 @@ function liveDetail(n) {
 }
 
 /* ---- 전체결과물 (발표용) ---- */
+function withdrawToggleHTML() {
+  const lock = !!S.state.withdrawLock;
+  return `<button class="btn sm ${lock ? "acc" : "ghost"}" id="wdToggle">${lock ? "▶ 회수 재개" : "⏸ 회수 정지"}</button><span class="small ${lock ? "" : "muted"}">${lock ? "<b>회수 정지 중</b> · 제출한 모둠이 회수할 수 없습니다" : "조장이 제출을 회수할 수 있습니다 (투표 시작 후에는 회수 불가)"}</span>`;
+}
 function aShared(body) {
   const gs = sharedGroups();
-  if (!gs.length) { body.innerHTML = `<div class="card big-center"><div class="emo">📭</div><p class="muted">아직 공유된 모둠 결과물이 없습니다.</p></div>`; return; }
+  const bindWd = () => { const b = $("#wdToggle", body); if (b) b.onclick = async () => { const lock = !S.state.withdrawLock; await DB.set("state/withdrawLock", lock ? true : null); toast(lock ? "회수를 정지했습니다." : "회수를 재개했습니다."); }; };
+  if (!gs.length) { body.innerHTML = `<div class="row" style="margin-bottom:14px">${withdrawToggleHTML()}</div><div class="card big-center"><div class="emo">📭</div><p class="muted">아직 공유된 모둠 결과물이 없습니다.</p></div>`; bindWd(); return; }
   if (!gs.includes(S.presentG) && S.presentG !== "all") S.presentG = gs[0];
   const sel = S.presentG;
   const one = g => { const sh = S.shared["g" + g]; return `<div class="present" style="margin-bottom:16px"><h1>${g}모둠 <span class="muted" style="font-size:18px">${esc(roomOf(g))} · ${fmtTime(sh.at)} 제출</span></h1>
     ${CATS.map(c => sh[c.key] ? `<div class="pc"><b>${esc(c.label)}</b><div>${esc(sh[c.key])}</div></div>` : "").join("")}</div>`; };
   body.innerHTML = `<div class="row" style="margin-bottom:14px">${gs.map(g => `<button class="btn sm ${sel === g ? "" : "ghost"}" data-pg="${g}">${g}모둠</button>`).join("")}<button class="btn sm ${sel === "all" ? "" : "ghost"}" data-pg="all">전체 보기</button>
-    <span class="grow"></span><span class="muted small">공유 ${gs.length}/${groupCount()}모둠</span></div>${sel === "all" ? gs.map(one).join("") : one(sel)}`;
+    <span class="grow"></span><span class="muted small">공유 ${gs.length}/${groupCount()}모둠</span></div><div class="row" style="margin:-4px 0 14px">${withdrawToggleHTML()}</div>${sel === "all" ? gs.map(one).join("") : one(sel)}`;
+  bindWd();
   body.onclick = e => { const b = e.target.closest("[data-pg]"); if (b) { S.presentG = b.dataset.pg === "all" ? "all" : +b.dataset.pg; renderAdmin(); } };
 }
 
@@ -1695,7 +1739,7 @@ function aSettings(body) {
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
       <p class="small muted" style="margin:8px 0 0">개인 의견·모둠 결과물·전체 결과물·투표 결과가 모두 담깁니다. 행사 후 꼭 저장해 두세요.</p></div>
     <div class="card"><h3>🧪 리허설 도구</h3><div class="row"><button class="btn sm sec" id="sTest">테스트 참가자 20명 추가</button><button class="btn sm ghost" id="sTestDel">테스트 참가자 삭제</button></div></div>
-    <div class="card"><h3>⚠️ 초기화</h3><div class="row"><button class="btn sm danger" data-reset="words">워드클라우드</button><button class="btn sm danger" data-reset="votes">투표</button><button class="btn sm danger" data-reset="groups">모둠 편성</button><button class="btn sm danger" data-reset="all">전체 초기화(명단 제외)</button></div></div>
+    <div class="card"><h3>⚠️ 초기화</h3><div class="row"><button class="btn sm danger" data-reset="words">워드클라우드</button><button class="btn sm danger" data-reset="votes">투표</button><button class="btn sm danger" data-reset="groups">모둠 편성</button><button class="btn sm danger" data-reset="all">전체 초기화(명단·추가 안건 제외)</button></div></div>
     <p class="small muted">모드: ${S.demo ? "<b>데모 모드</b> (Firebase 미설정, 이 브라우저 안에서만 동작)" : "Firebase 연결"} · 행사 구분값: ${esc(C.eventId)}</p>`;
   $("#sNoticeGo").onclick = async () => { const v = $("#sNotice").value.trim(); await DB.update({ "state/notice": v || null, "state/noticeAt": v ? TS : null }); toast("공지를 표시했습니다."); renderAdmin(); };
   $("#sNoticeClear").onclick = async () => { await DB.update({ "state/notice": null, "state/noticeAt": null }); $("#sNotice").value = ""; toast("공지를 지웠습니다."); renderAdmin(); };
@@ -1713,8 +1757,8 @@ async function resetData(kind) {
   if (v !== "초기화") { if (v !== false) toast("입력이 맞지 않아 취소했습니다."); return; }
   if (kind === "words") await DB.remove("words");
   if (kind === "votes") await DB.remove("votes");
-  if (kind === "groups") await DB.update({ assign: null, "state/groupCount": null, "state/confirmed": false, "state/phase": "lobby" });
-  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, state: { phase: "lobby" } });
+  if (kind === "groups") await DB.update({ assign: null, "state/groupCount": null, "state/confirmed": false, "state/phase": "lobby", "state/leaders": null });
+  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, state: { phase: "lobby", topics: S.state.topics || null } });
   toast("초기화했습니다.");
 }
 async function addTestPeople() {
