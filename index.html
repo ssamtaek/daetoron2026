@@ -119,7 +119,7 @@ label.lb{display:block;font-weight:700;margin:12px 0 6px}
 .card.plain{padding-left:18px}.card.plain::before,.card.plain::after{display:none}
 
 /* hidden admin zones */
-.titlepill span[data-hz]{cursor:default;user-select:none}
+.titlepill,.titlepill *,.hz{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:default}
 .hz{position:fixed;width:34px;height:34px;z-index:9000;background:transparent;-webkit-tap-highlight-color:transparent}
 #hz-TL{left:0;top:0}#hz-TR{right:0;top:0}#hz-BL{left:0;bottom:0}#hz-BR{right:0;bottom:0}
 
@@ -494,6 +494,9 @@ function autosize(ta) { ta.style.height = "auto"; ta.style.height = Math.max(96,
    ===================================================================== */
 let adClicks = 0, adStart = 0, adTyped = "";
 const adExpired = () => Date.now() - adStart > C.admin.timeoutMs;
+// 제목·모서리를 빠르게 여러 번 누를 때 글자 선택·확대가 일어나지 않게
+document.addEventListener("mousedown", e => { if (e.detail > 1 && e.target.closest("[data-hz],[data-corner]")) e.preventDefault(); });
+document.addEventListener("dblclick", e => { if (e.target.closest("[data-hz],[data-corner]")) { e.preventDefault(); const sel = getSelection(); if (sel) sel.removeAllRanges(); } });
 document.addEventListener("click", e => {
   if (!e.target.closest("[data-hz]")) return;
   if (adExpired() || adClicks >= C.admin.clicks) { adClicks = 0; adStart = Date.now(); adTyped = ""; }
@@ -684,7 +687,7 @@ addEventListener("resize", debounce(() => { $$(".cloud").forEach(b => renderClou
 function topDeco(compact) {
   return `<div class="chalk-deco"><span class="chalk-check">Check</span></div>
     <svg class="chalk-ticks" width="46" height="40" viewBox="0 0 46 40" aria-hidden="true"><g stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"><path d="M8 30 L4 12"/><path d="M20 26 L22 6"/><path d="M30 32 L42 22"/></g></svg>
-    <div class="titlepill ${compact ? "compact" : ""}"><i></i><span data-hz="TITLE">${esc(C.title)}</span><i></i></div>`;
+    <div class="titlepill ${compact ? "compact" : ""}" data-hz="TITLE"><i></i><span>${esc(C.title)}</span><i></i></div>`;
 }
 function heroHTML() {
   return `<div class="hero"><div class="theme">${esc(C.theme)}</div><div class="meta">${esc(C.meta)}</div></div>`;
