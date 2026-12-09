@@ -35,7 +35,7 @@ window.CONFIG = {
   // 4) 화면 문구
   title: "2026학년도 교직원 대토론회",
   theme: "AI시대 교육과 학생주도성 신장",
-  themeEm: ["AI시대 교육", "학생주도성"],   // 주제에서 금색으로 강조할 낱말(비우면 강조 없음)
+  themeEm: [["AI시대", "sky"], "교육", "학생주도성"],   // 주제에서 강조할 낱말: "낱말"은 노란색, ["낱말", "sky"]는 하늘색 (비우면 강조 없음)
   meta: "2026. 12. 16.(수) 14:30 · 1층 시청각실",
 
   // 5) 관리자 모드 진입 방법 2가지
@@ -179,7 +179,7 @@ body{position:fixed;inset:0;width:100%}
 .hero .theme-lb{font-family:var(--chalk);font-size:22px;line-height:1.1;color:#f3d9a4;letter-spacing:1px}
 .hero .theme-lb::before,.hero .theme-lb::after{content:"";display:inline-block;width:26px;height:2px;background:rgba(243,217,164,.6);vertical-align:middle;margin:0 8px;border-radius:2px}
 .hero .theme-tx{font-size:24px;font-weight:900;letter-spacing:-.5px;line-height:1.3;text-shadow:0 1px 0 rgba(0,0,0,.25)}
-.hero .theme-tx em{font-style:normal;color:#ffd38a}
+.hero .theme-tx em{font-style:normal;color:#ffd38a}.hero .theme-tx em.sky,.tp-main em.sky{color:#8fd8ff}
 .hero .meta{font-size:14px;color:var(--sub);margin-top:12px;font-weight:600}
 .entry{padding:16px 16px 16px;position:relative;width:100%;display:flex;flex-direction:column}
 .entry::before{content:"";flex:1 0 0}.entry::after{content:"";flex:3 0 0}
@@ -883,7 +883,7 @@ function topDeco(compact) {
 // 주제 문구 강조: CONFIG.themeEm 의 낱말을 금색으로 표시
 function themeHTML(t) {
   let h = esc(t);
-  (C.themeEm || []).forEach(w => { if (w) h = h.split(esc(w)).join(`<em>${esc(w)}</em>`); });
+  (C.themeEm || []).forEach(x => { const [w, cls] = Array.isArray(x) ? x : [x, ""]; if (w) h = h.split(esc(w)).join(`<em${cls ? ` class="${cls}"` : ""}>${esc(w)}</em>`); });
   return h;
 }
 function heroHTML() {
