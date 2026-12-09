@@ -284,23 +284,26 @@ a.btn{text-decoration:none;display:inline-block}
 .chatlog.big .cm{font-size:24px}
 .cm-del{position:absolute;right:0;top:0;border:0;background:none;color:var(--sub);font-size:14px;opacity:0;padding:2px 6px}
 .cm:hover .cm-del{opacity:.8}
-.don-alert{position:fixed;inset:0;z-index:9900;cursor:pointer;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(255,214,120,.35),rgba(20,30,25,.82) 70%);animation:daFade .35s ease-out;overflow:hidden}
-.don-alert.out{animation:daOut .45s ease-in forwards}
-.da-in{position:relative;text-align:center;padding:4vh 6vw;background:linear-gradient(160deg,#fff8e6,#ffe1b0);border:6px solid var(--ink);border-radius:32px;box-shadow:0 14px 0 var(--ink),0 0 120px rgba(255,200,80,.8);max-width:92vw;animation:daIn .7s cubic-bezier(.2,1.5,.4,1)}
-.da-emo{font-size:clamp(80px,14vh,170px);line-height:1;animation:daBounce .6s ease-in-out infinite alternate}
-.da-nk{font-size:clamp(30px,6vh,64px);font-weight:900;color:var(--board-d);margin-top:1vh}
-.da-amt{font-size:clamp(64px,17vh,200px);font-weight:900;line-height:1.05;color:var(--acc-d);letter-spacing:-.02em;text-shadow:0 5px 0 rgba(0,0,0,.12);animation:daPulse 1s ease-in-out infinite alternate}
-.da-amt small{font-size:.42em;margin-left:.12em}
-.da-tt{font-size:clamp(26px,5vh,54px);font-weight:900;color:var(--board-d)}
-.da-msg{font-size:clamp(22px,4.5vh,48px);font-weight:700;color:#5b4520;margin-top:1.5vh;word-break:break-word;max-width:80vw}
-.da-conf{position:absolute;inset:0;pointer-events:none}
-.da-conf i{position:absolute;top:-4vh;width:14px;height:22px;border-radius:3px;opacity:.95;animation-name:daFall;animation-timing-function:linear;animation-iteration-count:infinite}
+.don-alert{position:fixed;inset:0;z-index:9900;cursor:pointer;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.28),rgba(0,0,0,0) 60%);animation:daFade .25s ease-out;overflow:hidden}
+.don-alert.out{animation:daOut .5s ease-in forwards}
+.da-stage{display:flex;flex-direction:column;align-items:center;transform:scale(var(--das,1))}
+.da-cluster{position:relative;width:640px;height:520px}
+.ball{position:absolute;left:50%;top:50%;margin:0;border-radius:50%;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(0);
+  background:radial-gradient(circle at 32% 28%,#fff 0 9%,rgba(255,255,255,.55) 16%,transparent 34%),radial-gradient(circle at 50% 60%,var(--c) 0 55%,color-mix(in srgb,var(--c) 70%,#000) 100%);
+  box-shadow:inset 0 -6px 12px rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.35);border:3px solid rgba(255,255,255,.85);
+  display:flex;align-items:center;justify-content:center;animation:ballPop .55s cubic-bezier(.2,1.7,.45,1) forwards, ballBob 1.4s ease-in-out .6s infinite alternate}
+.ball em{font-style:normal;font-size:52px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.da-amt{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(0);font-size:150px;font-weight:900;color:#ffe14d;letter-spacing:-.02em;
+  -webkit-text-stroke:7px #3a2410;paint-order:stroke fill;text-shadow:0 6px 0 #3a2410,0 0 40px rgba(255,220,80,.9);animation:amtPop .6s cubic-bezier(.2,1.8,.4,1) .45s forwards;z-index:2;white-space:nowrap}
+.da-line{margin-top:8px;font-size:46px;font-weight:900;color:#fff;-webkit-text-stroke:4px #2a1c0c;paint-order:stroke fill;text-align:center;animation:daUp .5s ease-out .7s both}
+.da-line .amt{color:#ffd54a}
+.da-msg{margin-top:8px;max-width:1100px;font-size:36px;font-weight:800;color:#fff;-webkit-text-stroke:3.5px #2a1c0c;paint-order:stroke fill;text-align:center;word-break:break-word;animation:daUp .5s ease-out .85s both}
 @keyframes daFade{from{opacity:0}to{opacity:1}}
-@keyframes daIn{0%{opacity:0;transform:scale(.3) rotate(-8deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
-@keyframes daOut{to{opacity:0}}
-@keyframes daBounce{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(-14px) rotate(8deg)}}
-@keyframes daPulse{from{transform:scale(1)}to{transform:scale(1.06)}}
-@keyframes daFall{from{transform:translateY(0) rotate(0)}to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes daOut{to{opacity:0;transform:scale(1.08)}}
+@keyframes ballPop{0%{transform:translate(-50%,-50%) scale(0)}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1)}}
+@keyframes ballBob{from{margin-top:0}to{margin-top:-8px}}
+@keyframes amtPop{0%{transform:translate(-50%,-50%) scale(0) rotate(-10deg)}100%{transform:translate(-50%,-50%) scale(1) rotate(0)}}
+@keyframes daUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 .pp-sum{display:flex;flex-wrap:nowrap;gap:4px 12px;align-items:center;font-size:12.5px;font-weight:700;color:var(--sub);white-space:nowrap;margin:0 0 10px;padding:6px 10px;background:var(--cream2);border:1.5px solid var(--edge);border-radius:999px;overflow-x:auto}
 .pp-sum span{display:inline-flex;align-items:center;gap:4px}.pp-sum b{color:var(--ink);font-size:13.5px}.pp-sum .dot{width:9px;height:9px}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
@@ -1652,10 +1655,22 @@ function showNextDonation() {
   if (donShowing || !donQueue.length) return;
   const x = donQueue.shift(); donShowing = true;
   const el = document.createElement("div"); el.className = "don-alert";
-  const conf = Array.from({ length: 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${["#f2c94c", "#e8833a", "#8fd3f4", "#fff", "#e05a5a", "#7bc47f"][i % 6]};animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(2.2 + Math.random() * 1.8).toFixed(2)}s"></i>`).join("");
-  el.innerHTML = `<div class="da-conf">${conf}</div><div class="da-in"><div class="da-emo">🎁</div><div class="da-nk">${esc(x.nick || "익명")}님</div><div class="da-amt">${Number(x.amt).toLocaleString("ko-KR")}<small>${C.chat.unit}</small></div><div class="da-tt">후원 감사합니다!</div>${x.t ? `<div class="da-msg">“${esc(x.t)}”</div>` : ""}</div>`;
+  // 학교 그림 구슬을 해바라기 배열로 뭉쳐 터지듯 띄움(금액이 클수록 많이)
+  const amt = +x.amt || 0, n = amt >= 10000 ? 30 : amt >= 5000 ? 22 : amt >= 3000 ? 15 : 9;
+  const icons = ["🏫", "📚", "✏️", "🔔", "🎒", "📐", "🍎", "🎓", "📝", "🧑‍🏫", "🖍️", "📖"];
+  const cols = ["#e8833a", "#4fa3e0", "#f2c94c", "#6cc070", "#e05a8a", "#9b7be0", "#3fbfb0", "#f08a5d"];
+  const R = n > 20 ? 44 : n > 12 ? 54 : 62, gap = 0.98, base = n > 20 ? 88 : 104;
+  const balls = Array.from({ length: n }, (_, i) => {
+    const r = Math.sqrt(i + 0.5) * R * gap, t = i * 2.39996;
+    const dx = Math.cos(t) * r, dy = Math.sin(t) * r * 0.82;
+    const sz = base + ((i * 37) % 3) * 10;
+    return `<span class="ball" style="--x:${dx.toFixed(0)}px;--y:${dy.toFixed(0)}px;--c:${cols[i % cols.length]};width:${sz}px;height:${sz}px;animation-delay:${(i * 0.035).toFixed(2)}s"><em>${icons[i % icons.length]}</em></span>`;
+  }).join("");
+  el.innerHTML = `<div class="da-stage"><div class="da-cluster">${balls}<div class="da-amt">${amt.toLocaleString("ko-KR")}</div></div>
+    <div class="da-line"><b>${esc(x.nick || "익명")}</b>님 <span class="amt">${amt.toLocaleString("ko-KR")}${C.chat.unit}</span> 후원!</div>${x.t ? `<div class="da-msg">${esc(x.t)}</div>` : ""}</div>`;
   el.onclick = () => done();
   document.body.appendChild(el);
+  el.style.setProperty("--das", Math.min(1.25, innerWidth / 1200, innerHeight / 820).toFixed(3));
   let closed = false; const done = () => { if (closed) return; closed = true; el.classList.add("out"); setTimeout(() => { el.remove(); donShowing = false; showNextDonation(); }, 400); };
   setTimeout(done, 7000);
 }
