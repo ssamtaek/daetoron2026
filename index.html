@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5bd3">
+<title>2026학년도 교직원 대토론회</title>
+<script>
+/* =====================================================================
+   ★ 설정값 (이 부분만 고치면 됩니다) ★
+   ===================================================================== */
+window.CONFIG = {
+  // 1) Firebase 설정값: Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)에서 복사해 붙여넣기
+  //    apiKey 가 비어 있으면 "데모 모드"(이 컴퓨터 브라우저 안에서만 동작)로 실행됩니다.
+  firebase: {
+    apiKey: "",
+    authDomain: "",
+    databaseURL: "",
+    projectId: "",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: ""
+  },
+  firebaseSdkVersion: "10.12.2",   // 바꾸지 않아도 됩니다.
+  useAnonymousAuth: true,          // Firebase 익명 로그인 사용(보안 규칙과 짝). 안내 문서 참고.
+
+  // 2) Apps Script 웹앱 주소 (https://script.google.com/macros/s/..../exec)
+  //    비어 있으면 아래 SAMPLE 명단과 데모 AI로 동작합니다.
+  sheetApiUrl: "",
+  aiToken: "",                     // Apps Script의 AI_TOKEN과 같게(선택). 비워 두면 사용 안 함.
+
+  // 3) 행사 구분값: 리허설과 본행사를 나누고 싶으면 값을 바꾸세요(예: "2026-rehearsal").
+  eventId: "2026-daetoron",
+
+  // 4) 화면 문구
+  title: "2026학년도 교직원 대토론회",
+  theme: "AI시대 교육과 학생주도성 신장",
+  meta: "2026. 12. 16.(수) 14:30 · 1층 시청각실",
+
+  // 5) 관리자 모드 진입: 숨은 버튼을 정해진 순서로 누르기
+  //    숨은 버튼 이름: TL(왼쪽 위 모서리), TR(오른쪽 위), BL(왼쪽 아래), BR(오른쪽 아래), TITLE(첫 화면 제목 글자)
+  //    예) ["TL","TL","TR","BR"]  → 왼쪽 위 2번, 오른쪽 위 1번, 오른쪽 아래 1번
+  admin: {
+    sequence: ["TL", "TL", "TR", "TR", "BR", "BR", "BL", "BL"],   // 현재: 모서리마다 2번씩, 총 8번
+    timeoutMs: 10000,     // 이 시간(ms) 안에 순서를 끝내야 함
+    pin: ""               // 순서 입력 뒤 추가 비밀번호(선택). 비워 두면 묻지 않음.
+  },
+
+  // 6) 모둠 편성 기준
+  group: { def: 7, min: 6, max: 9 },
+
+  // 7) 작성 항목 (입력란은 설명문 없이 공란)
+  categories: [
+    { key: "c1", label: "수업·평가" },
+    { key: "c2", label: "AI·에듀테크" },
+    { key: "c3", label: "인성·생활" },
+    { key: "c4", label: "기타 안건" }
+  ],
+
+  // 8) QR 코드 이미지(관리자 워드클라우드 화면에 표시). 비우면 QR을 표시하지 않습니다.
+  qrApi: "https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=8&data="
+};
+</script>
+<style>
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+@import url("https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap");
+:root{
+--board:#3e5c4d;--board-d:#2f4a3e;--board-l:#4a6a5a;--cream:#fdfbf3;--cream2:#efeadb;--paper:#ffffff;--strip:#cdc8b6;
+--ink:#2a2a27;--sub:#6b6a62;--line:#d8d2bf;--edge:#8e897a;--sage:#9fb8ab;--tan:#b8ae88;--floor:#7b7452;
+--pri:#2f5544;--pri-d:#23423a;--pri-l:#e6eee8;--acc:#c27436;--acc-d:#a35f2a;
+--ok:#2f8f4e;--warn:#d4a017;--off:#9a9a92;--away:#d9483b;--r:10px;
+--chalk:"Nanum Pen Script","Segoe Script","Brush Script MT",cursive;}
+*{box-sizing:border-box}
+html,body{margin:0;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%;word-break:keep-all}
+body{min-height:100vh;background:
+  radial-gradient(ellipse at 18% 8%,rgba(255,255,255,.07),transparent 38%),
+  radial-gradient(ellipse at 85% 55%,rgba(255,255,255,.045),transparent 42%),
+  radial-gradient(ellipse at 40% 85%,rgba(255,255,255,.035),transparent 40%),
+  linear-gradient(to bottom,var(--board) 0,var(--board) calc(100% - 64px),var(--tan) calc(100% - 64px),var(--tan) calc(100% - 50px),var(--floor) calc(100% - 50px));}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.btn{border:2px solid var(--ink);border-radius:999px;padding:10px 18px;background:var(--pri);color:#fff;font-weight:800;line-height:1.2;transition:transform .05s,opacity .2s;box-shadow:0 2px 0 var(--ink)}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.sec{background:var(--cream2);color:var(--pri-d)}
+.btn.ghost{background:var(--paper);color:var(--ink);border-color:var(--edge);box-shadow:none}
+.btn.danger{background:var(--away)}
+.btn.ok{background:var(--ok)}
+.btn.acc{background:var(--acc)}
+.btn.big{width:100%;padding:15px;font-size:18px}
+.btn.sm{padding:6px 12px;font-size:14px;border-width:1.5px;box-shadow:0 1.5px 0 var(--ink)}
+.btn.ghost.sm{box-shadow:none}
+.btn:disabled{opacity:.4;cursor:default}
+.link{background:none;border:0;color:var(--sub);text-decoration:underline;padding:6px}
+.muted{color:var(--sub)}
+.small{font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+input.inp,select.inp,textarea.inp{width:100%;border:1.5px solid var(--edge);border-radius:8px;padding:12px 13px;background:#fff;font-size:16px;outline:none}
+input.inp:focus,select.inp:focus,textarea.inp:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(47,85,68,.15)}
+textarea.inp{resize:none;min-height:96px;line-height:1.6;overflow:hidden;background-image:repeating-linear-gradient(#fff 0,#fff 25px,#f1eee4 25px,#f1eee4 26px);background-attachment:local}
+label.lb{display:block;font-weight:700;margin:12px 0 6px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none;vertical-align:middle;border:1.5px solid rgba(0,0,0,.25)}
+.dot.green{background:#3bb563;box-shadow:0 0 0 3px rgba(59,181,99,.2)}
+.dot.yellow{background:#f2c230;box-shadow:0 0 0 3px rgba(242,194,48,.22)}
+.dot.gray{background:var(--off)}
+.dot.red{background:var(--away);box-shadow:0 0 0 3px rgba(217,72,59,.2)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:13px;background:var(--cream2);color:var(--pri-d);font-weight:800;border:1.5px solid var(--edge)}
+.pill.ok{background:#e3f1e6;color:#1f6b38;border-color:#9cc8a8}.pill.warn{background:#fbf1d2;color:#7d5c00;border-color:#e3c76d}.pill.bad{background:#fbe3df;color:#a02a1f;border-color:#e7a198}
+
+/* ---------- binder card (ring holes on the left strip) ---------- */
+.card{background:var(--paper);border:1.5px solid var(--edge);border-radius:4px;padding:18px 18px 18px 42px;margin-bottom:16px;position:relative;box-shadow:3px 3px 0 rgba(0,0,0,.07)}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:24px;background:var(--strip);border-right:1.5px solid var(--edge);border-radius:3px 0 0 3px}
+.card::after{content:"";position:absolute;left:0;top:12px;bottom:12px;width:24px;background:radial-gradient(circle at 12px 12px,var(--cream) 0 2.6px,#5f5a4e 2.7px 3.8px,transparent 4px) 0 0/24px 30px repeat-y}
+.card h3{margin:0 0 10px;font-size:17px}
+.card.plain{padding-left:18px}.card.plain::before,.card.plain::after{display:none}
+
+/* hidden admin zones */
+.hz{position:fixed;width:30px;height:30px;z-index:9000;background:transparent;-webkit-tap-highlight-color:transparent}
+#hz-TL{left:0;top:0}#hz-TR{right:0;top:0}#hz-BL{left:0;bottom:0}#hz-BR{right:0;bottom:0}
+
+/* ---------- stage: chalk deco + cream panel ---------- */
+.phone{max-width:560px;margin:62px auto 86px;background:var(--cream);border:3px solid var(--ink);border-radius:4px;position:relative;padding-bottom:0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.chalk-deco{position:absolute;left:14px;top:-56px;pointer-events:none}
+.chalk-check{font-family:var(--chalk);font-size:40px;color:rgba(255,255,255,.78);transform:rotate(-8deg);display:inline-block;letter-spacing:1px;text-shadow:0 0 1px rgba(255,255,255,.4)}
+.chalk-check::after{content:"";display:block;height:2px;margin-top:-6px;background:rgba(255,255,255,.55);border-radius:2px;transform:rotate(2deg)}
+.chalk-ticks{position:absolute;right:12%;top:-48px;pointer-events:none}
+.titlepill{display:flex;align-items:center;justify-content:center;gap:14px;margin:-30px auto 0;width:max-content;max-width:calc(100% - 24px);background:var(--cream2);border:3px solid var(--ink);border-radius:999px;padding:10px 22px;position:relative;z-index:2;box-shadow:0 3px 0 var(--ink)}
+.titlepill i{width:14px;height:14px;border-radius:50%;background:var(--board-d);flex:none}
+.titlepill span{font-weight:900;font-size:22px;color:var(--board-d);letter-spacing:-.3px;text-align:center}
+.titlepill.compact{padding:7px 16px;gap:10px}.titlepill.compact span{font-size:16px}.titlepill.compact i{width:10px;height:10px}
+.panel-foot{background:var(--sage);border-top:2px solid var(--ink);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;font-size:13px;font-weight:800;margin-top:18px;flex-wrap:wrap}
+.panel-foot select{border:1.5px solid var(--ink);border-radius:999px;background:var(--cream);padding:3px 8px;font-size:13px;font-weight:700}
+.hero{padding:22px 22px 6px;text-align:center}
+.hero .theme{display:inline-block;font-size:21px;font-weight:900;color:var(--board-d);padding:0 4px 4px;background:linear-gradient(transparent 62%,rgba(159,184,171,.55) 62%)}
+.hero .meta{font-size:14px;color:var(--sub);margin-top:10px;font-weight:600}
+.entry{padding:16px 16px 0;position:relative}
+.step{display:inline-block;font-size:12px;color:#fff;background:var(--board-d);font-weight:800;margin-bottom:8px;border-radius:999px;padding:3px 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice{border:1.5px solid var(--edge);background:#fff;border-radius:8px;padding:14px 10px;font-weight:800;text-align:center;font-size:15px}
+.choice:active,.choice.on{border-color:var(--pri);background:var(--pri-l);color:var(--pri-d)}
+.choice.etc{border-style:dashed;color:var(--sub)}
+.namebtn{display:flex;justify-content:space-between;align-items:center;width:100%;border:1.5px solid var(--edge);background:#fff;border-radius:8px;padding:14px;margin-bottom:8px;font-size:16px;text-align:left}
+.namebtn b{font-size:17px}
+.confirm-name{font-size:22px;font-weight:900;text-align:center;padding:22px 8px;background:var(--cream2);border:2px dashed var(--edge);border-radius:10px;color:var(--board-d);margin:8px 0 16px;line-height:1.4}
+.mebar{position:sticky;top:0;z-index:50;background:var(--cream);border-bottom:2px solid var(--ink);padding:12px 34px;display:flex;align-items:center;gap:10px;margin-top:12px}
+.mebar .me{flex:1;min-width:0}
+.me-name{font-weight:900;font-size:16px;line-height:1.3}
+.me-sub{font-size:13px;color:var(--sub);margin-top:2px}
+.me-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.conn{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--sub);white-space:nowrap;font-weight:700}
+.btn-away{border:1.5px solid var(--ink);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.btn-away.on{background:var(--away);color:#fff}
+.notice{margin:12px 16px 0;background:#fff8e6;border:1.5px solid #e2c27a;color:#7a4c08;border-radius:8px;padding:11px 14px;font-weight:800;font-size:15px}
+#pbody{padding:16px 16px 0}
+.tabs{display:flex;gap:4px;background:var(--cream2);border:2px solid var(--ink);padding:4px;border-radius:999px;margin-bottom:16px;position:sticky;top:74px;z-index:40}
+.tabs button{flex:1;border:0;background:transparent;border-radius:999px;padding:9px 4px;font-weight:800;font-size:14px;color:var(--sub)}
+.tabs button.on{background:var(--board-d);color:#fff}
+/* hub + connector (group banner) */
+.mygroup{display:flex;align-items:center;margin-bottom:18px;padding:4px 0}
+.hub{width:116px;height:116px;border-radius:50%;background:var(--cream2);border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;position:relative;box-shadow:0 3px 0 var(--ink)}
+.hub::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px solid var(--ink);border-left-color:transparent;border-bottom-color:transparent;transform:rotate(10deg)}
+.hub .lbl{font-size:12px;font-weight:800;color:var(--sub)}
+.hub .num{font-size:38px;font-weight:900;color:var(--board-d);line-height:1}
+.hub .unit{font-size:15px;font-weight:900;color:var(--board-d)}
+.conn-line{flex:none;width:34px;height:2px;background:var(--ink);position:relative;margin-left:12px}
+.conn-line::after{content:"";position:absolute;right:-7px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--cream);border:2px solid var(--ink)}
+.mygroup .roomcard{flex:1;margin:0 0 0 8px}
+.mygroup .lbl2{font-size:12px;color:var(--sub);font-weight:800}
+.mygroup .room{font-size:20px;font-weight:900;color:var(--board-d)}
+.big-center{text-align:center;padding:36px 16px 36px 40px}
+.big-center .emo{font-size:56px}
+.big-center h2{margin:12px 0 8px;color:var(--board-d)}
+.save-st{font-size:12px;color:var(--sub);text-align:right;min-height:16px;margin-top:4px}
+.cat-label{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;margin-bottom:10px}
+.cat-label .no{width:30px;height:30px;border-radius:50%;background:var(--cream2);color:var(--ink);border:2px solid var(--ink);font-size:14px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.op-list{background:#f8f6ee;border:1px dashed var(--edge);border-radius:8px;padding:2px 12px;margin-bottom:10px}
+.op-list summary{padding:8px 0;font-weight:800;font-size:14px;color:var(--pri-d);cursor:pointer}
+.op-item{border-top:1px dashed var(--line);padding:8px 0;font-size:14px;line-height:1.55;white-space:pre-wrap}
+.op-item b{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--edge);background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:800;color:var(--sub)}
+.chip.on{border-color:var(--ink);background:var(--board-d);color:#fff}
+.ai-out{margin-top:10px;border:1.5px dashed var(--pri);background:#f3f7f2;border-radius:8px;padding:12px}
+.ai-out .ai-text{white-space:pre-wrap;line-height:1.65;font-size:14.5px;margin-bottom:10px}
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid rgba(0,0,0,.15);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.shared-card .cat{margin-top:10px}
+.shared-card .cat b{display:block;color:var(--pri-d);font-size:14px;margin-bottom:3px}
+.shared-card .cat div{white-space:pre-wrap;line-height:1.6;font-size:14.5px}
+.vote-slot{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.medal{font-size:30px;width:40px;text-align:center}
+.cloud{position:relative;width:100%;overflow:hidden}
+.cloud span{position:absolute;white-space:nowrap;font-weight:800;line-height:1;transition:left .6s,top .6s,font-size .6s,opacity .6s;transform:translate(-50%,-50%)}
+.cgrid{display:block}
+
+/* ---------- admin ---------- */
+.admin{min-height:100vh;display:flex;flex-direction:column;padding:0 0 70px}
+.ahead{padding:14px 44px 8px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#fff}
+.ahead .ttl{font-family:var(--chalk);font-size:34px;color:rgba(255,255,255,.85);transform:rotate(-4deg);font-weight:400}
+.ahead .phase{display:flex;gap:6px;flex-wrap:wrap}
+.ahead .phase span{padding:6px 12px;border-radius:999px;font-size:13px;font-weight:800;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);border:1.5px dashed rgba(255,255,255,.35)}
+.ahead .phase span.on{background:var(--cream2);color:var(--board-d);border:2px solid var(--ink)}
+.ahead .conn{color:rgba(255,255,255,.85)}
+.ahead select{border:1.5px solid rgba(255,255,255,.5);border-radius:999px;background:transparent;color:#fff;padding:4px 8px;font-size:13px;font-weight:700}
+.ahead select option{color:#000}
+.apanel{margin:18px 28px 0;background:var(--cream);border:3px solid var(--ink);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.25);flex:1;display:flex;flex-direction:column}
+.anav{display:flex;gap:4px;padding:0 20px;overflow-x:auto;justify-content:center;margin-top:-24px;position:relative;z-index:2}
+.anav-in{display:flex;gap:4px;background:var(--cream2);border:3px solid var(--ink);border-radius:999px;padding:5px;box-shadow:0 3px 0 var(--ink)}
+.anav button{border:0;background:none;padding:9px 16px;font-weight:900;color:var(--sub);border-radius:999px;white-space:nowrap;font-size:15px}
+.anav button.on{background:var(--board-d);color:#fff}
+.abody{padding:22px 32px 30px;flex:1}
+.abody h2{margin:0 0 14px;color:var(--board-d)}
+.stat{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.stat .s{background:#fff;border:1.5px solid var(--edge);border-radius:999px;padding:8px 16px;font-weight:800}
+.stat .s b{font-size:20px;margin-left:4px}
+table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid var(--edge)}
+.tb th,.tb td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+.tb th{background:var(--cream2);font-size:13px;color:var(--sub)}
+.tb td.rank{font-weight:900;color:var(--board-d);width:56px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;align-items:start}
+.gcol{background:#fff;border:1.5px solid var(--edge);border-radius:4px;box-shadow:3px 3px 0 rgba(0,0,0,.07);min-height:120px;display:flex;flex-direction:column;position:relative;padding-left:22px}
+.gcol::before{content:"";position:absolute;left:0;top:0;bottom:0;width:22px;background:var(--strip) radial-gradient(circle at 11px 14px,var(--cream) 0 2.4px,#5f5a4e 2.5px 3.5px,transparent 3.7px) 0 0/22px 30px repeat-y;border-right:1.5px solid var(--edge)}
+.gcol.over{outline:3px solid var(--acc)}
+.gcol.bin{background:#fffaf0;border:2px dashed var(--acc)}
+.gcol .gh{padding:10px 12px;border-bottom:1px dashed var(--line);font-weight:900;display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer}
+.gcol .gh .room{font-size:12px;color:var(--sub);font-weight:700}
+.gcol .gb{padding:8px;display:flex;flex-direction:column;gap:5px;flex:1}
+.gcol .gs{padding:6px 12px 10px;font-size:12px;color:var(--sub)}
+.pchip{display:flex;align-items:center;gap:7px;background:#f7f5ee;border-radius:6px;padding:7px 9px;font-size:14px;cursor:grab;user-select:none;border:1.5px solid transparent}
+.pchip.sel{border-color:var(--acc);background:#fdf0e3}
+.pchip .pd{font-size:11px;color:var(--sub);margin-left:auto;text-align:right}
+.pchip.new{box-shadow:0 0 0 2px var(--acc) inset}
+.live{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.live .card{margin:0;cursor:pointer}
+.mrow{display:flex;align-items:center;gap:6px;font-size:14px;padding:3px 0}
+.mrow .nm{flex:1}
+.ck{width:20px;height:20px;border-radius:50%;background:#eeebe1;color:#b0ab9c;font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;border:1px solid var(--line)}
+.ck.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.bar{height:9px;background:#ebe7da;border-radius:5px;overflow:hidden;flex:1;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--pri)}
+.present{background:#fff;border:1.5px solid var(--edge);border-radius:4px;padding:28px 34px 28px 60px;position:relative;box-shadow:3px 3px 0 rgba(0,0,0,.07)}
+.present::before{content:"";position:absolute;left:0;top:0;bottom:0;width:30px;background:var(--strip) radial-gradient(circle at 15px 18px,var(--cream) 0 3.5px,#5f5a4e 3.6px 5px,transparent 5.2px) 0 0/30px 40px repeat-y;border-right:1.5px solid var(--edge)}
+.present h1{margin:0 0 6px;font-size:34px;color:var(--board-d)}
+.present .pc{margin-top:22px}
+.present .pc b{font-size:20px;color:var(--pri-d)}
+.present .pc div{font-size:21px;line-height:1.75;white-space:pre-wrap;margin-top:6px}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:18px;margin:30px 0 20px;min-height:340px}
+.pod{width:220px;text-align:center;opacity:0;transform:translateY(30px);transition:all .7s cubic-bezier(.2,.9,.3,1.3)}
+.pod.show{opacity:1;transform:none}
+.pod .blk{border:3px solid var(--ink);border-bottom:0;border-radius:14px 14px 0 0;color:#fff;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.pod .gname{font-size:36px;font-weight:900;margin:8px 0;color:var(--board-d)}
+.pod .sc{font-size:18px;color:var(--sub);font-weight:800}
+.p1 .blk{height:220px;background:#d9a521;font-size:64px}
+.p2 .blk{height:160px;background:#9fb8ab;font-size:54px}
+.p3 .blk{height:120px;background:#c27436;font-size:48px}
+.podium-floor{height:14px;background:var(--floor);border:3px solid var(--ink);border-radius:4px;max-width:720px;margin:-23px auto 20px}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:9500;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+/* draw overlay (chalkboard) */
+.draw{position:fixed;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.08),transparent 45%),var(--board);z-index:8000;color:#fff;display:flex;flex-direction:column;padding:24px 36px;overflow:auto}
+.draw h1{text-align:center;margin:0;font-family:var(--chalk);font-weight:400;font-size:56px;color:rgba(255,255,255,.9)}
+.drum{margin:14px auto 18px;width:min(640px,92%);height:110px;border-radius:999px;background:var(--cream2);color:var(--board-d);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;text-align:center}
+.drum.hit{animation:hit .3s}
+@keyframes hit{50%{transform:scale(1.05);background:#fff3c4}}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;flex:1;align-content:start}
+.dbox{border:2px dashed rgba(255,255,255,.45);border-radius:10px;padding:10px;min-height:120px}
+.dbox h4{margin:0 0 6px;font-size:30px;font-family:var(--chalk);font-weight:400;color:#ffe9a8}
+.dbox .nm{display:inline-block;background:var(--cream);color:var(--ink);border-radius:999px;padding:4px 10px;margin:3px;font-size:15px;font-weight:800;animation:pop .35s}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+
+/* modal & toast */
+.mback{position:fixed;inset:0;background:rgba(20,30,25,.55);z-index:9600;display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:var(--cream);border:3px solid var(--ink);border-radius:8px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:22px;box-shadow:0 6px 0 var(--ink)}
+.mbox h3{margin:0 0 10px;color:var(--board-d)}
+.mbox .mbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);background:var(--board-d);color:#fff;border:2px solid var(--ink);padding:12px 18px;border-radius:999px;z-index:9700;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+.demo-badge{position:fixed;left:50%;transform:translateX(-50%);bottom:0;background:var(--acc);color:#fff;font-size:11px;padding:2px 10px;border-radius:8px 8px 0 0;z-index:8500;font-weight:800}
+
+/* =====================================================================
+   기기별 화면 (html.ui-phone / ui-tablet / ui-laptop)
+   ===================================================================== */
+.ui-phone .phone{margin:58px 10px 80px;max-width:none}
+.ui-phone .titlepill span{font-size:17px}
+.ui-phone .titlepill{padding:8px 14px;gap:10px}
+.ui-phone .hero .theme{font-size:19px}
+.ui-phone .chalk-check{font-size:34px}
+.ui-phone .ahead{padding:12px 36px 8px}
+.ui-phone .apanel{margin:16px 8px 0}
+.ui-phone .abody{padding:16px 12px}
+.ui-phone .anav{justify-content:flex-start;padding:0 8px}
+.ui-phone .anav button{padding:8px 11px;font-size:14px}
+.ui-phone .board{grid-template-columns:1fr 1fr;gap:8px}
+.ui-phone .live{grid-template-columns:1fr}
+.ui-phone .podium{transform:scale(.62);transform-origin:top;margin-bottom:-120px}
+.ui-phone .present{padding:18px 16px 18px 44px}.ui-phone .present h1{font-size:24px}.ui-phone .present .pc div{font-size:16px}
+.ui-phone .drum{font-size:24px;height:80px}
+
+.ui-tablet .phone{max-width:880px;margin:66px max(16px,calc((100% - 880px) / 2)) 90px}
+.ui-tablet .grid2{grid-template-columns:repeat(3,1fr)}
+.ui-tablet .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ui-tablet .cgrid>.card{margin:0}
+.ui-tablet .entry{max-width:720px;margin:0 auto}
+.ui-tablet #pbody,.ui-tablet .entry{padding-left:24px;padding-right:24px}
+.ui-tablet .me-name{font-size:18px}
+.ui-tablet .tabs button{font-size:16px;padding:11px}
+.ui-tablet .apanel{margin:18px 14px 0}
+.ui-tablet .abody{padding:20px 18px}
+.ui-tablet .board{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+
+.ui-laptop .phone{max-width:1160px;margin:70px max(24px,calc((100% - 1160px) / 2)) 96px}
+.ui-laptop .grid2{grid-template-columns:repeat(4,1fr)}
+.ui-laptop .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.ui-laptop .cgrid>.card{margin:0}
+.ui-laptop .entry{max-width:820px;margin:0 auto}
+.ui-laptop #pbody{padding:20px 34px 0}
+.ui-laptop .titlepill span{font-size:26px}
+.ui-laptop .hero .theme{font-size:26px}
+.ui-laptop .me-name{font-size:19px}
+.ui-laptop .tabs{max-width:640px;margin-left:auto;margin-right:auto}
+.ui-laptop .mygroup{max-width:640px;margin-left:auto;margin-right:auto}
+.ui-laptop .vote-wrap{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start}
+.ui-laptop .vote-wrap>.card{position:sticky;top:140px}
+.ui-laptop .vote-wrap h3.vh{margin-top:0!important}
+</style>
+</head>
+<body>
+<div id="app"><div class="big-center"><span class="spin"></span><p class="muted">불러오는 중…</p></div></div>
+<div class="hz" id="hz-TL" data-hz="TL"></div><div class="hz" id="hz-TR" data-hz="TR"></div>
+<div class="hz" id="hz-BL" data-hz="BL"></div><div class="hz" id="hz-BR" data-hz="BR"></div>
+<div id="toast"></div>
+<script type="module">
+/* =====================================================================
+   대토론회 웹앱 본체 (설정은 위 CONFIG에서)
+   ===================================================================== */
+const C = window.CONFIG;
+const CATS = C.categories;
+const TS = { ".sv": "timestamp" };
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const app = $("#app");
+const display = p => p ? [p.dept, p.name, p.rank].filter(Boolean).join(" ") + (p.subject ? `(${p.subject})` : "") : "";
+const shortName = p => p ? `${p.name}${p.rank ? " " + p.rank : ""}` : "";
+const hashId = s => { let h = 5381; for (const ch of s) h = ((h << 5) + h + ch.codePointAt(0)) >>> 0; return "r" + h.toString(36); };
+const fmtTime = t => { if (!t) return ""; const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------------- 샘플 명단 (시트 연결 전 테스트용, 가상 인물) ---------------- */
+const SAMPLE_ROSTER = (() => {
+  const depts = [["교무기획부", 7], ["교육연구부", 7], ["학생생활안전부", 7], ["진로진학상담부", 6], ["창의인성부", 6], ["정보교육부", 5], ["1학년부", 9], ["2학년부", 9], ["3학년부", 9], ["행정실", 6], ["교장실", 2]];
+  const subs = ["국어", "수학", "영어", "사회", "역사", "물리", "화학", "생명과학", "지구과학", "음악", "미술", "체육", "정보", "한문", "기술·가정", "보건", "진로", "사서"];
+  const sur = "김이박최정강조윤장임한오서신권황안송류홍";
+  const giv = ["민준", "서연", "도윤", "지우", "하준", "서윤", "지호", "하은", "준서", "수아", "현우", "지민", "예준", "채원", "건우", "다은", "우진", "소율", "선우", "예린", "유진", "시우", "윤서", "은우", "가은", "태윤", "나연", "정훈", "미경", "상철"];
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const out = [];
+  depts.forEach(([d, n]) => { for (let i = 0; i < n; i++) {
+    let rank = "교사", subject = subs[Math.floor(rnd() * subs.length)];
+    if (d === "행정실") { rank = i === 0 ? "행정실장" : "주무관"; subject = ""; }
+    else if (d === "교장실") { rank = i === 0 ? "교장" : "교감"; }
+    else if (i === 0) rank = "부장교사";
+    out.push({ subject, dept: d, rank, name: sur[Math.floor(rnd() * sur.length)] + giv[Math.floor(rnd() * giv.length)] });
+  } });
+  return out;
+})();
+
+/* ---------------- 전역 상태 ---------------- */
+const S = {
+  pid: null, admin: false, demo: false, connected: false, offset: 0, loaded: {},
+  state: {}, participants: {}, presence: {}, assign: {}, opinions: {}, drafts: {}, shared: {}, votes: {}, words: {},
+  roster: [], rooms: {}, rosterSource: "", myVote: null,
+  tab: null, atab: "people", entry: { step: 1 }, aiMode: {}, aiBusy: {}, sel: null, dragging: false, showVoteLive: false, reveal: 0, presentG: null
+};
+const now = () => Date.now() + S.offset;
+const LS_PID = "dt_pid_" + C.eventId;
+
+/* =====================================================================
+   데이터 계층: Firebase Realtime Database / 데모(브라우저 저장소)
+   ===================================================================== */
+class FireDB {
+  constructor(db, m, root) { this.db = db; this.m = m; this.root = root; }
+  r(p) { return this.m.ref(this.db, p ? this.root + "/" + p : this.root); }
+  on(p, cb) { return this.m.onValue(this.r(p), s => cb(s.val())); }
+  async get(p) { return (await this.m.get(this.r(p))).val(); }
+  set(p, v) { return this.m.set(this.r(p), v); }
+  update(obj) { return this.m.update(this.r(""), obj); }
+  push(p, v) { return this.m.push(this.r(p), v); }
+  remove(p) { return this.m.remove(this.r(p)); }
+  onConnected(cb) { this.m.onValue(this.m.ref(this.db, ".info/connected"), s => cb(!!s.val())); }
+  onOffset(cb) { this.m.onValue(this.m.ref(this.db, ".info/serverTimeOffset"), s => cb(s.val() || 0)); }
+  presence(pid) {
+    const pr = this.r("presence/" + pid);
+    this.onConnected(c => { if (c) this.m.onDisconnect(pr).set({ online: false, at: TS }).then(() => this.m.set(pr, { online: true, at: TS })); });
+  }
+}
+class MockDB {
+  constructor(key) {
+    this.key = key; this.ls = [];
+    try { this.bc = new BroadcastChannel(key); this.bc.onmessage = () => this._emit(); } catch (e) { }
+    addEventListener("storage", e => { if (e.key === key) this._emit(); });
+  }
+  _t() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } }
+  _w(t) { localStorage.setItem(this.key, JSON.stringify(t)); this.bc && this.bc.postMessage(1); this._emit(); }
+  _parts(p) { return String(p || "").split("/").filter(Boolean); }
+  _getIn(t, parts) { let c = t; for (const k of parts) { if (c == null || typeof c !== "object") return null; c = c[k]; } return c === undefined ? null : c; }
+  _res(v) {
+    if (v && typeof v === "object") {
+      if (v[".sv"] === "timestamp") return Date.now();
+      const o = {}; for (const k in v) { const r = this._res(v[k]); if (r !== null && r !== undefined) o[k] = r; }
+      return Object.keys(o).length ? o : null;
+    }
+    return v === undefined ? null : v;
+  }
+  _setIn(t, parts, v) {
+    const stack = [t]; let c = t;
+    for (let i = 0; i < parts.length - 1; i++) { const k = parts[i]; if (c[k] == null || typeof c[k] !== "object") c[k] = {}; c = c[k]; stack.push(c); }
+    const last = parts[parts.length - 1];
+    if (v == null) delete c[last]; else c[last] = v;
+    for (let i = parts.length - 2; i >= 0; i--) { const par = stack[i], k = parts[i]; if (par[k] && typeof par[k] === "object" && !Object.keys(par[k]).length) delete par[k]; }
+  }
+  _fire(l, t) { const v = this._getIn(t, l.parts); const s = JSON.stringify(v); if (s !== l.last) { l.last = s; l.cb(v == null ? null : JSON.parse(s)); } }
+  _emit() { const t = this._t(); this.ls.forEach(l => this._fire(l, t)); }
+  on(p, cb) { const l = { parts: this._parts(p), cb, last: undefined }; this.ls.push(l); setTimeout(() => this._fire(l, this._t()), 0); return () => { this.ls = this.ls.filter(x => x !== l); }; }
+  async get(p) { return this._getIn(this._t(), this._parts(p)); }
+  async set(p, v) { const t = this._t(), parts = this._parts(p), r = this._res(v); if (!parts.length) { this._w(r || {}); return; } this._setIn(t, parts, r); this._w(t); }
+  async update(obj) { const t = this._t(); for (const k in obj) this._setIn(t, this._parts(k), this._res(obj[k])); this._w(t); }
+  async push(p, v) { const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); await this.set(p + "/" + id, v); return { key: id }; }
+  async remove(p) { return this.set(p, null); }
+  onConnected(cb) { cb(navigator.onLine !== false); addEventListener("online", () => cb(true)); addEventListener("offline", () => cb(false)); }
+  onOffset(cb) { cb(0); }
+  presence(pid) {
+    const go = () => this.set("presence/" + pid, { online: true, at: TS }); go();
+    addEventListener("pagehide", () => { this.set("presence/" + pid, { online: false, at: TS }); });
+    addEventListener("pageshow", go);
+  }
+}
+let DB;
+async function initDB() {
+  const fb = C.firebase || {};
+  if (!fb.apiKey) { DB = new MockDB("dt_mock_" + C.eventId); S.demo = true; return; }
+  const base = `https://www.gstatic.com/firebasejs/${C.firebaseSdkVersion}/`;
+  const [appm, dbm, authm] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-database.js"), C.useAnonymousAuth ? import(base + "firebase-auth.js") : null]);
+  const fapp = appm.initializeApp(fb);
+  if (authm) {
+    try { await authm.signInAnonymously(authm.getAuth(fapp)); }
+    catch (e) { throw new Error("Firebase 익명 로그인 실패: Authentication에서 '익명' 로그인을 사용 설정했는지 확인하세요. (" + e.code + ")"); }
+  }
+  DB = new FireDB(dbm.getDatabase(fapp), dbm, "events/" + C.eventId);
+}
+
+/* =====================================================================
+   공통 UI: 토스트, 모달
+   ===================================================================== */
+let toastT;
+function toast(msg, ms = 2200) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), ms); }
+function modal({ title = "", html = "", buttons = [{ label: "확인", value: true }], input = null, wide = false }) {
+  return new Promise(res => {
+    const back = document.createElement("div"); back.className = "mback";
+    back.innerHTML = `<div class="mbox" style="${wide ? "max-width:900px" : ""}"><h3>${esc(title)}</h3><div>${html}</div>
+      ${input ? `<input class="inp" id="mInput" type="${input.type || "text"}" placeholder="${esc(input.placeholder || "")}" style="margin-top:10px">` : ""}
+      <div class="mbtns">${buttons.map((b, i) => `<button class="btn ${b.cls || ""}" data-i="${i}">${esc(b.label)}</button>`).join("")}</div></div>`;
+    document.body.appendChild(back);
+    const inp = $("#mInput", back); if (inp) setTimeout(() => inp.focus(), 50);
+    const close = v => { back.remove(); res(v); };
+    back.addEventListener("click", e => {
+      const b = e.target.closest("[data-i]"); if (!b) return;
+      const btn = buttons[+b.dataset.i]; close(input && btn.value ? (inp.value || "") : btn.value);
+    });
+    if (inp) inp.addEventListener("keydown", e => { if (e.key === "Enter") close(inp.value || ""); });
+  });
+}
+const confirmBox = (title, html, okLabel = "확인", cls = "") => modal({ title, html, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: okLabel, cls, value: true }] });
+function autosize(ta) { ta.style.height = "auto"; ta.style.height = Math.max(96, ta.scrollHeight + 2) + "px"; }
+
+/* =====================================================================
+   관리자 진입: 숨은 버튼 순서
+   ===================================================================== */
+let seq = [], seqT = 0;
+document.addEventListener("click", e => {
+  const z = e.target.closest("[data-hz]"); if (!z) return;
+  const t = Date.now(); if (t - seqT > C.admin.timeoutMs) seq = []; seqT = t;
+  seq.push(z.dataset.hz);
+  const need = C.admin.sequence; if (seq.length > need.length) seq = seq.slice(-need.length);
+  if (need.length && need.join() === seq.join()) { seq = []; tryAdmin(); }
+});
+async function tryAdmin() {
+  if (S.admin) return;
+  if (C.admin.pin) {
+    const v = await modal({ title: "관리자 확인", html: "비밀번호를 입력하세요.", input: { type: "password" }, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "확인", value: true }] });
+    if (v === false) return; if (v !== C.admin.pin) { toast("비밀번호가 맞지 않습니다."); return; }
+  }
+  S.admin = true; sessionStorage.setItem("dt_admin_" + C.eventId, "1");
+  startAdminSubs(); renderAdmin(true);
+  if (!S.roster.length || S.rosterSource !== "db") syncRosterFromSheet(true);
+}
+
+/* =====================================================================
+   명단·교실 불러오기 / Apps Script 통신
+   ===================================================================== */
+async function sheetGet() {
+  if (!C.sheetApiUrl) return null;
+  const res = await fetch(C.sheetApiUrl + "?action=data", { method: "GET" });
+  const j = await res.json(); if (!j.ok) throw new Error(j.error || "시트 오류"); return j;
+}
+async function sheetPost(body) {
+  if (!C.sheetApiUrl) throw new Error("Apps Script 주소(sheetApiUrl)가 설정되지 않았습니다.");
+  const res = await fetch(C.sheetApiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: C.aiToken, ...body }) });
+  const j = await res.json(); if (!j.ok) throw new Error(j.error || "Apps Script 오류"); return j;
+}
+const normRoster = arr => (Array.isArray(arr) ? arr : Object.values(arr || {})).filter(p => p && p.name).map(p => ({ subject: String(p.subject || "").trim(), dept: String(p.dept || "").trim(), rank: String(p.rank || "").trim(), name: String(p.name || "").trim() }));
+async function loadRoster() {
+  const r = await DB.get("roster");
+  if (r && normRoster(r).length) { S.roster = normRoster(r); S.rosterSource = "db"; return; }
+  try { const d = await sheetGet(); if (d) { S.roster = normRoster(d.roster); S.rosterSource = "sheet"; return; } } catch (e) { console.warn(e); }
+  S.roster = SAMPLE_ROSTER; S.rosterSource = "sample";
+}
+async function syncRosterFromSheet(silent) {
+  try {
+    let roster, rooms = {};
+    if (C.sheetApiUrl) { const d = await sheetGet(); roster = normRoster(d.roster); (d.rooms || []).forEach(x => { if (x.group) rooms["g" + x.group] = x.room; }); }
+    else { roster = SAMPLE_ROSTER; for (let i = 1; i <= 12; i++) rooms["g" + i] = `${Math.ceil(i / 4)}학년 ${((i - 1) % 4) + 1}반 (샘플)`; }
+    await DB.update({ roster, rooms });
+    S.roster = roster; S.rosterSource = "db";
+    if (!silent) toast(`명단 ${roster.length}명, 교실 ${Object.keys(rooms).length}개를 불러왔습니다.`);
+    if (S.admin) renderAdmin();
+  } catch (e) { toast("시트 불러오기 실패: " + e.message, 4000); }
+}
+
+/* =====================================================================
+   구독
+   ===================================================================== */
+function subscribeCommon() {
+  DB.onConnected(c => { S.connected = c; refreshConn(); });
+  DB.onOffset(o => S.offset = o);
+  const sub = (path, key, fallback = {}) => DB.on(path, v => { S[key] = v || fallback; S.loaded[key] = true; onData(key); });
+  sub("state", "state"); sub("participants", "participants"); sub("assign", "assign"); sub("rooms", "rooms");
+  sub("opinions", "opinions"); sub("drafts", "drafts"); sub("shared", "shared"); sub("words", "words");
+}
+let adminSubbed = false;
+function startAdminSubs() {
+  if (adminSubbed) return; adminSubbed = true;
+  DB.on("presence", v => { S.presence = v || {}; onData("presence"); });
+  DB.on("votes", v => { S.votes = v || {}; onData("votes"); });
+  setInterval(() => { if (S.admin && !S.dragging && (S.atab === "people" || S.atab === "groups")) renderAdmin(); }, 5000);
+}
+let myVoteUnsub = null;
+function subscribeMine() {
+  if (myVoteUnsub) myVoteUnsub();
+  myVoteUnsub = DB.on("votes/" + S.pid, v => { S.myVote = v; onData("myVote"); });
+}
+function onData(kind) {
+  if (S.admin) { adminOnData(kind); return; }
+  if (!S.loaded.participants || !S.loaded.state) return;
+  renderPhone(kind);
+}
+function refreshConn() {
+  $$(".conn").forEach(el => { el.innerHTML = S.connected ? `<i class="dot green"></i>온라인` : `<i class="dot red"></i>연결 끊김(재연결 중)`; });
+}
+
+/* =====================================================================
+   공통 계산
+   ===================================================================== */
+const phase = () => S.state.phase || "lobby";
+const groupCount = () => +S.state.groupCount || 0;
+const roomOf = g => S.rooms["g" + g] || "교실 추후 안내";
+const byJoin = (a, b) => ((S.participants[a] || {}).joinedAt || 0) - ((S.participants[b] || {}).joinedAt || 0);
+const membersOf = g => Object.keys(S.participants).filter(id => +S.assign[id] === +g).sort(byJoin);
+const myGroup = () => (S.state.confirmed && S.assign[S.pid]) ? +S.assign[S.pid] : null;
+function statusOf(pid) {
+  const p = S.participants[pid] || {}; if (p.away) return "red";
+  if (p.test) return "green";
+  const pr = S.presence[pid]; if (!pr) return "gray";
+  if (pr.online) return "green";
+  return (now() - (pr.at || 0)) < 120000 ? "yellow" : "gray";
+}
+const STATUS_LABEL = { green: "접속중", yellow: "연결 끊김(2분 미만)", gray: "종료(2분 이상)", red: "자리비움" };
+function wordCounts() {
+  const m = new Map();
+  Object.values(S.words || {}).forEach(w => {
+    const t = String((w && w.t) || "").trim().replace(/\s+/g, " "); if (!t) return;
+    const k = t.toLowerCase(); const e = m.get(k) || { text: t, n: 0 }; e.n++; m.set(k, e);
+  });
+  return [...m.values()].sort((a, b) => b.n - a.n);
+}
+function sharedGroups() { return Object.keys(S.shared || {}).map(k => +k.slice(1)).filter(Boolean).sort((a, b) => a - b); }
+function tally() {
+  const sc = {}; sharedGroups().forEach(g => sc[g] = { g, score: 0, n1: 0, n2: 0, n3: 0 });
+  Object.values(S.votes || {}).forEach(v => {
+    [["r1", 3, "n1"], ["r2", 2, "n2"], ["r3", 1, "n3"]].forEach(([k, pt, nk]) => {
+      const g = v && +v[k]; if (!g) return; sc[g] = sc[g] || { g, score: 0, n1: 0, n2: 0, n3: 0 }; sc[g].score += pt; sc[g][nk]++;
+    });
+  });
+  const list = Object.values(sc).sort((a, b) => b.score - a.score || b.n1 - a.n1 || b.n2 - a.n2 || a.g - b.g);
+  list.forEach((x, i) => { const prev = list[i - 1]; x.rank = (prev && prev.score === x.score && prev.n1 === x.n1 && prev.n2 === x.n2) ? prev.rank : i + 1; });
+  return list;
+}
+
+/* =====================================================================
+   워드클라우드 (같은 답이 많을수록 큰 글자)
+   ===================================================================== */
+const CLOUD_COLORS = ["#2f5bd3", "#ff8a1f", "#16a34a", "#7a3fd1", "#e5484d", "#0ea5b7", "#c2410c", "#1d3d99", "#db2777", "#4d7c0f"];
+const measureCtx = document.createElement("canvas").getContext("2d");
+function renderCloud(box, list, opt = {}) {
+  const W = box.clientWidth || 300, H = box.clientHeight || 240;
+  const minF = opt.min || 16, maxF = opt.max || Math.min(96, W / 6);
+  const maxN = list.length ? list[0].n : 1;
+  const items = list.slice(0, opt.limit || 120);
+  const placed = []; const keep = new Set();
+  const font = f => `800 ${f}px "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
+  items.forEach((it, idx) => {
+    let f = maxN <= 1 ? (minF + maxF) / 2.6 : minF + (maxF - minF) * Math.sqrt((it.n - 1) / (maxN - 1));
+    let pos = null;
+    for (let tries = 0; tries < 4 && !pos; tries++) {
+      measureCtx.font = font(f);
+      const w = measureCtx.measureText(it.text).width + 10, h = f * 1.1 + 4;
+      for (let a = 0, i = 0; i < 1400; i++, a += 0.22) {
+        const r = 4 * a; const x = W / 2 + r * Math.cos(a) * 1.5, y = H / 2 + r * Math.sin(a);
+        const rc = { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
+        if (rc.l < 2 || rc.r > W - 2 || rc.t < 2 || rc.b > H - 2) { if (r > Math.max(W, H)) break; continue; }
+        if (!placed.some(p => !(rc.r < p.l || rc.l > p.r || rc.b < p.t || rc.t > p.b))) { pos = { x, y, rc }; break; }
+      }
+      if (!pos) f *= 0.75;
+    }
+    if (!pos) return;
+    placed.push(pos.rc);
+    const key = "w_" + hashId(it.text.toLowerCase()); keep.add(key);
+    let sp = box.querySelector(`[data-k="${key}"]`);
+    if (!sp) { sp = document.createElement("span"); sp.dataset.k = key; sp.textContent = it.text; sp.style.left = pos.x + "px"; sp.style.top = pos.y + "px"; sp.style.fontSize = "1px"; box.appendChild(sp); sp.getBoundingClientRect(); }
+    sp.style.color = CLOUD_COLORS[idx % CLOUD_COLORS.length];
+    sp.style.left = pos.x + "px"; sp.style.top = pos.y + "px"; sp.style.fontSize = f + "px";
+    sp.title = `${it.text} (${it.n})`;
+  });
+  [...box.querySelectorAll("span[data-k]")].forEach(sp => { if (!keep.has(sp.dataset.k)) sp.remove(); });
+  let empty = box.querySelector(".cloud-empty");
+  if (!list.length) { if (!empty) { empty = document.createElement("div"); empty.className = "cloud-empty muted"; empty.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center"; empty.textContent = "아직 답변이 없습니다"; box.appendChild(empty); } }
+  else if (empty) empty.remove();
+}
+addEventListener("resize", debounce(() => { $$(".cloud").forEach(b => renderCloud(b, wordCounts(), b._opt || {})); }, 300));
+
+/* =====================================================================
+   참가자 화면 ① 입장
+   ===================================================================== */
+function topDeco(compact) {
+  return `<div class="chalk-deco"><span class="chalk-check">Check</span></div>
+    <svg class="chalk-ticks" width="46" height="40" viewBox="0 0 46 40" aria-hidden="true"><g stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"><path d="M8 30 L4 12"/><path d="M20 26 L22 6"/><path d="M30 32 L42 22"/></g></svg>
+    <div class="titlepill ${compact ? "compact" : ""}"><i></i><span data-hz="TITLE">${esc(C.title)}</span><i></i></div>`;
+}
+function heroHTML() {
+  return `<div class="hero"><div class="theme">${esc(C.theme)}</div><div class="meta">${esc(C.meta)}</div></div>`;
+}
+function panelFoot() {
+  return `<div class="panel-foot"><span>${esc(C.title)}</span><label>화면 ${uiSelectHTML()}</label></div>`;
+}
+function depts() { const d = []; S.roster.forEach(p => { if (p.dept && !d.includes(p.dept)) d.push(p.dept); }); return d; }
+function renderEntry() {
+  const E = S.entry; let body = "";
+  if (E.step === 1) {
+    body = `<div class="card"><div class="step">1단계</div><h3>소속 부서를 선택하세요</h3>
+      <div class="grid2">${depts().map(d => `<button class="choice" data-dept="${esc(d)}">${esc(d)}</button>`).join("")}
+      <button class="choice etc" data-etc="1">기타(직접 입력)</button></div></div>`;
+  } else if (E.step === 2) {
+    const list = S.roster.filter(p => p.dept === E.dept);
+    body = `<div class="card"><div class="step">2단계 · ${esc(E.dept)}</div><h3>이름을 선택하세요</h3>
+      ${list.map((p, i) => `<button class="namebtn" data-pi="${S.roster.indexOf(p)}"><span><b>${esc(p.name)}</b> ${esc(p.rank)}</span><span class="muted small">${esc(p.subject)}</span></button>`).join("")}
+      <div class="row" style="justify-content:space-between;margin-top:6px"><button class="link" data-back="1">← 부서 다시 선택</button><button class="link" data-etc="1">명단에 이름이 없어요</button></div></div>`;
+  } else if (E.step === "etc") {
+    body = `<div class="card"><div class="step">직접 입력</div><h3>소속과 이름을 입력하세요</h3>
+      <label class="lb">부서</label><input class="inp" id="eDept" value="${esc(E.dept || "")}" placeholder="예: 교육연구부">
+      <label class="lb">성명 *</label><input class="inp" id="eName" placeholder="예: 홍길동">
+      <label class="lb">직급</label><input class="inp" id="eRank" placeholder="예: 교사">
+      <label class="lb">교과</label><input class="inp" id="eSub" placeholder="예: 국어 (없으면 비워 두세요)">
+      <div style="margin-top:16px"><button class="btn big" id="eNext">다음</button></div>
+      <div style="text-align:center;margin-top:8px"><button class="link" data-back="1">← 처음으로</button></div></div>`;
+  } else if (E.step === 3) {
+    const p = E.person; const pid = p.guest ? "" : hashId([p.dept, p.name, p.rank, p.subject].join("|"));
+    const dup = pid && S.participants[pid];
+    body = `<div class="card"><div class="step">3단계 · 확인</div><h3>본인이 맞으신가요?</h3>
+      <div class="confirm-name">${esc(display(p))}</div>
+      ${dup ? `<p class="pill warn" style="display:block;text-align:center;padding:8px">이미 입장한 이름입니다. 본인이 맞으면 그대로 입장하세요(작성 내용이 이어집니다).</p>` : ""}
+      <button class="btn big" id="eJoin">입장완료</button>
+      <div style="text-align:center;margin-top:8px"><button class="link" data-back="1">← 다시 선택</button></div></div>`;
+  }
+  app.innerHTML = `<div class="phone">${topDeco()}${heroHTML()}<div class="entry">${body}
+    <p class="muted small" style="text-align:center">${S.rosterSource === "sample" ? "※ 샘플 명단으로 표시 중입니다." : ""}</p></div>${panelFoot()}</div>`;
+  app.onclick = async e => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.dept) { S.entry = { step: 2, dept: t.dataset.dept }; renderEntry(); scrollTo(0, 0); }
+    else if (t.dataset.etc) { S.entry = { step: "etc", dept: S.entry.dept }; renderEntry(); }
+    else if (t.dataset.back) { S.entry = { step: 1 }; renderEntry(); }
+    else if (t.dataset.pi) { S.entry = { step: 3, dept: S.entry.dept, person: { ...S.roster[+t.dataset.pi] } }; renderEntry(); scrollTo(0, 0); }
+    else if (t.id === "eNext") {
+      const p = { dept: $("#eDept").value.trim() || "기타", name: $("#eName").value.trim(), rank: $("#eRank").value.trim(), subject: $("#eSub").value.trim(), guest: true };
+      if (!p.name) { toast("성명을 입력하세요."); return; }
+      S.entry = { step: 3, person: p }; renderEntry();
+    } else if (t.id === "eJoin") { t.disabled = true; await join(S.entry.person).catch(err => { toast("입장 실패: " + err.message, 4000); t.disabled = false; }); }
+  };
+}
+async function join(p) {
+  const pid = p.guest ? "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : hashId([p.dept, p.name, p.rank, p.subject].join("|"));
+  const exist = await DB.get("participants/" + pid);
+  const rec = { dept: p.dept, name: p.name, rank: p.rank || "", subject: p.subject || "", guest: !!p.guest, away: false };
+  if (!exist) rec.joinedAt = TS;
+  const upd = {}; for (const k in rec) upd[`participants/${pid}/${k}`] = rec[k];
+  await DB.update(upd);
+  S.pid = pid; localStorage.setItem(LS_PID, pid);
+  DB.presence(pid); subscribeMine();
+  app.onclick = null; phoneKey = ""; renderPhone();
+  toast("입장이 완료되었습니다.");
+}
+
+/* =====================================================================
+   참가자 화면 ② 본 화면
+   ===================================================================== */
+let phoneKey = "";
+function defaultTab(ph) { return ph === "voting" ? "vote" : "mine"; }
+function renderPhone() {
+  const me = S.pid && S.participants[S.pid];
+  if (!me) {
+    if (S.pid && S.loaded.participants) { S.pid = null; localStorage.removeItem(LS_PID); phoneKey = ""; }
+    if (!$(".entry")) renderEntry(); return;
+  }
+  const ph = phase(), g = myGroup();
+  if (!S.tab || S.tabPhase !== ph) { S.tab = defaultTab(ph); S.tabPhase = ph; }
+  const key = [ph, g, S.tab].join("|");
+  if (key !== phoneKey || !$("#pbody")) { phoneKey = key; buildPhone(); }
+  patchPhone();
+}
+function buildPhone() {
+  const me = S.participants[S.pid], ph = phase(), g = myGroup();
+  app.onclick = null;
+  app.innerHTML = `<div class="phone">${topDeco(true)}
+    <header class="mebar"><div class="me"><div class="me-name">${esc(display(me))}</div><div class="me-sub" id="meSub"></div></div>
+      <div class="me-right"><span class="conn"></span><button class="btn-away" id="awayBtn"></button></div></header>
+    <div class="notice hidden" id="notice"></div>
+    <main id="pbody"></main>
+    <div style="text-align:center;margin-top:18px"><button class="link small" id="switchUser">다른 이름으로 다시 입장</button></div>${panelFoot()}</div>`;
+  refreshConn();
+  $("#awayBtn").onclick = () => DB.set(`participants/${S.pid}/away`, !S.participants[S.pid].away);
+  $("#switchUser").onclick = async () => { if (await confirmBox("다시 입장", "이 기기에서 입장 정보를 지우고 처음 화면으로 돌아갑니다. (작성한 내용은 남아 있습니다)", "처음으로")) { localStorage.removeItem(LS_PID); location.reload(); } };
+  const body = $("#pbody");
+  if (ph === "lobby") buildLobby(body);
+  else if (ph === "grouping") body.innerHTML = `<div class="card big-center"><div class="emo">🎲</div><h2>모둠 편성 중입니다</h2><p class="muted">앞 화면의 제비뽑기를 봐 주세요.<br>확정되면 이 화면에 우리 모둠과 이동 교실이 표시됩니다.</p></div>`;
+  else if (ph === "results") body.innerHTML = groupBanner(g) + `<div class="card big-center"><div class="emo">🏆</div><h2>투표가 마감되었습니다</h2><p class="muted">결과는 앞 화면에서 발표됩니다.</p></div>`;
+  else if (ph === "discussion" || ph === "voting") {
+    if (!g && ph === "discussion") { body.innerHTML = `<div class="card big-center"><div class="emo">⏳</div><h2>모둠 배정을 기다리는 중입니다</h2><p class="muted">진행자가 곧 모둠을 배정합니다. 잠시만 기다려 주세요.</p></div>`; return; }
+    const tabs = ph === "voting" ? [["vote", "투표하기"], ["shared", "전체 결과물"], ["mine", "내 의견"]] : [["mine", "내 의견"], ["group", "모둠 결과물"], ["shared", "전체 공유"]];
+    body.innerHTML = groupBanner(g) + `<div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="tbody"></div>`;
+    $$(".tabs button", body).forEach(b => b.onclick = () => { S.tab = b.dataset.tab; renderPhone(); scrollTo(0, 0); });
+    const tb = $("#tbody");
+    if (S.tab === "mine") buildMine(tb, ph === "voting");
+    else if (S.tab === "group") buildGroup(tb, g);
+    else if (S.tab === "shared") tb.innerHTML = `<div id="sharedList"></div>`;
+    else if (S.tab === "vote") buildVote(tb);
+  }
+}
+function groupBanner(g) {
+  if (!g) return "";
+  return `<div class="mygroup"><div class="hub"><div class="lbl">우리 모둠</div><div class="num">${g}</div><div class="unit">모둠</div></div>
+    <div class="conn-line"></div><div class="card roomcard"><div class="lbl2">이동 교실</div><div class="room">${esc(roomOf(g))}</div></div></div>`;
+}
+function patchPhone() {
+  const me = S.participants[S.pid]; if (!me) return;
+  const g = myGroup();
+  const sub = $("#meSub"); if (sub) sub.textContent = g ? `${g}모둠 · ${roomOf(g)}` : "입장 완료";
+  const ab = $("#awayBtn"); if (ab) { ab.textContent = me.away ? "자리비움 해제" : "자리비움"; ab.classList.toggle("on", !!me.away); }
+  const nt = $("#notice"); if (nt) { nt.textContent = S.state.notice ? "📢 " + S.state.notice : ""; nt.classList.toggle("hidden", !S.state.notice); }
+  const rm = $(".mygroup .room"); if (rm && g) rm.textContent = roomOf(g);
+  const ph = phase();
+  if (ph === "lobby") patchLobby();
+  if (S.tab === "mine") patchMine();
+  if (S.tab === "group" && g) patchGroup(g);
+  if (S.tab === "shared") patchShared();
+  if (S.tab === "vote") patchVote();
+}
+
+/* ---- 대기(워드클라우드) ---- */
+let myWordCount = 0;
+function buildLobby(body) {
+  body.innerHTML = `<div class="card"><h3>✅ 입장이 완료되었습니다</h3><p class="muted" style="margin:0">대토론회 시작 전, 진행자의 질문에 자유롭게 답해 주세요. (익명)</p></div>
+    <div class="card"><div class="row"><input class="inp grow" id="wIn" maxlength="30" autocomplete="off" style="flex:1"><button class="btn" id="wGo">보내기</button></div>
+    <div class="small muted" id="wMy" style="margin-top:8px"></div></div>
+    <div class="card"><div class="cloud" id="pCloud" style="height:280px"></div></div>`;
+  const go = async () => {
+    const v = $("#wIn").value.trim(); if (!v) return;
+    $("#wIn").value = ""; myWordCount++; $("#wMy").textContent = `보낸 답변 ${myWordCount}개 · 여러 번 보낼 수 있습니다.`;
+    await DB.push("words", { t: v.slice(0, 30), at: TS }); toast("전송되었습니다.");
+  };
+  $("#wGo").onclick = go; $("#wIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) go(); });
+  $("#pCloud")._opt = { max: 44, min: 13, limit: 50 };
+}
+function patchLobby() { const b = $("#pCloud"); if (b) renderCloud(b, wordCounts(), b._opt); }
+
+/* ---- 내 의견 ---- */
+const saveMine = {};
+function buildMine(tb, readonly) {
+  tb.innerHTML = `<p class="muted small" style="margin:0 0 10px">${readonly ? "투표 중에는 읽기만 가능합니다." : "작성한 내용은 자동 저장되고, 같은 모둠원에게만 보입니다."}</p><div class="cgrid">` +
+    CATS.map((c, i) => `<div class="card"><div class="cat-label"><span class="no">${i + 1}</span>${esc(c.label)}</div>
+      <textarea class="inp" data-mine="${c.key}" ${readonly ? "readonly" : ""}></textarea><div class="save-st" id="st-${c.key}"></div></div>`).join("") + `</div>`;
+  $$("textarea[data-mine]", tb).forEach(ta => {
+    const k = ta.dataset.mine;
+    ta.value = ((S.opinions[S.pid] || {})[k]) || ""; setTimeout(() => autosize(ta), 0);
+    saveMine[k] = debounce(async v => {
+      await DB.update({ [`opinions/${S.pid}/${k}`]: v, [`opinions/${S.pid}/updatedAt`]: TS });
+      const st = $("#st-" + k); if (st) st.textContent = "저장됨 ✓ " + fmtTime(Date.now());
+    }, 700);
+    ta.addEventListener("input", () => { autosize(ta); const st = $("#st-" + k); if (st) st.textContent = "저장 중…"; saveMine[k](ta.value); });
+  });
+}
+function patchMine() {
+  $$("textarea[data-mine]").forEach(ta => {
+    if (document.activeElement === ta) return;
+    const v = ((S.opinions[S.pid] || {})[ta.dataset.mine]) || "";
+    if (ta.value !== v && !$("#st-" + ta.dataset.mine).textContent.startsWith("저장 중")) { ta.value = v; autosize(ta); }
+  });
+}
+
+/* ---- 모둠 결과물 ---- */
+const AI_MODES = [
+  { k: "essay", l: "논술형 정리", ins: "아래 의견을 하나의 논술형 글로 정리하세요. 반드시 다음 구조를 지키세요.\n서론: 문제 제기와 방향 1-2문장\n본론: '첫째,', '둘째,', '셋째,' 형식으로 의견을 묶어 각각 근거와 함께 서술(의견 수에 맞게, 최대 넷째까지)\n결론: 제안 요약과 다짐 1-2문장\n각 부분 앞에 '서론', '본론', '결론'이라는 소제목을 한 줄로 붙이세요. 전체 400-700자." },
+  { k: "summary", l: "핵심 요약", ins: "아래 의견의 핵심을 3-5개의 짧은 문장으로 요약하세요. 각 문장은 '-'로 시작하세요." },
+  { k: "action", l: "실행 방안", ins: "아래 의견을 바탕으로 차년도 교육계획에 반영할 수 있는 구체적인 실행 방안 3-4개를 제안하세요. 각 방안은 '1.' 처럼 번호를 붙이고 '무엇을, 누가, 언제' 가 드러나게 1-2문장으로 쓰세요." },
+  { k: "polish", l: "문장 다듬기", ins: "현재 모둠 정리본의 내용과 의미는 그대로 두고, 문장을 매끄럽고 읽기 쉽게 다듬으세요. 정리본이 비어 있으면 의견을 바탕으로 짧게 정리하세요." }
+];
+const saveDraft = {};
+function buildGroup(tb, g) {
+  const ro = phase() !== "discussion";
+  tb.innerHTML = `<div class="card"><h3>✍️ 모둠 결과물 함께 쓰기</h3><p class="muted small" style="margin:0 0 10px">모둠원 모두가 같은 칸을 편집합니다. 기록자 한 분이 대표로 작성하는 것을 권장합니다. AI 도움은 선택 사항입니다.</p>
+      <button class="btn sec" id="aiAll" style="width:100%">✨ 모둠 전체 AI 정리 (4개 항목 한 번에)</button></div><div class="cgrid">` +
+    CATS.map((c, i) => `<div class="card"><div class="cat-label"><span class="no">${i + 1}</span>${esc(c.label)}</div>
+      <details class="op-list" id="ops-${c.key}"><summary>모둠원 의견 보기</summary><div class="op-body"></div></details>
+      <textarea class="inp" data-draft="${c.key}" ${ro ? "readonly" : ""}></textarea><div class="save-st" id="dst-${c.key}"></div>
+      <div class="chips" data-chips="${c.key}" style="margin-top:6px">${AI_MODES.map(m => `<button class="chip ${(S.aiMode[c.key] || "essay") === m.k ? "on" : ""}" data-mode="${m.k}">${m.l}</button>`).join("")}</div>
+      <div class="row" style="margin-top:8px"><button class="btn sec sm" data-ai="${c.key}">✨ AI 도움</button><span class="small muted">모둠원 의견을 바탕으로 정리합니다</span></div>
+      <div class="ai-out hidden" id="ai-${c.key}"><div class="ai-text"></div><div class="row">
+        <button class="btn sm" data-ins="replace" data-k="${c.key}">바꿔 넣기</button><button class="btn sec sm" data-ins="append" data-k="${c.key}">아래에 추가</button><button class="btn ghost sm" data-ins="close" data-k="${c.key}">닫기</button></div></div>
+    </div>`).join("") +
+    `</div><div class="card" style="margin-top:16px"><h3>📤 의견공유</h3><p class="muted small" style="margin:0 0 10px">아래 버튼을 눌러야 모둠 결과물이 <b>전체 공유</b> 칸으로 넘어가고 투표 대상이 됩니다. 수정 후 다시 누르면 갱신됩니다.</p>
+      <div id="shareSt" class="small" style="margin-bottom:8px"></div><button class="btn big acc" id="shareBtn" ${ro ? "disabled" : ""}>의견공유 (전체 결과물로 제출)</button></div>`;
+  $$("textarea[data-draft]", tb).forEach(ta => {
+    const k = ta.dataset.draft;
+    ta.value = ((S.drafts["g" + g] || {})[k]) || ""; setTimeout(() => autosize(ta), 0);
+    saveDraft[k] = debounce(async v => {
+      await DB.update({ [`drafts/g${g}/${k}`]: v, [`drafts/g${g}/updatedAt`]: TS });
+      const st = $("#dst-" + k); if (st) st.textContent = "저장됨 ✓ " + fmtTime(Date.now());
+    }, 800);
+    ta.addEventListener("input", () => { autosize(ta); $("#dst-" + k).textContent = "저장 중…"; saveDraft[k](ta.value); });
+  });
+  tb.onclick = async e => {
+    const chip = e.target.closest("[data-mode]");
+    if (chip) { const k = chip.parentElement.dataset.chips; S.aiMode[k] = chip.dataset.mode; $$(".chip", chip.parentElement).forEach(c => c.classList.toggle("on", c === chip)); return; }
+    const ai = e.target.closest("[data-ai]"); if (ai) { runAI(g, ai.dataset.ai, ai); return; }
+    const ins = e.target.closest("[data-ins]");
+    if (ins) {
+      const k = ins.dataset.k, box = $("#ai-" + k), ta = $(`textarea[data-draft="${k}"]`);
+      if (ins.dataset.ins !== "close") {
+        const txt = box._text || "";
+        ta.value = ins.dataset.ins === "replace" ? txt : (ta.value ? ta.value.trimEnd() + "\n\n" : "") + txt;
+        autosize(ta); saveDraft[k](ta.value); toast("모둠 결과물에 반영했습니다.");
+      }
+      box.classList.add("hidden"); return;
+    }
+    if (e.target.id === "aiAll") runAIAll(g, e.target);
+    if (e.target.id === "shareBtn") shareGroup(g);
+  };
+}
+function patchGroup(g) {
+  const mem = membersOf(g);
+  CATS.forEach(c => {
+    const box = $(`#ops-${c.key} .op-body`); if (!box) return;
+    const items = mem.map(id => ({ p: S.participants[id], t: ((S.opinions[id] || {})[c.key] || "").trim() })).filter(x => x.t);
+    box.innerHTML = items.length ? items.map(x => `<div class="op-item"><b>${esc(x.p.name)}</b>${esc(x.t)}</div>`).join("") : `<div class="op-item muted">아직 작성된 의견이 없습니다.</div>`;
+    const sm = $(`#ops-${c.key} summary`); if (sm) sm.textContent = `모둠원 의견 보기 (${items.length}/${mem.length}명 작성)`;
+    const ta = $(`textarea[data-draft="${c.key}"]`);
+    if (ta && document.activeElement !== ta && !$("#dst-" + c.key).textContent.startsWith("저장 중")) {
+      const v = ((S.drafts["g" + g] || {})[c.key]) || ""; if (ta.value !== v) { ta.value = v; autosize(ta); }
+    }
+  });
+  const sh = S.shared["g" + g]; const st = $("#shareSt");
+  if (st) st.innerHTML = sh ? `<span class="pill ok">공유 완료 · ${fmtTime(sh.at)} · ${esc(sh.by || "")}</span>` : `<span class="pill warn">아직 공유하지 않았습니다</span>`;
+}
+function opinionsText(g, k) {
+  return membersOf(g).map(id => ((S.opinions[id] || {})[k] || "").trim()).filter(Boolean);
+}
+function buildPrompt(cat, mode, ops, draft) {
+  return `당신은 고등학교 교직원 대토론회에서 모둠의 토의 기록을 돕는 조력자입니다.
+대토론회 주제: ${C.theme}
+토의 항목: ${cat.label}
+
+[모둠원 개인 의견]
+${ops.length ? ops.map(o => "- " + o.replace(/\n+/g, " ")).join("\n") : "(없음)"}
+
+[현재 모둠 정리본]
+${draft || "(없음)"}
+
+[요청]
+${mode.ins}
+
+[규칙]
+- 의견에 없는 사실이나 통계를 지어내지 마세요.
+- 사람 이름을 쓰지 마세요.
+- 한국어 논술체(~한다, ~이다)로 쓰세요.
+- 마크다운 기호(#, *, **)를 쓰지 마세요.`;
+}
+async function runAI(g, k, btn) {
+  if (S.aiBusy[k]) return;
+  const cat = CATS.find(c => c.key === k), mode = AI_MODES.find(m => m.k === (S.aiMode[k] || "essay"));
+  const ops = opinionsText(g, k), draft = ($(`textarea[data-draft="${k}"]`) || {}).value || "";
+  if (!ops.length && !draft.trim()) { toast("정리할 의견이 아직 없습니다."); return; }
+  S.aiBusy[k] = true; const old = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> 정리 중…`; btn.disabled = true;
+  try {
+    const text = await callAI(buildPrompt(cat, mode, ops, draft), false, { cat, mode, ops, draft });
+    const box = $("#ai-" + k); box._text = text.trim(); $(".ai-text", box).textContent = text.trim(); box.classList.remove("hidden");
+  } catch (e) { toast("AI 오류: " + e.message, 4500); }
+  finally { S.aiBusy[k] = false; btn.innerHTML = old; btn.disabled = false; }
+}
+async function runAIAll(g, btn) {
+  const d = S.drafts["g" + g] || {};
+  const parts = CATS.map(c => ({ c, ops: opinionsText(g, c.key), draft: d[c.key] || "" }));
+  if (!parts.some(p => p.ops.length || p.draft.trim())) { toast("정리할 의견이 아직 없습니다."); return; }
+  const essay = AI_MODES[0];
+  const prompt = `당신은 고등학교 교직원 대토론회에서 모둠의 토의 기록을 돕는 조력자입니다.
+대토론회 주제: ${C.theme}
+아래는 한 모둠의 항목별 개인 의견과 현재 정리본입니다.
+
+${parts.map(p => `## 항목 ${p.c.key} (${p.c.label})
+[개인 의견]
+${p.ops.length ? p.ops.map(o => "- " + o.replace(/\n+/g, " ")).join("\n") : "(없음)"}
+[현재 정리본]
+${p.draft || "(없음)"}`).join("\n\n")}
+
+[요청]
+각 항목을 따로 정리하세요. ${essay.ins}
+의견과 정리본이 모두 없는 항목은 빈 문자열로 두세요.
+반드시 JSON 객체 하나로만 답하세요. 키: ${CATS.map(c => `"${c.key}"`).join(", ")}. 값: 정리된 글(문자열, 줄바꿈은 \\n).
+
+[규칙]
+- 의견에 없는 사실이나 통계를 지어내지 마세요. 사람 이름을 쓰지 마세요.
+- 한국어 논술체(~한다, ~이다). 마크다운 기호를 쓰지 마세요.`;
+  const old = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> 4개 항목 정리 중… (최대 1분)`; btn.disabled = true;
+  try {
+    const raw = await callAI(prompt, true, { all: parts });
+    let obj; try { obj = JSON.parse(raw.replace(/^```(json)?|```$/g, "").trim()); } catch (e) { throw new Error("AI 응답 형식을 읽지 못했습니다. 다시 시도해 주세요."); }
+    const html = CATS.map(c => `<div style="margin-bottom:12px"><b style="color:var(--pri-d)">${esc(c.label)}</b><div style="white-space:pre-wrap;line-height:1.6;font-size:14.5px">${esc(obj[c.key] || "(내용 없음)")}</div></div>`).join("");
+    const v = await modal({ title: "✨ 모둠 전체 AI 정리 결과", html, wide: true, buttons: [{ label: "닫기", cls: "ghost", value: false }, { label: "모든 항목에 바꿔 넣기", value: true }] });
+    if (v) {
+      const upd = { [`drafts/g${g}/updatedAt`]: TS }; CATS.forEach(c => { if (obj[c.key]) upd[`drafts/g${g}/${c.key}`] = String(obj[c.key]); });
+      await DB.update(upd); toast("모둠 결과물에 반영했습니다.");
+      CATS.forEach(c => { const ta = $(`textarea[data-draft="${c.key}"]`); if (ta && obj[c.key]) { ta.value = String(obj[c.key]); autosize(ta); } });
+    }
+  } catch (e) { toast("AI 오류: " + e.message, 4500); }
+  finally { btn.innerHTML = old; btn.disabled = false; }
+}
+async function callAI(prompt, json, demoInfo) {
+  if (!C.sheetApiUrl) { await sleep(900); return demoAI(json, demoInfo); }
+  const j = await sheetPost({ action: "ai", prompt, json });
+  return j.text || "";
+}
+function demoAI(json, d) {
+  const essayOf = (label, ops) => ops.length ? `서론\n${label} 영역에서 학생주도성을 높이기 위한 방향을 함께 모색하였다.\n\n본론\n${ops.slice(0, 4).map((o, i) => `${["첫째", "둘째", "셋째", "넷째"][i]}, ${o.replace(/\n+/g, " ")}`).join("\n")}\n\n결론\n이상의 의견을 차년도 교육계획에 반영하여 실천하고자 한다.\n(※ 데모 모드: Apps Script 연결 후 실제 Gemini가 정리합니다)` : "";
+  if (json) { const o = {}; d.all.forEach(p => o[p.c.key] = essayOf(p.c.label, p.ops.length ? p.ops : (p.draft ? [p.draft] : []))); return JSON.stringify(o); }
+  return essayOf(d.cat.label, d.ops.length ? d.ops : [d.draft]) || "(데모) 정리할 내용이 없습니다.";
+}
+async function shareGroup(g) {
+  const d = {}; CATS.forEach(c => { const ta = $(`textarea[data-draft="${c.key}"]`); d[c.key] = (ta ? ta.value : (S.drafts["g" + g] || {})[c.key] || "").trim(); });
+  if (!CATS.some(c => d[c.key])) { toast("모둠 결과물을 먼저 작성해 주세요."); return; }
+  const empty = CATS.filter(c => !d[c.key]).map(c => c.label);
+  const ok = await confirmBox("의견공유", `${g}모둠 결과물을 전체 공유 칸으로 제출합니다.${empty.length ? `<br><br><span class="pill warn">비어 있는 항목: ${esc(empty.join(", "))}</span>` : ""}`, "제출하기", "acc");
+  if (!ok) return;
+  await DB.set(`shared/g${g}`, { ...d, at: TS, by: S.participants[S.pid].name });
+  toast("전체 공유 칸으로 제출되었습니다.");
+}
+
+/* ---- 전체 공유 ---- */
+function sharedCardHTML(g, big) {
+  const sh = S.shared["g" + g] || {};
+  return `<div class="card shared-card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${g}모둠</h3><span class="small muted">${fmtTime(sh.at)} 제출</span></div>
+    ${CATS.map(c => sh[c.key] ? `<div class="cat"><b>${esc(c.label)}</b><div>${esc(sh[c.key])}</div></div>` : "").join("")}</div>`;
+}
+function patchShared() {
+  const box = $("#sharedList"); if (!box) return;
+  const gs = sharedGroups();
+  const html = gs.length ? `<div class="cgrid">${gs.map(g => sharedCardHTML(g)).join("")}</div>` : `<div class="card big-center"><div class="emo">📭</div><p class="muted">아직 공유된 모둠 결과물이 없습니다.</p></div>`;
+  if (box._h !== html) { box._h = html; box.innerHTML = html; }
+}
+
+/* ---- 투표 ---- */
+function buildVote(tb) {
+  tb.innerHTML = `<div class="vote-wrap"><div class="card"><h3>🗳 마음에 드는 모둠에 뱃지를 주세요</h3>
+    <p class="muted small" style="margin:0 0 12px">1등 3점 · 2등 2점 · 3등 1점. 우리 모둠에는 줄 수 없고, 서로 다른 모둠을 골라야 합니다. 마감 전까지 수정할 수 있습니다.</p>
+    ${[["r1", "🥇", "1등 (3점)"], ["r2", "🥈", "2등 (2점)"], ["r3", "🥉", "3등 (1점)"]].map(([k, m, l]) => `<div class="vote-slot"><span class="medal">${m}</span><div class="grow"><div class="small muted">${l}</div><select class="inp" data-v="${k}"></select></div></div>`).join("")}
+    <div id="voteSt" class="small" style="margin:6px 0 10px"></div><button class="btn big" id="voteGo">투표 제출</button></div>
+    <div><h3 class="vh" style="margin:18px 4px 10px">전체 결과물 읽어 보기</h3><div id="sharedList"></div></div></div>`;
+  $$("select[data-v]", tb).forEach(s => s.addEventListener("change", () => fillVoteOptions(true)));
+  $("#voteGo").onclick = submitVote;
+}
+let voteOptsKey = "";
+function fillVoteOptions(keep) {
+  const own = myGroup(); const gs = sharedGroups().filter(g => g !== own);
+  const sels = $$("select[data-v]"); if (!sels.length) return;
+  const cur = {}; sels.forEach(s => cur[s.dataset.v] = keep ? s.value : String((S.myVote || {})[s.dataset.v] || ""));
+  sels.forEach(s => {
+    const others = sels.filter(o => o !== s).map(o => cur[o.dataset.v]);
+    s.innerHTML = `<option value="">선택하세요</option>` + gs.map(g => `<option value="${g}" ${others.includes(String(g)) ? "disabled" : ""}>${g}모둠${others.includes(String(g)) ? " (선택됨)" : ""}</option>`).join("");
+    s.value = gs.includes(+cur[s.dataset.v]) ? cur[s.dataset.v] : "";
+  });
+}
+function patchVote() {
+  const key = sharedGroups().join(",") + "|" + JSON.stringify(S.myVote || {}) + "|" + myGroup();
+  if (key !== voteOptsKey) { voteOptsKey = key; fillVoteOptions(false); }
+  const st = $("#voteSt"); if (st) st.innerHTML = S.myVote ? `<span class="pill ok">투표 제출 완료 · ${fmtTime(S.myVote.at)} (수정 후 다시 제출 가능)</span>` : `<span class="pill warn">아직 투표하지 않았습니다</span>`;
+  patchShared();
+}
+async function submitVote() {
+  const own = myGroup(); const avail = sharedGroups().filter(g => g !== own).length;
+  const v = {}; $$("select[data-v]").forEach(s => v[s.dataset.v] = s.value ? +s.value : null);
+  const chosen = ["r1", "r2", "r3"].map(k => v[k]).filter(Boolean);
+  const need = Math.min(3, avail);
+  if (!need) { toast("아직 투표할 모둠 결과물이 없습니다."); return; }
+  if (chosen.length < need) { toast(`뱃지 ${need}개를 모두 골라 주세요.`); return; }
+  if (new Set(chosen).size !== chosen.length) { toast("서로 다른 모둠을 골라 주세요."); return; }
+  if (chosen.includes(own)) { toast("우리 모둠에는 투표할 수 없습니다."); return; }
+  if (phase() !== "voting") { toast("투표가 마감되었습니다."); return; }
+  await DB.set("votes/" + S.pid, { r1: v.r1, r2: v.r2, r3: v.r3, at: TS });
+  toast("투표가 제출되었습니다. 감사합니다!");
+}
+
+/* =====================================================================
+   관리자 화면
+   ===================================================================== */
+const ATABS = [["people", "참석자"], ["cloud", "워드클라우드"], ["groups", "모둠 편성"], ["live", "실시간 현황"], ["shared", "전체결과물"], ["vote", "투표·결과"], ["settings", "설정"]];
+const PHASES = [["lobby", "① 입장·워드클라우드"], ["grouping", "② 모둠 편성"], ["discussion", "③ 분임토의"], ["voting", "④ 투표"], ["results", "⑤ 결과 발표"]];
+let adminBuilt = false;
+function adminOnData(kind) {
+  if (kind === "participants" && phase() === "grouping" && !S.state.confirmed) autoPlaceNew();
+  if (S.dragging) return;
+  renderAdmin();
+}
+function renderAdmin(force) {
+  if (!S.admin) return;
+  if (!adminBuilt || force) {
+    adminBuilt = true; app.onclick = null;
+    app.innerHTML = `<div class="admin"><div class="ahead"><span class="ttl">Admin</span><div class="phase" id="aPhase"></div>
+      <span class="grow"></span><span class="conn"></span><span id="aCount" class="small"></span><label class="small">화면 ${uiSelectHTML()}</label><button class="btn sm acc" id="aMain"></button>
+      <button class="btn sm ghost" id="aExit" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">나가기</button></div>
+      <div class="apanel"><nav class="anav"><div class="anav-in">${ATABS.map(([k, l]) => `<button data-at="${k}">${l}</button>`).join("")}</div></nav><section class="abody" id="abody"></section></div></div>`;
+    $$(".anav button").forEach(b => b.onclick = () => { S.atab = b.dataset.at; renderAdmin(); });
+    $("#aExit").onclick = () => { sessionStorage.removeItem("dt_admin_" + C.eventId); location.reload(); };
+    $("#aMain").onclick = mainAction;
+    $("#aPhase").onclick = e => { const s = e.target.closest("[data-ph]"); if (s) setPhaseManual(s.dataset.ph); };
+    refreshConn();
+  }
+  const ph = phase();
+  $("#aPhase").innerHTML = PHASES.map(([k, l]) => `<span data-ph="${k}" class="${k === ph ? "on" : ""}" style="cursor:pointer">${l}</span>`).join("");
+  $("#aCount").textContent = `참석 ${Object.keys(S.participants).length}명`;
+  const main = { lobby: "▶ 대토론회 시작 (제비뽑기)", grouping: "✔ 모둠 확정", discussion: "🗳 투표 시작", voting: "■ 투표 마감", results: "🏆 결과 발표 화면" }[ph];
+  $("#aMain").textContent = main;
+  $$(".anav button").forEach(b => b.classList.toggle("on", b.dataset.at === S.atab));
+  const body = $("#abody"); body.onclick = null;
+  ({ people: aPeople, cloud: aCloud, groups: aGroups, live: aLive, shared: aShared, vote: aVote, settings: aSettings })[S.atab](body);
+}
+async function mainAction() {
+  const ph = phase();
+  if (ph === "lobby") return startEvent();
+  if (ph === "grouping") return confirmGroups();
+  if (ph === "discussion") { if (await confirmBox("투표 시작", `공유된 모둠 결과물 ${sharedGroups().length}개로 투표를 시작합니다. 투표가 시작되면 모둠 결과물 수정·공유가 닫힙니다.`, "투표 시작")) { await DB.update({ "state/phase": "voting" }); S.atab = "vote"; renderAdmin(); } return; }
+  if (ph === "voting") { if (await confirmBox("투표 마감", `현재 ${Object.keys(S.votes).length}명이 투표했습니다. 마감하시겠습니까?`, "마감", "danger")) { await DB.update({ "state/phase": "results" }); S.atab = "vote"; S.reveal = 0; renderAdmin(); } return; }
+  if (ph === "results") { S.atab = "vote"; renderAdmin(); }
+}
+async function setPhaseManual(p) {
+  if (p === phase()) return;
+  const label = PHASES.find(x => x[0] === p)[1];
+  if (!(await confirmBox("단계 직접 변경", `진행 단계를 <b>${esc(label)}</b>(으)로 바꿉니다. 참가자 화면이 즉시 바뀝니다.`, "변경"))) return;
+  const upd = { "state/phase": p };
+  if (p === "lobby" || p === "grouping") upd["state/confirmed"] = false;
+  if (p === "discussion" || p === "voting" || p === "results") upd["state/confirmed"] = true;
+  await DB.update(upd);
+}
+
+/* ---- 참석자 ---- */
+function aPeople(body) {
+  const ids = Object.keys(S.participants).sort(byJoin);
+  const cnt = { green: 0, yellow: 0, gray: 0, red: 0 }; ids.forEach(id => cnt[statusOf(id)]++);
+  body.innerHTML = `<h2>참석자 현황 <span class="muted small">(입장 순서)</span></h2>
+    <div class="stat"><div class="s">전체<b>${ids.length}</b></div>${Object.entries(STATUS_LABEL).map(([k, l]) => `<div class="s"><i class="dot ${k}"></i> ${l}<b>${cnt[k]}</b></div>`).join("")}</div>
+    <table class="tb"><thead><tr><th>순위</th><th>상태</th><th>소속 · 성명</th><th>모둠</th><th>입장 시각</th><th></th></tr></thead><tbody>
+    ${ids.map((id, i) => { const p = S.participants[id], st = statusOf(id); return `<tr><td class="rank">${i + 1}</td><td><i class="dot ${st}" title="${STATUS_LABEL[st]}"></i> <span class="small muted">${STATUS_LABEL[st]}</span></td>
+      <td><b>${esc(display(p))}</b>${p.guest ? ' <span class="pill warn">기타</span>' : ""}${p.test ? ' <span class="pill">테스트</span>' : ""}</td><td>${S.assign[id] ? S.assign[id] + "모둠" : "-"}</td><td>${fmtTime(p.joinedAt)}</td>
+      <td><button class="btn ghost sm" data-del="${id}">삭제</button></td></tr>`; }).join("") || `<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">아직 입장한 사람이 없습니다.</td></tr>`}
+    </tbody></table>`;
+  body.onclick = async e => {
+    const b = e.target.closest("[data-del]"); if (!b) return; const p = S.participants[b.dataset.del];
+    if (await confirmBox("참석자 삭제", `<b>${esc(display(p))}</b>을(를) 참석자 목록에서 삭제합니다. (잘못 입장한 경우)`, "삭제", "danger"))
+      await DB.update({ [`participants/${b.dataset.del}`]: null, [`assign/${b.dataset.del}`]: null, [`presence/${b.dataset.del}`]: null });
+  };
+}
+
+/* ---- 워드클라우드 ---- */
+function aCloud(body) {
+  const list = wordCounts();
+  if (!$("#aCloudBox", body)) {
+    const url = location.href.split("#")[0].split("?")[0];
+    body.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">워드클라우드 <span class="muted small" id="wcN"></span></h2>
+      <div class="row"><button class="btn ghost sm" id="wcQR">QR 크게 보기</button><button class="btn danger sm" id="wcReset">초기화</button></div></div>
+      <div class="card" style="padding:10px"><div class="cloud" id="aCloudBox" style="height:68vh"></div></div>`;
+    $("#aCloudBox")._opt = { max: 120, min: 20, limit: 150 };
+    $("#wcReset").onclick = async () => { if (await confirmBox("워드클라우드 초기화", "모든 답변을 지웁니다.", "초기화", "danger")) await DB.remove("words"); };
+    $("#wcQR").onclick = () => modal({ title: "입장 QR", html: C.qrApi ? `<div style="text-align:center"><img src="${C.qrApi + encodeURIComponent(url)}" style="width:min(70vh,100%)" alt="QR"><p class="muted small">${esc(url)}</p></div>` : esc(url), buttons: [{ label: "닫기", value: true }] });
+  }
+  $("#wcN").textContent = `(답변 ${Object.keys(S.words || {}).length}개)`;
+  renderCloud($("#aCloudBox"), list, $("#aCloudBox")._opt);
+}
+
+/* ---- 모둠 편성 ---- */
+function groupCountFor(n) {
+  const { def, min, max } = C.group; if (n <= 0) return 0;
+  let g = Math.max(1, Math.round(n / def));
+  while (g > 1 && Math.floor(n / g) < min) g--;
+  while (Math.ceil(n / g) > max) g++;
+  return g;
+}
+function makeGroups(ids, g) {
+  const P = shuffle(ids.map(id => ({ id, ...S.participants[id] })));
+  const freq = k => { const m = {}; P.forEach(p => { const v = p[k] || "-"; m[v] = (m[v] || 0) + 1; }); return m; };
+  const fs = freq("subject"), fd = freq("dept"), fr = freq("rank");
+  P.sort((a, b) => (fr[a.rank || "-"] - fr[b.rank || "-"]) || (fs[b.subject || "-"] - fs[a.subject || "-"]) || (fd[b.dept || "-"] - fd[a.dept || "-"]));
+  const cap = shuffle(Array.from({ length: g }, (_, i) => Math.floor(P.length / g) + (i < P.length % g ? 1 : 0)));
+  const G = Array.from({ length: g }, () => ({ m: [], s: {}, d: {}, r: {} }));
+  for (const p of P) {
+    let best = -1, bs = Infinity;
+    G.forEach((x, i) => {
+      if (x.m.length >= cap[i]) return;
+      const sc = (x.s[p.subject || "-"] || 0) * 100 + (x.d[p.dept || "-"] || 0) * 10 + (x.r[p.rank || "-"] || 0) * (fr[p.rank || "-"] > g ? 1 : 30) + x.m.length * 0.5 + Math.random() * 0.4;
+      if (sc < bs) { bs = sc; best = i; }
+    });
+    const x = G[best]; x.m.push(p.id);
+    x.s[p.subject || "-"] = (x.s[p.subject || "-"] || 0) + 1; x.d[p.dept || "-"] = (x.d[p.dept || "-"] || 0) + 1; x.r[p.rank || "-"] = (x.r[p.rank || "-"] || 0) + 1;
+  }
+  return G.map(x => x.m);
+}
+async function startEvent() {
+  const ids = Object.keys(S.participants);
+  if (ids.length < 2) { toast("입장한 참석자가 너무 적습니다."); return; }
+  const g = groupCountFor(ids.length);
+  if (phase() !== "lobby" || Object.keys(S.assign).length) {
+    if (!(await confirmBox("다시 뽑기", "현재 모둠 편성을 지우고 새로 제비뽑기를 합니다.", "다시 뽑기", "danger"))) return;
+  } else if (!(await confirmBox("대토론회 시작", `입장완료한 <b>${ids.length}명</b>을 <b>${g}개 모둠</b>(모둠당 ${Math.floor(ids.length / g)}-${Math.ceil(ids.length / g)}명)으로 제비뽑기합니다.<br>워드클라우드 입력은 닫힙니다.`, "제비뽑기 시작", "acc"))) return;
+  const groups = makeGroups(ids, g);
+  const assign = {}; groups.forEach((m, i) => m.forEach(id => assign[id] = i + 1));
+  await DB.update({ "state/phase": "grouping", "state/confirmed": false, "state/groupCount": g, assign });
+  S.atab = "groups"; renderAdmin(); playDraw(groups);
+}
+function autoPlaceNew() {
+  const g = groupCount(); if (!g) return;
+  const un = Object.keys(S.participants).filter(id => !S.assign[id]); if (!un.length) return;
+  const sizes = Array.from({ length: g }, (_, i) => membersOf(i + 1).length);
+  const upd = {};
+  un.forEach(id => { let mi = 0; sizes.forEach((s, i) => { if (s < sizes[mi]) mi = i; }); sizes[mi]++; upd["assign/" + id] = mi + 1; });
+  DB.update(upd);
+}
+function playDraw(groups) {
+  const ov = document.createElement("div"); ov.className = "draw";
+  ov.innerHTML = `<h1>🎲 모둠 제비뽑기</h1><div class="drum" id="drum">두구두구…</div>
+    <div class="dgrid">${groups.map((m, i) => `<div class="dbox"><h4>${i + 1}모둠 <span style="font-size:13px;color:#cfd6e4">${esc(roomOf(i + 1))}</span></h4><div id="db${i}"></div></div>`).join("")}</div>
+    <div style="text-align:center;margin-top:14px"><button class="btn ghost" id="dSkip">건너뛰기</button> <button class="btn acc hidden" id="dDone">편성 완료 · 조정하러 가기</button></div>`;
+  document.body.appendChild(ov);
+  const order = []; const maxLen = Math.max(...groups.map(m => m.length));
+  for (let r = 0; r < maxLen; r++) groups.forEach((m, gi) => { if (m[r]) order.push([gi, m[r]]); });
+  const allNames = order.map(([, id]) => S.participants[id]).filter(Boolean);
+  const per = Math.max(110, Math.min(600, 14000 / Math.max(1, order.length)));
+  let skip = false, i = 0;
+  const drum = $("#drum", ov);
+  const place = (gi, id) => { const p = S.participants[id]; if (!p) return; const s = document.createElement("span"); s.className = "nm"; s.textContent = shortName(p); $("#db" + gi, ov).appendChild(s); };
+  const finish = () => { drum.textContent = "🎉 편성 완료!"; $("#dSkip", ov).classList.add("hidden"); $("#dDone", ov).classList.remove("hidden"); };
+  $("#dSkip", ov).onclick = () => { skip = true; for (; i < order.length; i++) place(...order[i]); finish(); };
+  $("#dDone", ov).onclick = () => ov.remove();
+  (async () => {
+    await sleep(700);
+    for (; i < order.length && !skip; i++) {
+      const [gi, id] = order[i]; const p = S.participants[id];
+      const spins = Math.max(2, Math.floor(per / 45));
+      for (let s = 0; s < spins && !skip; s++) { const r = allNames[Math.floor(Math.random() * allNames.length)]; drum.textContent = shortName(r); await sleep(35); }
+      if (skip) break;
+      drum.textContent = `${shortName(p)} → ${gi + 1}모둠`; drum.classList.remove("hit"); void drum.offsetWidth; drum.classList.add("hit");
+      place(gi, id); await sleep(per * 0.55);
+    }
+    if (!skip) finish();
+  })();
+}
+function groupStats(ids) {
+  const P = ids.map(id => S.participants[id] || {});
+  const uniq = k => new Set(P.map(p => p[k]).filter(Boolean)).size;
+  const dupSub = P.length - uniq("subject") - P.filter(p => !p.subject).length;
+  return `교과 ${uniq("subject")}종 · 부서 ${uniq("dept")}종 · 직급 ${uniq("rank")}종${dupSub > 0 ? ` · 교과 중복 ${dupSub}` : ""}`;
+}
+function aGroups(body) {
+  const g = groupCount(), ph = phase();
+  if (!g) {
+    body.innerHTML = `<div class="card big-center"><div class="emo">🎲</div><h2>아직 모둠을 편성하지 않았습니다</h2><p class="muted">현재 입장 ${Object.keys(S.participants).length}명 · 예상 ${groupCountFor(Object.keys(S.participants).length)}개 모둠</p>
+      <button class="btn acc big" style="max-width:360px" id="gStart">▶ 대토론회 시작 (제비뽑기)</button></div>`;
+    $("#gStart").onclick = startEvent; return;
+  }
+  const un = Object.keys(S.participants).filter(id => !S.assign[id] || +S.assign[id] > g).sort(byJoin);
+  const col = (n, ids) => {
+    const isBin = n === 0; const sz = ids.length; const bad = !isBin && (sz < C.group.min || sz > C.group.max);
+    return `<div class="gcol ${isBin ? "bin" : ""}" data-g="${n}"><div class="gh" data-g="${n}"><span>${isBin ? "미배정" : n + "모둠"} <span class="pill ${bad ? "bad" : ""}">${sz}명</span></span>${isBin ? "" : `<span class="room">${esc(roomOf(n))}</span>`}</div>
+      <div class="gb">${ids.map(id => { const p = S.participants[id]; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""}" draggable="true" data-pid="${id}"><i class="dot ${statusOf(id)}"></i><span><b>${esc(p.name)}</b> ${esc(p.rank)}</span><span class="pd">${esc(p.dept)}<br>${esc(p.subject)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
+      ${isBin ? "" : `<div class="gs">${groupStats(ids)}</div>`}</div>`;
+  };
+  body.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">모둠 편성 ${S.state.confirmed ? '<span class="pill ok">확정됨</span>' : '<span class="pill warn">조정 중 (참가자 화면엔 아직 비공개)</span>'}</h2>
+      <div class="row"><button class="btn ghost sm" id="gAdd">＋ 모둠 추가</button><button class="btn ghost sm" id="gDelLast">－ 마지막 모둠 삭제</button>
+      <button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
+    <p class="muted small" style="margin:0 0 12px">이름을 끌어다 다른 모둠에 놓으세요. (또는 이름을 눌러 선택한 뒤 모둠 제목을 누르기) · 모둠당 ${C.group.min}-${C.group.max}명 범위를 벗어나면 빨간색으로 표시됩니다. ${S.state.confirmed ? "확정 후 새로 입장한 사람은 <b>미배정</b>에 나타나니 직접 배치해 주세요." : "확정 전 새로 입장한 사람은 인원이 적은 모둠에 자동 배치됩니다."}</p>
+    <div class="board">${un.length || S.state.confirmed ? col(0, un) : ""}${Array.from({ length: g }, (_, i) => col(i + 1, membersOf(i + 1))).join("")}</div>`;
+  const move = async (pid, n) => { S.sel = null; await DB.set("assign/" + pid, n ? n : null); };
+  $$(".pchip", body).forEach(ch => {
+    ch.addEventListener("dragstart", e => { S.dragging = true; e.dataTransfer.setData("text/plain", ch.dataset.pid); e.dataTransfer.effectAllowed = "move"; });
+    ch.addEventListener("dragend", () => { S.dragging = false; setTimeout(() => renderAdmin(), 50); });
+    ch.addEventListener("click", e => { e.stopPropagation(); S.sel = S.sel === ch.dataset.pid ? null : ch.dataset.pid; $$(".pchip", body).forEach(c => c.classList.toggle("sel", c.dataset.pid === S.sel)); });
+  });
+  $$(".gcol", body).forEach(cl => {
+    cl.addEventListener("dragover", e => { e.preventDefault(); cl.classList.add("over"); });
+    cl.addEventListener("dragleave", () => cl.classList.remove("over"));
+    cl.addEventListener("drop", e => { e.preventDefault(); cl.classList.remove("over"); S.dragging = false; const pid = e.dataTransfer.getData("text/plain"); if (pid) move(pid, +cl.dataset.g); });
+    cl.addEventListener("click", () => { if (S.sel) move(S.sel, +cl.dataset.g); });
+  });
+  $("#gAdd").onclick = () => DB.update({ "state/groupCount": g + 1 });
+  $("#gDelLast").onclick = async () => {
+    const m = membersOf(g); if (g <= 1) return;
+    if (m.length && !(await confirmBox("모둠 삭제", `${g}모둠의 ${m.length}명은 미배정으로 이동합니다.`, "삭제", "danger"))) return;
+    const upd = { "state/groupCount": g - 1 }; m.forEach(id => upd["assign/" + id] = null); await DB.update(upd);
+  };
+  $("#gRedraw").onclick = startEvent;
+  if ($("#gConfirm")) $("#gConfirm").onclick = confirmGroups;
+  if ($("#gUnconfirm")) $("#gUnconfirm").onclick = async () => { if (await confirmBox("확정 해제", "참가자 화면에서 모둠 정보가 숨겨지고 '편성 중'으로 돌아갑니다.", "해제")) await DB.update({ "state/confirmed": false, "state/phase": "grouping" }); };
+}
+async function confirmGroups() {
+  const g = groupCount(); if (!g) { toast("먼저 제비뽑기를 하세요."); return; }
+  const sizes = Array.from({ length: g }, (_, i) => membersOf(i + 1).length);
+  const bad = sizes.map((s, i) => (s < C.group.min || s > C.group.max) ? `${i + 1}모둠(${s}명)` : null).filter(Boolean);
+  const un = Object.keys(S.participants).filter(id => !S.assign[id]).length;
+  const ok = await confirmBox("모둠 확정", `모둠 편성을 확정하면 각자 화면에 <b>우리 모둠</b>과 <b>이동 교실</b>이 표시되고 분임토의가 시작됩니다.
+    ${bad.length ? `<br><br><span class="pill bad">인원 범위 밖: ${esc(bad.join(", "))}</span>` : ""}${un ? `<br><span class="pill warn">미배정 ${un}명</span>` : ""}`, "확정", "ok");
+  if (!ok) return;
+  await DB.update({ "state/phase": "discussion", "state/confirmed": true, "state/confirmedAt": TS });
+  toast("모둠이 확정되었습니다.");
+}
+
+/* ---- 실시간 현황 ---- */
+function aLive(body) {
+  const g = groupCount();
+  if (!g) { body.innerHTML = `<div class="card big-center"><p class="muted">모둠 편성 후 확인할 수 있습니다.</p></div>`; return; }
+  const total = Array.from({ length: g }, (_, i) => i + 1);
+  body.innerHTML = `<h2>실시간 현황 <span class="muted small">공유 ${sharedGroups().length}/${g}모둠 · 카드를 누르면 자세히 보기</span></h2>
+    <div class="live">${total.map(n => {
+      const mem = membersOf(n), d = S.drafts["g" + n] || {}, sh = S.shared["g" + n];
+      return `<div class="card" data-lg="${n}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${n}모둠 <span class="small muted">${esc(roomOf(n))}</span></h3>${sh ? `<span class="pill ok">공유 ${fmtTime(sh.at)}</span>` : `<span class="pill">작성 중</span>`}</div>
+        <div style="margin:8px 0 6px" class="small muted">개인 의견 (${CATS.map(c => c.label.split("·")[0]).join(" / ")})</div>
+        ${mem.map(id => { const o = S.opinions[id] || {}; return `<div class="mrow"><i class="dot ${statusOf(id)}"></i><span class="nm">${esc(S.participants[id].name)}</span>${CATS.map(c => `<span class="ck ${(o[c.key] || "").trim() ? "on" : ""}">${(o[c.key] || "").trim() ? "✓" : ""}</span>`).join("")}</div>`; }).join("")}
+        <div style="margin:10px 0 4px" class="small muted">모둠 결과물</div>
+        ${CATS.map(c => { const len = (d[c.key] || "").length; return `<div class="mrow"><span style="width:92px" class="small">${esc(c.label)}</span><div class="bar"><i style="width:${Math.min(100, len / 6)}%"></i></div><span class="small muted" style="width:52px;text-align:right">${len}자</span></div>`; }).join("")}
+      </div>`; }).join("")}</div>`;
+  body.onclick = e => { const c = e.target.closest("[data-lg]"); if (c) liveDetail(+c.dataset.lg); };
+}
+function liveDetail(n) {
+  const mem = membersOf(n), d = S.drafts["g" + n] || {};
+  const html = CATS.map(c => `<div style="margin-bottom:16px"><b style="color:var(--pri-d);font-size:16px">${esc(c.label)}</b>
+    ${mem.map(id => { const t = ((S.opinions[id] || {})[c.key] || "").trim(); return t ? `<div class="op-item"><b>${esc(S.participants[id].name)}</b>${esc(t)}</div>` : ""; }).join("") || '<div class="muted small">개인 의견 없음</div>'}
+    <div style="background:#f6f8ff;border-radius:10px;padding:10px;margin-top:6px;white-space:pre-wrap;line-height:1.6"><span class="small muted">모둠 결과물</span><br>${esc(d[c.key] || "(아직 없음)")}</div></div>`).join("");
+  modal({ title: `${n}모둠 · ${roomOf(n)}`, html, wide: true, buttons: [{ label: "닫기", value: true }] });
+}
+
+/* ---- 전체결과물 (발표용) ---- */
+function aShared(body) {
+  const gs = sharedGroups();
+  if (!gs.length) { body.innerHTML = `<div class="card big-center"><div class="emo">📭</div><p class="muted">아직 공유된 모둠 결과물이 없습니다.</p></div>`; return; }
+  if (!gs.includes(S.presentG) && S.presentG !== "all") S.presentG = gs[0];
+  const sel = S.presentG;
+  const one = g => { const sh = S.shared["g" + g]; return `<div class="present" style="margin-bottom:16px"><h1>${g}모둠 <span class="muted" style="font-size:18px">${esc(roomOf(g))} · ${fmtTime(sh.at)} 제출</span></h1>
+    ${CATS.map(c => sh[c.key] ? `<div class="pc"><b>${esc(c.label)}</b><div>${esc(sh[c.key])}</div></div>` : "").join("")}</div>`; };
+  body.innerHTML = `<div class="row" style="margin-bottom:14px">${gs.map(g => `<button class="btn sm ${sel === g ? "" : "ghost"}" data-pg="${g}">${g}모둠</button>`).join("")}<button class="btn sm ${sel === "all" ? "" : "ghost"}" data-pg="all">전체 보기</button>
+    <span class="grow"></span><span class="muted small">공유 ${gs.length}/${groupCount()}모둠</span></div>${sel === "all" ? gs.map(one).join("") : one(sel)}`;
+  body.onclick = e => { const b = e.target.closest("[data-pg]"); if (b) { S.presentG = b.dataset.pg === "all" ? "all" : +b.dataset.pg; renderAdmin(); } };
+}
+
+/* ---- 투표·결과 ---- */
+function aVote(body) {
+  const ph = phase(), list = tally(), voters = Object.keys(S.votes).length, total = Object.keys(S.participants).length;
+  if (ph !== "results") {
+    body.innerHTML = `<h2>투표 ${ph === "voting" ? '<span class="pill ok">진행 중</span>' : '<span class="pill">시작 전</span>'}</h2>
+      <div class="stat"><div class="s">투표 참여<b>${voters}</b> / ${total}명</div><div class="s">투표 대상<b>${sharedGroups().length}</b>모둠</div></div>
+      <div class="card"><div class="bar" style="height:18px"><i style="width:${total ? voters / total * 100 : 0}%;background:var(--ok)"></i></div></div>
+      <div class="row" style="margin-bottom:12px">${ph === "voting" ? `<button class="btn danger" id="vClose">■ 투표 마감</button>` : `<button class="btn" id="vOpen">🗳 투표 시작</button>`}
+      <label class="row small"><input type="checkbox" id="vLive" ${S.showVoteLive ? "checked" : ""}> 집계 미리보기(관리자만, 화면 발표 시 끄세요)</label></div>
+      ${S.showVoteLive ? rankTable(list) : ""}`;
+    if ($("#vOpen")) $("#vOpen").onclick = mainAction; if ($("#vClose")) $("#vClose").onclick = mainAction;
+    $("#vLive").onchange = e => { S.showVoteLive = e.target.checked; renderAdmin(); };
+    return;
+  }
+  const top = [1, 2, 3].map(r => list.filter(x => x.rank === r));
+  const pod = (cls, arr, medal, show) => `<div class="pod ${cls} ${show ? "show" : ""}"><div class="gname">${arr.length ? arr.map(x => x.g + "모둠").join(", ") : "-"}</div><div class="sc">${arr.length ? arr[0].score + "점" : ""}</div><div class="blk">${medal}</div></div>`;
+  body.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">🏆 투표 결과 발표</h2>
+      <div class="row"><button class="btn acc" id="rNext">${S.reveal < 3 ? ["3등 공개", "2등 공개", "1등 공개"][S.reveal] : "다시 보기"}</button><button class="btn ghost sm" id="rAll">순위표 ${S.showVoteLive ? "숨기기" : "보기"}</button></div></div>
+    <div class="podium">${pod("p2", top[1], "2", S.reveal >= 2)}${pod("p1", top[0], "1", S.reveal >= 3)}${pod("p3", top[2], "3", S.reveal >= 1)}</div><div class="podium-floor"></div>
+    ${S.reveal >= 3 && top[0].length ? `<div style="text-align:center;font-size:30px;font-weight:900;margin-bottom:20px">🎉 1등 ${top[0].map(x => x.g + "모둠").join(", ")} 축하합니다! 🎉</div>` : ""}
+    <p class="muted" style="text-align:center">투표 참여 ${voters}명</p>${S.showVoteLive ? rankTable(list) : ""}`;
+  $("#rNext").onclick = () => { S.reveal = S.reveal >= 3 ? 0 : S.reveal + 1; renderAdmin(); if (S.reveal === 3) confetti(); };
+  $("#rAll").onclick = () => { S.showVoteLive = !S.showVoteLive; renderAdmin(); };
+}
+function rankTable(list) {
+  return `<table class="tb"><thead><tr><th>순위</th><th>모둠</th><th>점수</th><th>🥇</th><th>🥈</th><th>🥉</th></tr></thead><tbody>
+    ${list.map(x => `<tr><td class="rank">${x.rank}</td><td><b>${x.g}모둠</b></td><td><b>${x.score}</b></td><td>${x.n1}</td><td>${x.n2}</td><td>${x.n3}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">투표 대상이 없습니다.</td></tr>`}</tbody></table>`;
+}
+function confetti() {
+  const c = document.createElement("div"); c.className = "confetti";
+  for (let i = 0; i < 160; i++) { const p = document.createElement("i"); p.style.left = Math.random() * 100 + "vw"; p.style.background = CLOUD_COLORS[i % CLOUD_COLORS.length]; p.style.animationDuration = 2.5 + Math.random() * 2.5 + "s"; p.style.animationDelay = Math.random() * 1.2 + "s"; c.appendChild(p); }
+  document.body.appendChild(c); setTimeout(() => c.remove(), 7000);
+}
+
+/* ---- 설정 ---- */
+function aSettings(body) {
+  if (body.contains(document.activeElement) && document.activeElement.id === "sNotice") return;
+  body.innerHTML = `<h2>설정 · 관리</h2>
+    <div class="card"><h3>📢 참가자 화면 공지</h3><textarea class="inp" id="sNotice" style="min-height:60px">${esc(S.state.notice || "")}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="sNoticeGo">공지 표시</button><button class="btn ghost sm" id="sNoticeClear">공지 지우기</button><span class="small muted">예: 1차 분임토의 시작(15:00까지) / 2차 분임토의 / 시청각실로 모여 주세요</span></div></div>
+    <div class="card"><h3>📋 명단·이동교실</h3><p class="small muted" style="margin:0 0 8px">현재 명단 ${S.roster.length}명 · 출처: ${{ db: "Firebase에 저장된 시트 명단", sheet: "Google 시트", sample: "샘플 명단" }[S.rosterSource] || "-"} · 교실 ${Object.keys(S.rooms).length}개 ${C.sheetApiUrl ? "" : "<b>(sheetApiUrl 미설정: 샘플 사용)</b>"}</p>
+      <button class="btn sm" id="sSync">시트에서 명단·교실 다시 불러오기</button></div>
+    <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
+      <p class="small muted" style="margin:8px 0 0">개인 의견·모둠 결과물·전체 결과물·투표 결과가 모두 담깁니다. 행사 후 꼭 저장해 두세요.</p></div>
+    <div class="card"><h3>🧪 리허설 도구</h3><div class="row"><button class="btn sm sec" id="sTest">테스트 참가자 20명 추가</button><button class="btn sm ghost" id="sTestDel">테스트 참가자 삭제</button></div></div>
+    <div class="card"><h3>⚠️ 초기화</h3><div class="row"><button class="btn sm danger" data-reset="words">워드클라우드</button><button class="btn sm danger" data-reset="votes">투표</button><button class="btn sm danger" data-reset="groups">모둠 편성</button><button class="btn sm danger" data-reset="all">전체 초기화(명단 제외)</button></div></div>
+    <p class="small muted">모드: ${S.demo ? "<b>데모 모드</b> (Firebase 미설정, 이 브라우저 안에서만 동작)" : "Firebase 연결"} · 행사 구분값: ${esc(C.eventId)}</p>`;
+  $("#sNoticeGo").onclick = async () => { await DB.set("state/notice", $("#sNotice").value.trim() || null); toast("공지를 표시했습니다."); };
+  $("#sNoticeClear").onclick = async () => { await DB.set("state/notice", null); $("#sNotice").value = ""; toast("공지를 지웠습니다."); };
+  $("#sSync").onclick = () => syncRosterFromSheet(false);
+  $("#sCsv").onclick = () => download(`대토론회_결과_${stamp()}.csv`, "﻿" + resultRows().map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
+  $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
+  $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows() }); toast(`시트 '${j.sheet}' 탭에 저장했습니다.`); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
+  $("#sTest").onclick = addTestPeople;
+  $("#sTestDel").onclick = async () => { const upd = {}; Object.keys(S.participants).forEach(id => { if (S.participants[id].test) { upd["participants/" + id] = null; upd["assign/" + id] = null; upd["opinions/" + id] = null; upd["votes/" + id] = null; } }); await DB.update(upd); toast("테스트 참가자를 삭제했습니다."); };
+  $$("[data-reset]", body).forEach(b => b.onclick = () => resetData(b.dataset.reset));
+}
+async function resetData(kind) {
+  const label = { words: "워드클라우드", votes: "투표", groups: "모둠 편성(배정·작성 내용 유지)", all: "전체(참석자·편성·의견·결과·투표·워드클라우드)" }[kind];
+  const v = await modal({ title: "초기화 확인", html: `<b>${esc(label)}</b>을(를) 초기화합니다. 되돌릴 수 없습니다.<br>계속하려면 <b>초기화</b>라고 입력하세요.`, input: { placeholder: "초기화" }, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "초기화", cls: "danger", value: true }] });
+  if (v !== "초기화") { if (v !== false) toast("입력이 맞지 않아 취소했습니다."); return; }
+  if (kind === "words") await DB.remove("words");
+  if (kind === "votes") await DB.remove("votes");
+  if (kind === "groups") await DB.update({ assign: null, "state/groupCount": null, "state/confirmed": false, "state/phase": "lobby" });
+  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, state: { phase: "lobby" } });
+  toast("초기화했습니다.");
+}
+async function addTestPeople() {
+  const pool = S.roster.length ? S.roster : SAMPLE_ROSTER; const upd = {}; let n = 0;
+  for (const p of shuffle([...pool])) {
+    if (n >= 20) break; const id = "t" + hashId([p.dept, p.name, p.rank, p.subject].join("|")).slice(1);
+    if (S.participants[id]) continue;
+    upd["participants/" + id] = { ...p, name: p.name, guest: false, away: false, test: true, joinedAt: Date.now() + n }; n++;
+  }
+  await DB.update(upd); toast(`테스트 참가자 ${n}명을 추가했습니다.`);
+}
+const stamp = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}_${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`; };
+const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function resultRows() {
+  const rows = [["구분", "모둠", "교실", "부서", "성명", "직급", "교과", "항목", "내용"]];
+  const ids = Object.keys(S.participants).sort((a, b) => (+S.assign[a] || 999) - (+S.assign[b] || 999) || byJoin(a, b));
+  ids.forEach(id => { const p = S.participants[id], o = S.opinions[id] || {}, g = S.assign[id] || ""; CATS.forEach(c => { if ((o[c.key] || "").trim()) rows.push(["개인 의견", g, g ? roomOf(g) : "", p.dept, p.name, p.rank, p.subject, c.label, o[c.key]]); }); });
+  for (let g = 1; g <= groupCount(); g++) { const d = S.drafts["g" + g] || {}; CATS.forEach(c => { if ((d[c.key] || "").trim()) rows.push(["모둠 결과물(작성본)", g, roomOf(g), "", "", "", "", c.label, d[c.key]]); }); }
+  sharedGroups().forEach(g => { const s = S.shared["g" + g]; CATS.forEach(c => { if ((s[c.key] || "").trim()) rows.push(["전체 결과물(제출본)", g, roomOf(g), "", s.by || "", "", "", c.label, s[c.key]]); }); });
+  tally().forEach(x => rows.push(["투표 결과", x.g, roomOf(x.g), "", "", "", "", `${x.rank}위`, `${x.score}점 (1등 ${x.n1}, 2등 ${x.n2}, 3등 ${x.n3})`]));
+  const wc = wordCounts(); if (wc.length) rows.push(["워드클라우드", "", "", "", "", "", "", "답변(횟수)", wc.map(w => `${w.text}(${w.n})`).join(", ")]);
+  return rows;
+}
+function reportText() {
+  const L = [`${C.title} 결과 보고`, `주제: ${C.theme}`, `저장 시각: ${new Date().toLocaleString("ko-KR")}`, `참석 ${Object.keys(S.participants).length}명 · ${groupCount()}개 모둠 · 투표 ${Object.keys(S.votes).length}명`, ""];
+  const t = tally(); if (t.length) { L.push("■ 투표 결과"); t.forEach(x => L.push(`  ${x.rank}위 ${x.g}모둠 ${x.score}점 (1등 ${x.n1}, 2등 ${x.n2}, 3등 ${x.n3})`)); L.push(""); }
+  L.push("■ 전체 결과물(모둠 제출본)");
+  sharedGroups().forEach(g => { const s = S.shared["g" + g]; L.push("", `[${g}모둠 · ${roomOf(g)}] 모둠원: ${membersOf(g).map(id => S.participants[id].name).join(", ")}`); CATS.forEach(c => { if (s[c.key]) L.push(`- ${c.label}`, s[c.key], ""); }); });
+  return L.join("\n");
+}
+
+/* =====================================================================
+   기기별 화면 자동 설정 (스마트폰 / 태블릿 / 노트북) + 직접 선택
+   ===================================================================== */
+const UI_KEY = "dt_ui";
+const UI_NAMES = { phone: "스마트폰", tablet: "태블릿", laptop: "노트북" };
+function detectUI() {
+  const w = innerWidth, coarse = matchMedia("(pointer: coarse)").matches;
+  if (w < 640) return "phone";
+  if (w < 1100 || (coarse && w < 1400)) return "tablet";
+  return "laptop";
+}
+function uiMode() { return localStorage.getItem(UI_KEY) || "auto"; }
+function applyUI() {
+  const m = uiMode(), eff = m === "auto" ? detectUI() : m;
+  const h = document.documentElement;
+  ["phone", "tablet", "laptop"].forEach(k => h.classList.toggle("ui-" + k, k === eff));
+  h.dataset.ui = eff;
+  $$("select.ui-sel").forEach(sel => { sel.value = m; sel.options[0].text = `자동(${UI_NAMES[eff]})`; });
+  return eff;
+}
+function uiSelectHTML() {
+  const m = uiMode(), eff = document.documentElement.dataset.ui || detectUI();
+  return `<select class="ui-sel" aria-label="화면 종류">
+    <option value="auto" ${m === "auto" ? "selected" : ""}>자동(${UI_NAMES[eff]})</option>
+    ${Object.entries(UI_NAMES).map(([k, l]) => `<option value="${k}" ${m === k ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+}
+document.addEventListener("change", e => {
+  if (!e.target.matches("select.ui-sel")) return;
+  const v = e.target.value; if (v === "auto") localStorage.removeItem(UI_KEY); else localStorage.setItem(UI_KEY, v);
+  applyUI(); $$(".cloud").forEach(b => renderCloud(b, wordCounts(), b._opt || {}));
+  toast(`화면을 ${v === "auto" ? "자동" : UI_NAMES[v]}(으)로 맞췄습니다.`);
+});
+addEventListener("resize", debounce(() => { if (uiMode() === "auto") applyUI(); }, 200));
+applyUI();
+
+/* =====================================================================
+   시작
+   ===================================================================== */
+async function boot() {
+  try { await initDB(); }
+  catch (e) { app.innerHTML = `<div class="phone"><div class="card" style="margin:20px">⚠️ 서버 연결에 실패했습니다.<br><span class="small muted">${esc(e.message)}</span><br><br><button class="btn" onclick="location.reload()">다시 시도</button></div></div>`; return; }
+  if (S.demo) { const b = document.createElement("div"); b.className = "demo-badge"; b.textContent = "데모 모드 (Firebase 미설정)"; document.body.appendChild(b); }
+  await loadRoster();
+  subscribeCommon();
+  if (sessionStorage.getItem("dt_admin_" + C.eventId)) { S.admin = true; startAdminSubs(); renderAdmin(true); return; }
+  const pid = localStorage.getItem(LS_PID);
+  if (pid) { S.pid = pid; DB.presence(pid); subscribeMine(); }
+  else renderEntry();
+}
+boot();
+</script>
+</body>
+</html>
