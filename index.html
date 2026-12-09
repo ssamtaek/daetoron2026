@@ -619,6 +619,7 @@ class FireDB {
   update(obj) { return this.m.update(this.r(""), obj); }
   push(p, v) { return this.m.push(this.r(p), v); }
   remove(p) { return this.m.remove(this.r(p)); }
+  async claim(p, v) { const r = await this.m.runTransaction(this.r(p), cur => cur == null ? v : undefined); return r.committed; }
   onConnected(cb) { this.m.onValue(this.m.ref(this.db, ".info/connected"), s => cb(!!s.val())); }
   onOffset(cb) { this.m.onValue(this.m.ref(this.db, ".info/serverTimeOffset"), s => cb(s.val() || 0)); }
   presence(pid) {
@@ -659,6 +660,7 @@ class MockDB {
   async update(obj) { const t = this._t(); for (const k in obj) this._setIn(t, this._parts(k), this._res(obj[k])); this._w(t); }
   async push(p, v) { const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); await this.set(p + "/" + id, v); return { key: id }; }
   async remove(p) { return this.set(p, null); }
+  async claim(p, v) { if ((await this.get(p)) != null) return false; await this.set(p, v); return true; }
   onConnected(cb) { cb(navigator.onLine !== false); addEventListener("online", () => cb(true)); addEventListener("offline", () => cb(false)); }
   onOffset(cb) { cb(0); }
   presence(pid) {
@@ -1206,7 +1208,22 @@ function modeToggleHTML(m, id) {
   return `<div class="mtog" id="${id}" role="switch" aria-checked="${m === "chat"}" title="눌러서 워드클라우드 ↔ 채팅 전환"><button data-lm="cloud" class="${m === "cloud" ? "on" : ""}" title="워드클라우드" aria-label="워드클라우드">${ICON_CLOUD}</button><button data-lm="chat" class="${m === "chat" ? "on" : ""}" title="채팅·후원" aria-label="채팅·후원">${ICON_CHAT}</button></div>`;
 }
 const fmtAmt = n => Number(n || 0).toLocaleString("ko-KR") + C.chat.unit;
-const myNick = () => { const me = S.participants[S.pid] || {}; return (me.nick || me.name || "").trim(); };
+// 채팅 기본 닉네임: "익명의 ○○" (동물 이름, 참가자끼리 겹치지 않게 anonNicks/{동물}=pid 로 선점)
+const ANIMALS = "카피바라 치타 수달 판다 레서판다 알파카 라마 미어캣 펭귄 코알라 쿼카 너구리 고슴도치 다람쥐 햄스터 토끼 여우 사막여우 늑대 곰 북극곰 호랑이 사자 표범 재규어 퓨마 스라소니 기린 얼룩말 코끼리 하마 코뿔소 캥거루 왈라비 웜뱃 나무늘보 개미핥기 아르마딜로 오소리 족제비 담비 비버 해달 물개 바다표범 바다사자 돌고래 고래 범고래 상어 가오리 문어 오징어 해파리 불가사리 거북이 자라 악어 이구아나 카멜레온 도마뱀 개구리 도롱뇽 우파루파 부엉이 올빼미 독수리 매 참새 비둘기 까치 까마귀 앵무새 공작 플라밍고 홍학 두루미 백조 오리 거위 펠리컨 키위새 타조 벌새 딱따구리 물총새 고양이 강아지 염소 양 젖소 말 당나귀 낙타 순록 사슴 고라니 노루 멧돼지 원숭이 고릴라 오랑우탄 침팬지 여우원숭이 박쥐 두더지 친칠라 기니피그 페럿 스컹크 라쿤 판골린 맥 오카피 들소 야크 무스".split(" ");
+let anonBusy = false;
+async function ensureAnon() {
+  const me = S.participants[S.pid]; if (!me || me.anon || anonBusy) return; anonBusy = true;
+  try {
+    const used = new Set(Object.values(S.participants).map(p => p && p.anon).filter(Boolean));
+    const pool = ANIMALS.filter(a => !used.has(a)).sort(() => Math.random() - 0.5);
+    let got = null;
+    for (const a of pool.slice(0, 12)) { if (await DB.claim("anonNicks/" + a, S.pid)) { got = a; break; } }
+    if (!got) { for (let i = 2; i < 99 && !got; i++) { const a = ANIMALS[Math.floor(Math.random() * ANIMALS.length)] + i; if (await DB.claim("anonNicks/" + a, S.pid)) got = a; } }
+    if (got) await DB.set(`participants/${S.pid}/anon`, got);
+  } catch (e) { console.warn(e); } finally { anonBusy = false; }
+}
+const anonNick = () => { const a = (S.participants[S.pid] || {}).anon; return a ? "익명의 " + a : "익명"; };
+const myNick = () => { const me = S.participants[S.pid] || {}; return (me.nick || anonNick()).trim(); };
 const myBalance = () => Math.max(0, C.chat.start - (+((S.participants[S.pid] || {}).spent) || 0));
 function chatList() { return Object.entries(S.chat || {}).map(([k, v]) => ({ k, ...v })).filter(x => x && (x.t || x.amt)).sort((a, b) => (a.at || 0) - (b.at || 0)); }
 function chatItemHTML(x, admin) {
@@ -1222,7 +1239,7 @@ function renderChat(box, admin) {
   $$("[data-ck]", box).forEach(el => { if (!keys.has(el.dataset.ck)) el.remove(); });
   const have = new Set($$("[data-ck]", box).map(el => el.dataset.ck));
   list.forEach(x => { if (!have.has(x.k)) box.insertAdjacentHTML("beforeend", chatItemHTML(x, admin)); });
-  const empty = $(".cm-empty", box); if (!list.length && !empty) box.insertAdjacentHTML("afterbegin", `<div class="cm-empty">첫 채팅을 남겨 보세요 👋</div>`); else if (list.length && empty) empty.remove();
+  const empty = $(".cm-empty", box); if (!list.length && !empty && !admin) box.insertAdjacentHTML("afterbegin", `<div class="cm-empty">첫 채팅을 남겨 보세요 👋</div>`); else if (list.length && empty) empty.remove();
   if (nearBottom || box._first !== true) { box.scrollTop = box.scrollHeight; box._first = true; }
 }
 function buildLobby(body) {
@@ -1248,10 +1265,11 @@ function buildLobby(body) {
     };
     $("#cGo").onclick = send; $("#cIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) send(); });
     $("#nickBtn").onclick = async () => {
-      const v = await modal({ title: "닉네임", html: "채팅에 보일 이름입니다. 비우면 본인 이름으로 돌아갑니다. (최대 12자)", input: { placeholder: (S.participants[S.pid] || {}).name || "" }, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "저장", value: true }] });
+      const v = await modal({ title: "닉네임", html: `채팅에 보일 이름입니다. 비우면 기본 닉네임(${esc(anonNick())})으로 돌아갑니다. (최대 12자)`, input: { placeholder: anonNick() }, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "저장", value: true }] });
       if (v === false) return; await DB.set(`participants/${S.pid}/nick`, String(v).trim().slice(0, 12) || null); toast("닉네임을 바꿨습니다.");
     };
     $("#donBtn").onclick = openDonate;
+    ensureAnon();
   }
 }
 async function openDonate() {
@@ -1951,7 +1969,7 @@ async function resetData(kind) {
   if (kind === "chat") { const upd = { chat: null }; Object.keys(S.participants).forEach(id => { upd[`participants/${id}/spent`] = null; }); await DB.update(upd); }
   if (kind === "votes") await DB.remove("votes");
   if (kind === "groups") await DB.update({ assign: null, "state/groupCount": null, "state/confirmed": false, "state/phase": "lobby", "state/leaders": null });
-  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, chat: null, state: { phase: "lobby", topics: S.state.topics || null } });
+  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, chat: null, anonNicks: null, state: { phase: "lobby", topics: S.state.topics || null } });
   toast("초기화했습니다.");
 }
 async function addTestPeople() {
