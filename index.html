@@ -143,6 +143,9 @@ label.lb{display:block;font-weight:700;margin:12px 0 6px}
 
 /* ---------- stage: chalk deco + cream panel ---------- */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+/* iOS Safari: 키보드를 닫거나 주소창이 바뀔 때 문서 전체가 밀려 올라가지 않도록 body를 화면에 고정 */
+html{background:var(--board-d)}
+body{position:fixed;inset:0;width:100%}
 #app{height:100%}
 .phone{--mt:62px;--mb:72px;max-width:560px;margin:var(--mt) auto 0;height:calc(100vh - var(--mt) - var(--mb));height:calc(100dvh - var(--mt) - var(--mb));display:flex;flex-direction:column;background:var(--cream);border:3px solid var(--ink);border-radius:4px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .scroller{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -228,6 +231,7 @@ a.btn{text-decoration:none;display:inline-block}
 .tp-list{margin:0;padding-left:24px;line-height:1.8;font-weight:700}
 .tp-list.add li{color:var(--acc-d)}
 #wIn::placeholder{font-size:14px}
+.ui-phone #wIn{padding:12px 10px}.ui-phone #wIn::placeholder{font-size:13px}.ui-phone #wGo{padding:10px 14px}
 .hello{text-align:center;padding:6px 4px 0}.hello-emo{font-size:44px;line-height:1}.hello p{font-size:20px;font-weight:900;line-height:1.6;color:var(--board-d);margin:10px 0 14px}.hello small{display:block;font-size:11.5px;color:var(--sub);letter-spacing:.2px}
 .pp-sum{display:flex;flex-wrap:nowrap;gap:4px 12px;align-items:center;font-size:12.5px;font-weight:700;color:var(--sub);white-space:nowrap;margin:0 0 10px;padding:6px 10px;background:var(--cream2);border:1.5px solid var(--edge);border-radius:999px;overflow-x:auto}
 .pp-sum span{display:inline-flex;align-items:center;gap:4px}.pp-sum b{color:var(--ink);font-size:13.5px}.pp-sum .dot{width:9px;height:9px}
@@ -610,6 +614,16 @@ function modal({ title = "", html = "", buttons = [{ label: "확인", value: tru
   });
 }
 const confirmBox = (title, html, okLabel = "확인", cls = "") => modal({ title, html, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: okLabel, cls, value: true }] });
+// iOS Safari가 문서를 위로 밀어 둔 채 남겨 두는 경우 원위치(입력 중에는 건드리지 않음)
+function resetDocScroll() {
+  const ae = document.activeElement;
+  if (ae && ae.matches && ae.matches("input,textarea,select,[contenteditable]")) return;
+  if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }
+}
+document.addEventListener("focusout", () => setTimeout(resetDocScroll, 80));
+if (window.visualViewport) { visualViewport.addEventListener("resize", () => setTimeout(resetDocScroll, 80)); }
+addEventListener("orientationchange", () => setTimeout(resetDocScroll, 300));
+addEventListener("pageshow", resetDocScroll);
 function autosize(ta) { ta.style.height = "auto"; ta.style.height = Math.max(96, ta.scrollHeight + 2) + "px"; }
 
 /* =====================================================================
