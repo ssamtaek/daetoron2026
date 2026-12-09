@@ -1957,7 +1957,7 @@ function aSettings(body) {
   $("#sSync").onclick = () => syncRosterFromSheet(false);
   $("#sCsv").onclick = () => download(`대토론회_결과_${stamp()}.csv`, "﻿" + resultRows().map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
   $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
-  $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows() }); toast(`시트 '${j.sheet}' 탭에 저장했습니다.`); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
+  $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows(), print: printData() }); toast(j.printSheet ? `시트 '${j.sheet}'(원자료)와 '${j.printSheet}'(인쇄용) 탭에 저장했습니다.` : `시트 '${j.sheet}' 탭에 저장했습니다.`, 4000); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
   $("#sTest").onclick = addTestPeople;
   $("#sTestDel").onclick = async () => { const upd = {}; Object.keys(S.participants).forEach(id => { if (S.participants[id].test) { upd["participants/" + id] = null; upd["assign/" + id] = null; upd["opinions/" + id] = null; upd["votes/" + id] = null; } }); await DB.update(upd); toast("테스트 참가자를 삭제했습니다."); };
   $$("[data-reset]", body).forEach(b => b.onclick = () => { const k = "rs_" + b.dataset.reset; if (armed(k)) { S.armed = null; resetData(b.dataset.reset); renderAdmin(); } else { arm(k); renderAdmin(); } });
@@ -1994,6 +1994,20 @@ function resultRows() {
   tally().forEach(x => rows.push(["투표 결과", x.g, roomOf(x.g), "", "", "", "", `${x.rank}위`, `${x.score}점 (1등 ${x.n1}, 2등 ${x.n2}, 3등 ${x.n3})`]));
   const wc = wordCounts(); if (wc.length) rows.push(["워드클라우드", "", "", "", "", "", "", "답변(횟수)", wc.map(w => `${w.text}(${w.n})`).join(", ")]);
   return rows;
+}
+// 시트 '인쇄용' 탭에 쓸 모둠별 결과물(제출본 우선, 없으면 작성본)
+function printData() {
+  const t = tally(), rk = {}; t.forEach(x => rk[x.g] = x);
+  const groups = [];
+  for (let g = 1; g <= groupCount(); g++) {
+    const sh = (S.shared || {})["g" + g], d = S.drafts["g" + g] || {}, src = sh || d, lid = leaderOf(g);
+    const items = CATS.map(c => ({ label: c.label, text: String(src[c.key] || "").trim() })).filter(x => x.text);
+    const members = membersOf(g).map(id => S.participants[id].name + (id === lid ? "(조장)" : ""));
+    if (!items.length && !members.length) continue;
+    groups.push({ g, room: roomOf(g), submitted: !!sh, members, items, rank: rk[g] ? rk[g].rank : null, score: rk[g] ? rk[g].score : null });
+  }
+  return { title: C.title + " 결과", theme: C.theme, date: C.eventDate, people: Object.keys(S.participants).length, groupCount: groupCount(), voters: Object.keys(S.votes || {}).length,
+    tally: t.map(x => ({ g: x.g, room: roomOf(x.g), rank: x.rank, score: x.score, n1: x.n1, n2: x.n2, n3: x.n3 })), groups };
 }
 function reportText() {
   const L = [`${C.title} 결과 보고`, `주제: ${C.theme}`, `저장 시각: ${new Date().toLocaleString("ko-KR")}`, `참석 ${Object.keys(S.participants).length}명 · ${groupCount()}개 모둠 · 투표 ${Object.keys(S.votes).length}명`, ""];

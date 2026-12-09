@@ -163,7 +163,76 @@ function saveResults_(body) {
   sh.getRange(1, 1, data.length, w).setValues(data);
   sh.getRange(1, 1, 1, w).setFontWeight('bold').setBackground('#eef2fd');
   sh.setFrozenRows(1);
-  return { ok: true, sheet: name };
+  let printName = '';
+  if (body.print) printName = buildPrintSheet_(ss, body.print);
+  return { ok: true, sheet: name, printSheet: printName };
+}
+
+/* ---------------- 인쇄용 탭: 열고 Ctrl+P 만 누르면 A4 세로로 인쇄 ----------------
+ * A열(항목) + B열(내용) 두 칸, 폭 합계를 A4 세로 인쇄 폭(기본 여백, 100%)에 맞춤.
+ * 모둠마다 제목 띠 → 모둠원 → 항목별 결과물. 시트 눈금선은 숨기고 테두리만 인쇄됩니다.
+ */
+function buildPrintSheet_(ss, P) {
+  const NAME = '인쇄용';
+  let sh = ss.getSheetByName(NAME);
+  if (sh) ss.deleteSheet(sh);
+  sh = ss.insertSheet(NAME, 0);
+  const GREEN = '#2f4f3e', CREAM = '#f6f1e3', LINE = '#8a8170';
+  if (sh.getMaxColumns() > 2) sh.deleteColumns(3, sh.getMaxColumns() - 2);
+  sh.setColumnWidth(1, 110); sh.setColumnWidth(2, 530);
+  sh.setHiddenGridlines(true);
+  const rows = [], fmt = []; // fmt: {r, type}
+  const add = (a, b, type) => { rows.push([a == null ? '' : String(a), b == null ? '' : String(b)]); fmt.push(type); };
+  const d = String(P.date || '').split('-');
+  add(P.title || '결과', '', 'title');
+  add('주제: ' + (P.theme || '') + (d.length === 3 ? '   ·   ' + d[0] + '. ' + +d[1] + '. ' + +d[2] + '.' : ''), '', 'sub');
+  add('참석 ' + (P.people || 0) + '명 · ' + (P.groupCount || 0) + '개 모둠 · 투표 ' + (P.voters || 0) + '명 · 저장 ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy. M. d. HH:mm'), '', 'sub');
+  add('', '', 'gap');
+  if ((P.tally || []).length && P.voters) {
+    add('■ 투표 결과', '', 'sec');
+    P.tally.forEach(function (x) { add(x.rank + '위', x.g + '모둠 (' + x.room + ')   ' + x.score + '점  ·  1등 ' + x.n1 + ' / 2등 ' + x.n2 + ' / 3등 ' + x.n3, 'kv'); });
+    add('', '', 'gap');
+  }
+  (P.groups || []).forEach(function (g) {
+    add(g.g + '모둠  ·  ' + g.room + (g.rank ? '  ·  ' + g.rank + '위 (' + g.score + '점)' : '') + (g.submitted ? '' : '  ·  미제출(작성본)'), '', 'group');
+    add('모둠원', (g.members || []).join(', '), 'kv');
+    (g.items || []).forEach(function (it) { chunks_(it.text, 600).forEach(function (c, i) { add(i ? '' : it.label, c, i ? 'kvc' : 'kv'); }); });
+    add('', '', 'gap');
+  });
+  const n = rows.length;
+  if (sh.getMaxRows() < n) sh.insertRowsAfter(sh.getMaxRows(), n - sh.getMaxRows());
+  const rg = sh.getRange(1, 1, n, 2);
+  rg.setValues(rows).setFontFamily('Nanum Gothic').setFontSize(10).setVerticalAlignment('top').setWrap(true);
+  fmt.forEach(function (t, i) {
+    const r = i + 1, row = sh.getRange(r, 1, 1, 2);
+    if (t === 'title') { row.merge().setFontSize(18).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle'); sh.setRowHeight(r, 40); }
+    else if (t === 'sub') { row.merge().setFontSize(10).setFontColor('#555555').setHorizontalAlignment('center'); }
+    else if (t === 'gap') { sh.setRowHeight(r, 14); }
+    else if (t === 'sec') { row.merge().setFontSize(12).setFontWeight('bold').setFontColor(GREEN); }
+    else if (t === 'group') { row.merge().setFontSize(12).setFontWeight('bold').setFontColor('#ffffff').setBackground(GREEN).setVerticalAlignment('middle'); sh.setRowHeight(r, 28); }
+    else if (t === 'kvc') {
+      sh.getRange(r, 1).setBackground(CREAM);
+      row.setBorder(false, true, true, true, true, null, LINE, SpreadsheetApp.BorderStyle.SOLID);
+    }
+    else if (t === 'kv') {
+      sh.getRange(r, 1).setFontWeight('bold').setBackground(CREAM).setHorizontalAlignment('center');
+      row.setBorder(true, true, true, true, true, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
+    }
+  });
+  if (sh.getMaxRows() > n) sh.deleteRows(n + 1, sh.getMaxRows() - n);
+  SpreadsheetApp.flush();
+  sh.activate();
+  return NAME;
+}
+// 긴 글은 한 행이 A4 한 쪽을 넘지 않도록 줄바꿈 기준으로 나눔
+function chunks_(text, max) {
+  const out = []; let cur = '';
+  String(text || '').split('\n').forEach(function (line) {
+    while (line.length > max) { if (cur) { out.push(cur); cur = ''; } out.push(line.slice(0, max)); line = line.slice(max); }
+    if (cur && (cur.length + line.length + 1) > max) { out.push(cur); cur = line; } else cur = cur ? cur + '\n' + line : line;
+  });
+  if (cur) out.push(cur);
+  return out.length ? out : [''];
 }
 
 /* ---------------- 처음 한 번 실행: 탭 만들기 ---------------- */
