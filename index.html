@@ -274,8 +274,17 @@ a.btn{text-decoration:none;display:inline-block}
 .save-st{font-size:12px;color:var(--sub);text-align:right;min-height:16px;margin-top:4px}
 .cat-label{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;margin-bottom:10px}
 .cat-label .no{width:30px;height:30px;border-radius:50%;background:var(--cream2);color:var(--ink);border:2px solid var(--ink);font-size:14px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.op-list{background:#f8f6ee;border:1px dashed var(--edge);border-radius:8px;padding:2px 12px;margin-bottom:10px}
-.op-list summary{padding:8px 0;font-weight:800;font-size:14px;color:var(--pri-d);cursor:pointer}
+.op-list{margin-bottom:10px}
+.op-list summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 16px;font-weight:800;font-size:14.5px;color:var(--pri-d);cursor:pointer;background:var(--cream2);border:2px solid var(--ink);border-radius:999px;box-shadow:0 2px 0 var(--ink);-webkit-user-select:none;user-select:none;transition:transform .05s}
+.op-list summary::-webkit-details-marker{display:none}
+.op-list summary::before{content:"👀";font-size:15px}
+.op-list summary::after{content:"펼치기 ▾";margin-left:auto;font-size:12.5px;color:#fff;background:var(--board-d);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.op-list[open] summary::after{content:"접기 ▴"}
+.op-list summary:active{transform:translateY(2px);box-shadow:none}
+@media (hover:hover){.op-list summary:hover{background:#e6eee8}}
+.op-list[open] summary{border-radius:14px 14px 0 0;box-shadow:none}
+.op-list .op-body{background:#f8f6ee;border:2px solid var(--ink);border-top:0;border-radius:0 0 12px 12px;padding:2px 14px}
+.op-list .op-body:empty{display:none}
 .op-item{border-top:1px dashed var(--line);padding:8px 0;font-size:14px;line-height:1.55;white-space:pre-wrap}
 .op-item b{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -1146,7 +1155,7 @@ const saveDraft = {};
 function buildGroup(tb, g) {
   const ro = phase() !== "discussion";
   tb.innerHTML = `<div class="card"><h3>✍️ 모둠 결과물 함께 쓰기</h3><p class="muted small" style="margin:0 0 10px">모둠원 모두가 같은 칸을 편집합니다. 기록자 한 분이 대표로 작성하는 것을 권장합니다. AI 도움은 선택 사항입니다.</p>
-      <button class="btn sec" id="aiAll" style="width:100%">✨ 모둠 전체 AI 정리 (4개 항목 한 번에)</button></div><div class="cgrid">` +
+      <button class="btn sec" id="aiAll" style="width:100%">✨ 모둠 전체 AI 정리 (${CATS.length}개 항목 한 번에)</button></div><div class="cgrid">` +
     CATS.map((c, i) => `<div class="card"><div class="cat-label"><span class="no">${i + 1}</span>${esc(c.label)}</div>
       <details class="op-list" id="ops-${c.key}"><summary>모둠원 의견 보기</summary><div class="op-body"></div></details>
       <textarea class="inp" data-draft="${c.key}" ${ro ? "readonly" : ""}></textarea><div class="save-st" id="dst-${c.key}"></div>
@@ -1257,7 +1266,7 @@ ${p.draft || "(없음)"}`).join("\n\n")}
 [규칙]
 - 의견에 없는 사실이나 통계를 지어내지 마세요. 사람 이름을 쓰지 마세요.
 - 한국어 논술체(~한다, ~이다). 마크다운 기호를 쓰지 마세요.`;
-  const old = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> 4개 항목 정리 중… (최대 1분)`; btn.disabled = true;
+  const old = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> ${CATS.length}개 항목 정리 중… (최대 1분)`; btn.disabled = true;
   try {
     const raw = await callAI(prompt, true, { all: parts });
     let obj; try { obj = JSON.parse(raw.replace(/^```(json)?|```$/g, "").trim()); } catch (e) { throw new Error("AI 응답 형식을 읽지 못했습니다. 다시 시도해 주세요."); }
