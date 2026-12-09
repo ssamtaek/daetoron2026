@@ -194,9 +194,15 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .hamb{flex:none;width:40px;height:40px;border:2px solid var(--ink);border-radius:10px;background:var(--cream2);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;box-shadow:0 2px 0 var(--ink)}
 .hamb i{display:block;width:18px;height:2.5px;border-radius:2px;background:var(--ink)}
 .hamb:active{transform:translateY(2px);box-shadow:none}
-.drawer-back{justify-content:flex-start;align-items:stretch;padding:0}
-.drawer{width:min(320px,86vw);background:var(--cream);border-right:3px solid var(--ink);padding:16px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:6px 0 24px rgba(0,0,0,.3);animation:drIn .2s ease-out;overflow-y:auto}
-@keyframes drIn{from{transform:translateX(-100%)}to{transform:none}}
+.mback.drawer-back{justify-content:flex-start;align-items:stretch;padding:0;background:rgba(20,30,25,0);transition:background .32s ease}
+.mback.drawer-back.open{background:rgba(20,30,25,.5)}
+.drawer{width:min(320px,86vw);background:var(--cream);border-right:3px solid var(--ink);padding:16px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:6px 0 24px rgba(0,0,0,.3);overflow-y:auto;transform:translateX(-105%);transition:transform .32s cubic-bezier(.25,.8,.3,1),width .32s ease}
+.drawer-back.open .drawer{transform:none}
+.mback.drawer-back.closing{background:rgba(20,30,25,0)}
+.drawer-back.closing .drawer{transform:translateX(-105%)}
+.drawer-back.wide .drawer{width:min(560px,92vw)}
+.dback{border:1.5px solid var(--ink);background:var(--cream2);border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px}
+.dv-t{margin:2px 0 6px;color:var(--board-d);font-size:19px}
 .drawer-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .chalk-lb{font-family:var(--chalk);font-size:32px;color:var(--board-d);line-height:1}
 .drawer-it{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:1.5px solid var(--edge);border-radius:10px;padding:13px 14px;box-shadow:2px 2px 0 rgba(0,0,0,.06)}
@@ -221,6 +227,9 @@ a.btn{text-decoration:none;display:inline-block}
 .tp-h{font-weight:900;margin:16px 0 6px;color:var(--board-d)}
 .tp-list{margin:0;padding-left:24px;line-height:1.8;font-weight:700}
 .tp-list.add li{color:var(--acc-d)}
+#wIn::placeholder{font-size:14px}
+.pp-sum{display:flex;flex-wrap:nowrap;gap:4px 12px;align-items:center;font-size:12.5px;font-weight:700;color:var(--sub);white-space:nowrap;margin:0 0 10px;padding:6px 10px;background:var(--cream2);border:1.5px solid var(--edge);border-radius:999px;overflow-x:auto}
+.pp-sum span{display:inline-flex;align-items:center;gap:4px}.pp-sum b{color:var(--ink);font-size:13.5px}.pp-sum .dot{width:9px;height:9px}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .pp{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px}
 .pp.me{border-color:var(--pri);background:var(--pri-l)}
@@ -946,21 +955,36 @@ function groupBanner(g) {
 /* ---- 참가자 메뉴(☰): 대토론회 문서 / 주제 / 참가현황 / 이동 ---- */
 let menuLive = null, menuPresUnsub = null;
 const MENU = [["docs", "📄", "교직원 대토론회", "운영 계획 문서 보기·내려받기"], ["topics", "🗂", "주제", "대토론회 주제와 추가 안건"], ["people", "👥", "참가현황", "입장한 분과 온라인 여부"], ["move", "🧭", "이동", "진행 순서와 장소"]];
-function closeMenuViews() { $$(".mback.menu").forEach(el => el.remove()); menuLive = null; if (menuPresUnsub) { menuPresUnsub(); menuPresUnsub = null; } }
+function stopMenuLive() { menuLive = null; if (menuPresUnsub) { menuPresUnsub(); menuPresUnsub = null; } }
+function closeMenuViews() {
+  stopMenuLive();
+  $$(".mback.menu").forEach(el => { if (el.classList.contains("closing")) return; el.classList.add("closing"); setTimeout(() => el.remove(), 320); });
+}
+function drawerList() {
+  return `<div class="drawer-hd"><span class="chalk-lb">Menu</span><button class="vx" aria-label="닫기">✕</button></div>
+    ${MENU.map(([k, ic, t, d]) => `<button class="drawer-it" data-mv="${k}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join("")}`;
+}
+// 왼쪽에서 스르륵 열리는 서랍. ✕ 또는 오른쪽 바깥 화면을 누르면 스르륵 닫힘
 function openMenu() {
-  closeMenuViews();
-  const back = document.createElement("div"); back.className = "mback menu drawer-back";
-  back.innerHTML = `<nav class="drawer"><div class="drawer-hd"><span class="chalk-lb">Menu</span><button class="vx" aria-label="닫기">✕</button></div>
-    ${MENU.map(([k, ic, t, d]) => `<button class="drawer-it" data-mv="${k}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join("")}</nav>`;
-  back.onclick = e => { const it = e.target.closest("[data-mv]"); if (it) { openMenuView(it.dataset.mv); return; } if (e.target === back || e.target.closest(".vx")) closeMenuViews(); };
+  let back = $(".mback.menu:not(.closing)");
+  if (back) { stopMenuLive(); back.classList.remove("wide"); $(".drawer", back).innerHTML = drawerList(); return; }
+  back = document.createElement("div"); back.className = "mback menu drawer-back";
+  back.innerHTML = `<nav class="drawer">${drawerList()}</nav>`;
+  back.onclick = e => {
+    if (e.target === back || e.target.closest(".vx")) { closeMenuViews(); return; }
+    if (e.target.closest(".dback")) { openMenu(); return; }
+    const it = e.target.closest("[data-mv]"); if (it) openMenuView(it.dataset.mv);
+  };
   document.body.appendChild(back);
+  requestAnimationFrame(() => requestAnimationFrame(() => back.classList.add("open")));
 }
 function viewPop(title, html, opt = {}) {
-  closeMenuViews();
-  const back = document.createElement("div"); back.className = "mback menu";
-  back.innerHTML = `<div class="mbox vbox ${opt.wide ? "wide" : ""} ${opt.readonly ? "ro" : ""}"><button class="vx" aria-label="닫기">✕</button><h3>${title}</h3><div class="vbody">${html}</div>${opt.readonly ? `<p class="vhint">화면 아무 곳이나 누르면 닫힙니다.</p>` : ""}</div>`;
-  back.onclick = e => { if (opt.readonly || e.target === back || e.target.closest(".vx")) closeMenuViews(); };
-  document.body.appendChild(back);
+  stopMenuLive();
+  let back = $(".mback.menu:not(.closing)"); if (!back) { openMenu(); back = $(".mback.menu:not(.closing)"); }
+  back.classList.add("wide");
+  const dr = $(".drawer", back);
+  dr.innerHTML = `<div class="drawer-hd"><button class="dback">← 메뉴</button><button class="vx" aria-label="닫기">✕</button></div><h3 class="dv-t">${title}</h3><div class="vbody">${html}</div>`;
+  dr.scrollTop = 0;
   return back;
 }
 function openMenuView(k) {
@@ -984,7 +1008,7 @@ function openMenuView(k) {
     menuLive = () => { const el = $("#mvPeople", back); if (!el) return;
       const ids = Object.keys(S.participants).filter(id => !S.participants[id].test || S.demo).sort(byJoin);
       const cnt = { green: 0, yellow: 0, gray: 0, red: 0 }; ids.forEach(id => cnt[statusOf(id)]++);
-      el.innerHTML = `<div class="stat"><div class="s">입장 <b>${ids.length}</b></div><div class="s"><i class="dot green"></i> 온라인 <b>${cnt.green}</b></div><div class="s"><i class="dot red"></i> 자리비움 <b>${cnt.red}</b></div><div class="s"><i class="dot gray"></i> 오프라인 <b>${cnt.yellow + cnt.gray}</b></div></div>
+      el.innerHTML = `<div class="pp-sum"><span>입장 <b>${ids.length}</b></span><span><i class="dot green"></i>온라인 <b>${cnt.green}</b></span><span><i class="dot red"></i>자리비움 <b>${cnt.red}</b></span><span><i class="dot gray"></i>오프라인 <b>${cnt.yellow + cnt.gray}</b></span></div>
         <div class="pp-grid">${ids.map(id => { const p = S.participants[id], st = statusOf(id); return `<div class="pp ${id === S.pid ? "me" : ""}"><i class="dot ${st === "yellow" ? "gray" : st}"></i><span class="pp-n"><b>${esc(p.name)}</b><small>${esc(p.dept || "")}</small></span></div>`; }).join("")}</div>`; };
     menuLive();
   } else if (k === "move") {
