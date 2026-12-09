@@ -61,6 +61,20 @@ window.CONFIG = {
     { key: "c4", label: "기타 안건" }
   ],
 
+  // 7-1) 참가자 화면 왼쪽 위 메뉴(☰)
+  //   docs: 근거 문서(PDF). file은 저장소 안 경로, preview는 미리보기 그림.
+  //   schedule: '이동' 메뉴에 보이는 진행 순서. place 가 "모둠"이면 각자 배정된 이동 교실을 보여 줍니다.
+  docs: [
+    { title: "2026학년도 교직원 대토론회 운영 계획(안)", file: "docs/2026-daetoron-plan.pdf", preview: "docs/2026-daetoron-plan.jpg" }
+  ],
+  eventDate: "2026-12-16",
+  schedule: [
+    { time: "14:30-14:35", title: "교장선생님 인사말", who: "교장선생님", place: "1층 시청각실" },
+    { time: "14:35-14:45", title: "학교평가 결과 보고서에 대한 내용 분석", who: "교육연구부장", place: "1층 시청각실" },
+    { time: "14:45-15:30", title: "교육공동체별 논의 안건 제안 및 협의", who: "각 모둠", place: "모둠" },
+    { time: "15:40-16:30", title: "기타 토의 및 마무리", who: "교육연구부장", place: "1층 시청각실" }
+  ],
+
   // 8) QR 코드: 관리자 화면 위쪽 "QR 크게 보기"를 누르면 화면 오른쪽에 표시됩니다.
   //    joinUrl: QR에 담을 입장 주소(단축 주소). 비우면 이 웹앱 주소를 씁니다.
   //    qrApi: QR 이미지를 만드는 외부 서비스. 비우면 QR 그림 없이 주소만 표시합니다.
@@ -177,6 +191,49 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .notice{flex:none;display:flex;align-items:flex-start;gap:10px}
 .notice .nt-tx{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
 .nt-at{flex:none;font-size:11px;font-weight:700;color:#a07a3a;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hamb{flex:none;width:40px;height:40px;border:2px solid var(--ink);border-radius:10px;background:var(--cream2);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;box-shadow:0 2px 0 var(--ink)}
+.hamb i{display:block;width:18px;height:2.5px;border-radius:2px;background:var(--ink)}
+.hamb:active{transform:translateY(2px);box-shadow:none}
+.drawer-back{justify-content:flex-start;align-items:stretch;padding:0}
+.drawer{width:min(320px,86vw);background:var(--cream);border-right:3px solid var(--ink);padding:16px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:6px 0 24px rgba(0,0,0,.3);animation:drIn .2s ease-out;overflow-y:auto}
+@keyframes drIn{from{transform:translateX(-100%)}to{transform:none}}
+.drawer-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.chalk-lb{font-family:var(--chalk);font-size:32px;color:var(--board-d);line-height:1}
+.drawer-it{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:1.5px solid var(--edge);border-radius:10px;padding:13px 14px;box-shadow:2px 2px 0 rgba(0,0,0,.06)}
+.drawer-it:active{background:var(--pri-l)}
+.drawer-it .ic{font-size:24px;width:30px;text-align:center}
+.drawer-it b{display:block;font-size:17px;color:var(--board-d)}
+.drawer-it small{display:block;font-size:12.5px;color:var(--sub);margin-top:2px}
+.vx{border:0;background:none;font-size:18px;color:var(--sub);padding:4px 8px;line-height:1}
+.vbox{position:relative}.vbox>.vx{position:absolute;top:10px;right:10px}
+.vbox h3{margin:0 30px 14px 0;color:var(--board-d)}
+.vbox.wide{max-width:900px}
+.vbox.ro{cursor:pointer}
+.vhint{font-size:12px;color:var(--sub);text-align:center;margin:14px 0 0}
+.docitem{display:flex;flex-direction:column;align-items:center;gap:10px}
+.docprev{display:block;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:#fff;box-shadow:0 3px 0 var(--ink);max-width:100%}
+.docprev img{display:block;width:100%;height:auto}
+.doct{font-weight:900;text-align:center}
+a.btn{text-decoration:none;display:inline-block}
+.tp-main{background:var(--board-d);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:8px 16px 12px;text-align:center;box-shadow:0 3px 0 var(--ink)}
+.tp-main .tp-lb{font-family:var(--chalk);font-size:20px;color:#f3d9a4}
+.tp-main .tp-tx{font-size:20px;font-weight:900;line-height:1.35}.tp-main em{font-style:normal;color:#ffd38a}
+.tp-h{font-weight:900;margin:16px 0 6px;color:var(--board-d)}
+.tp-list{margin:0;padding-left:24px;line-height:1.8;font-weight:700}
+.tp-list.add li{color:var(--acc-d)}
+.pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.pp{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.pp.me{border-color:var(--pri);background:var(--pri-l)}
+.pp-n{min-width:0}.pp-n b{display:block;font-size:15px}.pp-n small{display:block;font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-list{display:flex;flex-direction:column;gap:8px}
+.mv{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1.5px solid var(--edge);border-radius:10px;padding:11px 12px}
+.mv.on{border:2px solid var(--acc);background:#fdf0e3}
+.mv .no{width:30px;height:30px;border-radius:50%;background:var(--cream2);border:2px solid var(--ink);font-weight:900;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.mv.on .no{background:var(--acc);color:#fff}
+.mv-b{flex:1;min-width:0}.mv-t{font-size:13px;color:var(--sub);font-weight:800;font-variant-numeric:tabular-nums}
+.mv-b b{display:block;font-size:16px;margin:2px 0}
+.mv-p{font-size:13.5px;font-weight:700;color:var(--pri-d)}
+.mebar{padding-left:14px}
 .notice-pop{position:fixed;z-index:9800;top:96px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35);border-width:2px;padding-right:34px;animation:npIn .25s ease-out}
 .notice-pop .np-x{position:absolute;top:4px;right:6px;font-size:14px;line-height:1;color:#a07a3a;padding:4px;font-weight:900}
 .notice-pop .np-bar{position:absolute;left:0;bottom:0;height:3px;background:#e2c27a;border-radius:0 0 0 6px;animation:npBar 10s linear forwards}
@@ -235,7 +292,15 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .ahead select option{color:#000}
 .arow{flex:1;min-height:0;display:flex;gap:18px;margin:18px 28px 0}
 .apanel{min-width:0;background:var(--cream);border:3px solid var(--ink);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.25);flex:1;min-height:0;display:flex;flex-direction:column}
-.anav{display:flex;gap:4px;padding:0 20px;overflow-x:auto;justify-content:center;margin-top:-24px;position:relative;z-index:2}
+.anav{display:flex;gap:4px;padding:0 20px;overflow-x:auto;justify-content:center}
+.anav.dock{position:fixed;left:50%;bottom:0;z-index:7950;max-width:100vw;padding:10px 10px 14px;transform:translate(-50%,110%);transition:transform .38s cubic-bezier(.2,1.35,.4,1);overflow-x:auto;overflow-y:visible}
+.anav.dock.open{transform:translate(-50%,0)}
+.anav.dock .anav-in{box-shadow:0 4px 0 var(--ink),0 12px 30px rgba(0,0,0,.35);padding:7px;align-items:flex-end}
+.anav.dock button{transition:transform .18s ease-out,background .15s;transform-origin:bottom center}
+@media (hover:hover){.anav.dock button:hover{transform:translateY(-3px) scale(1.1);color:var(--board-d)}.anav.dock button.on:hover{color:#fff}}
+.dock-zone{position:fixed;left:40px;right:40px;bottom:0;height:22px;z-index:7900}
+.dock-handle{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7910;display:flex;align-items:center;gap:8px;border:2px solid var(--ink);background:var(--cream2);color:var(--board-d);border-radius:999px;padding:5px 16px;font-weight:900;font-size:13px;box-shadow:0 2px 0 var(--ink);opacity:.92}
+.dock-handle .dh-ar{font-size:10px}
 .anav-in{display:flex;gap:4px;background:var(--cream2);border:3px solid var(--ink);border-radius:999px;padding:5px;box-shadow:0 3px 0 var(--ink)}
 .anav button{border:0;background:none;padding:9px 16px;font-weight:900;color:var(--sub);border-radius:999px;white-space:nowrap;font-size:15px}
 .anav button.on{background:var(--board-d);color:#fff}
@@ -392,7 +457,10 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
    대토론회 웹앱 본체 (설정은 위 CONFIG에서)
    ===================================================================== */
 const C = window.CONFIG;
-const CATS = C.categories;
+// 작성 항목 = 기본 항목(CONFIG.categories) + 관리자가 추가한 안건(state/topics)
+let CATS = C.categories.slice();
+const topicList = () => Object.entries(S.state.topics || {}).map(([k, v]) => ({ key: k, label: v.label, at: v.at || 0 })).filter(t => t.label).sort((a, b) => a.at - b.at);
+function syncCats() { CATS = C.categories.concat(topicList().map(t => ({ key: t.key, label: t.label, added: true }))); }
 const TS = { ".sv": "timestamp" };
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -625,6 +693,8 @@ function subscribeMine() {
   myVoteUnsub = DB.on("votes/" + S.pid, v => { S.myVote = v; onData("myVote"); });
 }
 function onData(kind) {
+  if (kind === "state") syncCats();
+  if (menuLive && (kind === "participants" || kind === "presence" || kind === "state" || kind === "assign" || kind === "rooms")) menuLive();
   if (S.admin) { adminOnData(kind); return; }
   if (!S.loaded.participants || !S.loaded.state) return;
   renderPhone(kind);
@@ -835,7 +905,7 @@ function renderPhone() {
   }
   const ph = phase(), g = myGroup();
   if (!S.tab || S.tabPhase !== ph) { S.tab = defaultTab(ph); S.tabPhase = ph; }
-  const key = [ph, g, S.tab].join("|");
+  const key = [ph, g, S.tab, CATS.map(c => c.key).join(",")].join("|");
   if (key !== phoneKey || !$("#pbody")) { phoneKey = key; buildPhone(); }
   patchPhone();
 }
@@ -843,12 +913,13 @@ function buildPhone() {
   const me = S.participants[S.pid], ph = phase(), g = myGroup();
   app.onclick = null;
   app.innerHTML = `<div class="phone">${topDeco(true)}
-    <header class="mebar"><div class="me"><div class="me-name">${esc(display(me))}</div><div class="me-sub" id="meSub"></div></div>
+    <header class="mebar"><button class="hamb" id="menuBtn" aria-label="메뉴"><i></i><i></i><i></i></button><div class="me"><div class="me-name">${esc(display(me))}</div><div class="me-sub" id="meSub"></div></div>
       <div class="me-right"><span class="conn"></span><button class="btn-away" id="awayBtn"></button></div></header>
     <div class="notice hidden" id="notice"></div>
     <main id="pbody" class="scroller"></main>
     ${panelFoot(`<button class="link small" id="switchUser" style="padding:0;color:var(--ink);font-weight:800">다른 이름으로 다시 입장</button>`)}</div>`;
   refreshConn();
+  $("#menuBtn").onclick = openMenu;
   $("#awayBtn").onclick = () => DB.set(`participants/${S.pid}/away`, !S.participants[S.pid].away);
   $("#switchUser").onclick = async () => { if (await confirmBox("다시 입장", "이 기기에서 입장 정보를 지우고 처음 화면으로 돌아갑니다. (작성한 내용은 남아 있습니다)", "처음으로")) { localStorage.removeItem(LS_PID); location.reload(); } };
   const body = $("#pbody");
@@ -871,6 +942,61 @@ function groupBanner(g) {
   if (!g) return "";
   return `<div class="mygroup"><div class="hub"><div class="lbl">우리 모둠</div><div class="num">${g}</div><div class="unit">모둠</div></div>
     <div class="conn-line"></div><div class="card roomcard"><div class="lbl2">이동 교실</div><div class="room">${esc(roomOf(g))}</div></div></div>`;
+}
+/* ---- 참가자 메뉴(☰): 대토론회 문서 / 주제 / 참가현황 / 이동 ---- */
+let menuLive = null, menuPresUnsub = null;
+const MENU = [["docs", "📄", "교직원 대토론회", "운영 계획 문서 보기·내려받기"], ["topics", "🗂", "주제", "대토론회 주제와 추가 안건"], ["people", "👥", "참가현황", "입장한 분과 온라인 여부"], ["move", "🧭", "이동", "진행 순서와 장소"]];
+function closeMenuViews() { $$(".mback.menu").forEach(el => el.remove()); menuLive = null; if (menuPresUnsub) { menuPresUnsub(); menuPresUnsub = null; } }
+function openMenu() {
+  closeMenuViews();
+  const back = document.createElement("div"); back.className = "mback menu drawer-back";
+  back.innerHTML = `<nav class="drawer"><div class="drawer-hd"><span class="chalk-lb">Menu</span><button class="vx" aria-label="닫기">✕</button></div>
+    ${MENU.map(([k, ic, t, d]) => `<button class="drawer-it" data-mv="${k}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join("")}</nav>`;
+  back.onclick = e => { const it = e.target.closest("[data-mv]"); if (it) { openMenuView(it.dataset.mv); return; } if (e.target === back || e.target.closest(".vx")) closeMenuViews(); };
+  document.body.appendChild(back);
+}
+function viewPop(title, html, opt = {}) {
+  closeMenuViews();
+  const back = document.createElement("div"); back.className = "mback menu";
+  back.innerHTML = `<div class="mbox vbox ${opt.wide ? "wide" : ""} ${opt.readonly ? "ro" : ""}"><button class="vx" aria-label="닫기">✕</button><h3>${title}</h3><div class="vbody">${html}</div>${opt.readonly ? `<p class="vhint">화면 아무 곳이나 누르면 닫힙니다.</p>` : ""}</div>`;
+  back.onclick = e => { if (opt.readonly || e.target === back || e.target.closest(".vx")) closeMenuViews(); };
+  document.body.appendChild(back);
+  return back;
+}
+function openMenuView(k) {
+  if (k === "docs") {
+    viewPop("📄 교직원 대토론회", (C.docs || []).map(d => `<div class="docitem">
+      ${d.preview ? `<a href="${esc(d.file)}" target="_blank" rel="noopener" class="docprev"><img src="${esc(d.preview)}" alt="${esc(d.title)} 미리보기" loading="lazy"></a>` : ""}
+      <div class="doct">${esc(d.title)}</div>
+      <div class="row" style="justify-content:center"><a class="btn sm" href="${esc(d.file)}" target="_blank" rel="noopener">미리보기 (새 창)</a><a class="btn sm sec" href="${esc(d.file)}" download>내려받기 (PDF)</a></div></div>`).join("") || `<p class="muted">등록된 문서가 없습니다.</p>`, { wide: true });
+  } else if (k === "topics") {
+    const back = viewPop("🗂 주제", `<div id="mvTopics"></div>`);
+    menuLive = () => { const el = $("#mvTopics", back); if (!el) return;
+      const tl = topicList();
+      el.innerHTML = `<div class="tp-main"><span class="tp-lb">대토론회 주제</span><div class="tp-tx">${themeHTML(C.theme)}</div></div>
+        <div class="tp-h">작성 항목</div><ol class="tp-list">${C.categories.map(c => `<li>${esc(c.label)}</li>`).join("")}</ol>
+        <div class="tp-h">추가 안건 <span class="muted small">${tl.length ? tl.length + "개" : ""}</span></div>
+        ${tl.length ? `<ol class="tp-list add" start="${C.categories.length + 1}">${tl.map(t => `<li>${esc(t.label)}${t.at ? ` <span class="nt-at">${fmtNoticeAt(t.at)}</span>` : ""}</li>`).join("")}</ol>` : `<p class="muted small" style="margin:4px 0 0">아직 추가된 안건이 없습니다.</p>`}`; };
+    menuLive();
+  } else if (k === "people") {
+    const back = viewPop("👥 참가현황", `<div id="mvPeople"></div>`, { wide: true });
+    menuPresUnsub = DB.on("presence", v => { S.presence = v || {}; if (menuLive) menuLive(); });
+    menuLive = () => { const el = $("#mvPeople", back); if (!el) return;
+      const ids = Object.keys(S.participants).filter(id => !S.participants[id].test || S.demo).sort(byJoin);
+      const cnt = { green: 0, yellow: 0, gray: 0, red: 0 }; ids.forEach(id => cnt[statusOf(id)]++);
+      el.innerHTML = `<div class="stat"><div class="s">입장 <b>${ids.length}</b></div><div class="s"><i class="dot green"></i> 온라인 <b>${cnt.green}</b></div><div class="s"><i class="dot red"></i> 자리비움 <b>${cnt.red}</b></div><div class="s"><i class="dot gray"></i> 오프라인 <b>${cnt.yellow + cnt.gray}</b></div></div>
+        <div class="pp-grid">${ids.map(id => { const p = S.participants[id], st = statusOf(id); return `<div class="pp ${id === S.pid ? "me" : ""}"><i class="dot ${st === "yellow" ? "gray" : st}"></i><span class="pp-n"><b>${esc(p.name)}</b><small>${esc(p.dept || "")}</small></span></div>`; }).join("")}</div>`; };
+    menuLive();
+  } else if (k === "move") {
+    const back = viewPop("🧭 이동", `<div id="mvMove"></div>`, { readonly: true });
+    menuLive = () => { const el = $("#mvMove", back); if (!el) return;
+      const g = myGroup(), t = new Date(now()), today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+      const hm = t.getHours() * 60 + t.getMinutes(), mins = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+      el.innerHTML = `<div class="mv-list">${(C.schedule || []).map((r, i) => { const [a, b] = r.time.split("-"); const on = today === C.eventDate && hm >= mins(a) && hm < mins(b);
+        const place = r.place === "모둠" ? (g ? `${g}모둠 · ${esc(roomOf(g))}` : "모둠별 지정 장소") : esc(r.place);
+        return `<div class="mv ${on ? "on" : ""}"><span class="no">${i + 1}</span><div class="mv-b"><div class="mv-t">${esc(r.time)}${on ? ' <span class="pill ok">지금</span>' : ""}</div><b>${esc(r.title)}</b><div class="mv-p">📍 ${place}<span class="muted"> · ${esc(r.who || "")}</span></div></div></div>`; }).join("")}</div>`; };
+    menuLive();
+  }
 }
 /* ---- 공지: 게시 시각 + 바로 볼 수 없을 때 10초 팝업 ---- */
 function fmtNoticeAt(t) {
@@ -1173,7 +1299,7 @@ async function submitVote() {
 /* =====================================================================
    관리자 화면
    ===================================================================== */
-const ATABS = [["people", "참석자"], ["cloud", "워드클라우드"], ["groups", "모둠 편성"], ["live", "실시간 현황"], ["shared", "전체결과물"], ["vote", "투표·결과"], ["settings", "설정"]];
+const ATABS = [["people", "참석자"], ["cloud", "워드클라우드"], ["groups", "모둠 편성"], ["live", "실시간 현황"], ["shared", "전체결과물"], ["vote", "투표·결과"], ["topics", "주제 추가"], ["settings", "설정"]];
 const PHASES = [["lobby", "① 입장·워드클라우드"], ["grouping", "② 모둠 편성"], ["discussion", "③ 분임토의"], ["voting", "④ 투표"], ["results", "⑤ 결과 발표"]];
 let adminBuilt = false;
 function adminOnData(kind) {
@@ -1188,14 +1314,23 @@ function renderAdmin(force) {
     app.innerHTML = `<div class="admin"><div class="ahead"><span class="ttl">Admin</span><div class="phase" id="aPhase"></div>
       <span class="grow"></span><span class="conn"></span><span id="aCount" class="small"></span><label class="small">화면 ${uiSelectHTML()}</label><button class="btn sm ghost" id="aQR" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.7)">QR 크게 보기</button><button class="btn sm acc" id="aMain"></button>
       <button class="btn sm ghost" id="aExit" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">나가기</button></div>
-      <div class="arow"><div class="apanel"><nav class="anav"><div class="anav-in">${ATABS.map(([k, l]) => `<button data-at="${k}">${l}</button>`).join("")}</div></nav><section class="abody" id="abody"></section></div>
+      <div class="arow"><div class="apanel"><section class="abody" id="abody"></section></div>
       <aside class="qrside hidden" id="qrSide"><button class="qr-x" id="qrX" aria-label="QR 닫기">✕</button><div class="qr-lb">QR로 입장하세요</div>
         ${C.qrApi ? `<div class="qr-img"><img src="${C.qrApi + encodeURIComponent(encodeURI(joinUrl()))}" alt="입장 QR"></div>` : ""}
-        <div class="qr-url">${esc(joinUrl().replace(/^https?:\/\//, ""))}</div></aside></div></div>`;
+        <div class="qr-url">${esc(joinUrl().replace(/^https?:\/\//, ""))}</div></aside></div>
+      <div class="dock-zone" id="dockZone"></div><button class="dock-handle" id="dockHandle"><span class="dh-ar">▲</span><span id="dockCur"></span></button>
+      <nav class="anav dock" id="aDock"><div class="anav-in">${ATABS.map(([k, l]) => `<button data-at="${k}">${l}</button>`).join("")}</div></nav></div>`;
+    // 아래쪽 탭 메뉴(Dock): 마우스를 화면 아래로 가져가면 올라오고, 터치 기기는 손잡이를 눌러 엽니다.
+    const dock = $("#aDock"), setDock = on => dock.classList.toggle("open", on);
+    $("#dockZone").onmouseenter = () => setDock(true);
+    $("#dockHandle").onmouseenter = () => setDock(true);
+    $("#dockHandle").onclick = () => setDock(!dock.classList.contains("open"));
+    dock.onmouseleave = e => { if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest("#dockZone,#dockHandle")) return; setDock(false); };
+    $("#abody").addEventListener("pointerdown", () => setDock(false));
     $("#aQR").onclick = () => setQR(!S.qrOn);
     $("#qrX").onclick = () => setQR(false);
     setQR(sessionStorage.getItem("dt_qr") === "1");
-    $$(".anav button").forEach(b => b.onclick = () => { S.atab = b.dataset.at; renderAdmin(); });
+    $$(".anav button").forEach(b => b.onclick = () => { S.atab = b.dataset.at; renderAdmin(); if (matchMedia("(hover:none)").matches) $("#aDock").classList.remove("open"); });
     $("#aExit").onclick = () => { sessionStorage.removeItem("dt_admin_" + C.eventId); location.reload(); };
     $("#aMain").onclick = mainAction;
     $("#aPhase").onclick = e => { const s = e.target.closest("[data-ph]"); if (s) setPhaseManual(s.dataset.ph); };
@@ -1207,8 +1342,9 @@ function renderAdmin(force) {
   const main = { lobby: "▶ 대토론회 시작 (제비뽑기)", grouping: "✔ 모둠 확정", discussion: "🗳 투표 시작", voting: "■ 투표 마감", results: "🏆 결과 발표 화면" }[ph];
   $("#aMain").textContent = main;
   $$(".anav button").forEach(b => b.classList.toggle("on", b.dataset.at === S.atab));
+  $("#dockCur").textContent = (ATABS.find(([k]) => k === S.atab) || [, ""])[1];
   const body = $("#abody"); body.onclick = null;
-  ({ people: aPeople, cloud: aCloud, groups: aGroups, live: aLive, shared: aShared, vote: aVote, settings: aSettings })[S.atab](body);
+  ({ people: aPeople, cloud: aCloud, groups: aGroups, live: aLive, shared: aShared, vote: aVote, topics: aTopics, settings: aSettings })[S.atab](body);
 }
 function joinUrl() { return C.joinUrl || location.href.split("#")[0].split("?")[0]; }
 function setQR(on) {
@@ -1472,6 +1608,33 @@ function confetti() {
 }
 
 /* ---- 설정 ---- */
+/* ---- 주제(안건) 추가 ---- */
+function aTopics(body) {
+  if (body.contains(document.activeElement) && document.activeElement.id === "tpIn") return;
+  const tl = topicList();
+  body.innerHTML = `<h2>주제 · 안건</h2>
+    <div class="card"><h3>대토론회 주제 (고정)</h3><div class="tp-main" style="display:inline-block"><span class="tp-lb">대토론회 주제</span><div class="tp-tx">${themeHTML(C.theme)}</div></div>
+      <p class="small muted" style="margin:10px 0 0">기본 작성 항목: ${C.categories.map((c, i) => `${i + 1}. ${esc(c.label)}`).join(" / ")} (index.html CONFIG에서 바꿈)</p></div>
+    <div class="card"><h3>➕ 안건 추가</h3>
+      <div class="row"><input class="inp grow" id="tpIn" maxlength="40" placeholder="예: 학교 행사 운영 개선" autocomplete="off" style="flex:1"><button class="btn" id="tpAdd">추가</button></div>
+      <p class="small muted" style="margin:8px 0 0">추가한 안건은 바로 모든 참가자의 <b>작성 항목</b>(개인 의견·모둠 결과물·전체 공유·투표 화면·결과 저장)에 ${C.categories.length + 1}번부터 이어서 붙고, 참가자 메뉴 '주제'에도 보입니다.</p></div>
+    <div class="card"><h3>추가된 안건 (${tl.length}개)</h3>
+      ${tl.length ? `<table class="tb"><thead><tr><th>번호</th><th>안건</th><th>추가 시각</th><th></th></tr></thead><tbody>${tl.map((t, i) => `<tr><td class="rank">${C.categories.length + i + 1}</td><td><b>${esc(t.label)}</b></td><td class="small muted">${fmtNoticeAt(t.at)}</td><td><button class="btn ghost sm" data-tpdel="${t.key}">삭제</button></td></tr>`).join("")}</tbody></table>` : `<p class="muted" style="margin:0">아직 추가된 안건이 없습니다.</p>`}</div>`;
+  const add = async () => {
+    const v = $("#tpIn").value.trim(); if (!v) return;
+    if (CATS.some(c => c.label === v)) { toast("이미 있는 항목입니다."); return; }
+    const key = "t" + Date.now().toString(36);
+    await DB.update({ [`state/topics/${key}`]: { label: v, at: TS } });
+    $("#tpIn").value = ""; $("#tpIn").blur(); toast("안건을 추가했습니다."); renderAdmin();
+  };
+  $("#tpAdd").onclick = add;
+  $("#tpIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) add(); });
+  body.onclick = async e => {
+    const b = e.target.closest("[data-tpdel]"); if (!b) return; const t = tl.find(x => x.key === b.dataset.tpdel); if (!t) return;
+    if (await confirmBox("안건 삭제", `<b>${esc(t.label)}</b> 안건을 목록과 작성 항목에서 뺍니다. 이미 작성된 내용은 데이터에 남지만 화면과 결과 저장에는 나오지 않습니다.`, "삭제", "danger"))
+      { await DB.update({ [`state/topics/${t.key}`]: null }); renderAdmin(); }
+  };
+}
 function aSettings(body) {
   if (body.contains(document.activeElement) && document.activeElement.id === "sNotice") return;
   body.innerHTML = `<h2>설정 · 관리</h2>
