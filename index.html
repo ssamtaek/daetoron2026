@@ -120,7 +120,10 @@ label.lb{display:block;font-weight:700;margin:12px 0 6px}
 #hz-TL{left:0;top:0}#hz-TR{right:0;top:0}#hz-BL{left:0;bottom:0}#hz-BR{right:0;bottom:0}
 
 /* ---------- stage: chalk deco + cream panel ---------- */
-.phone{max-width:560px;margin:62px auto 86px;background:var(--cream);border:3px solid var(--ink);border-radius:4px;position:relative;padding-bottom:0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#app{height:100%}
+.phone{--mt:62px;--mb:72px;max-width:560px;margin:var(--mt) auto 0;height:calc(100vh - var(--mt) - var(--mb));height:calc(100dvh - var(--mt) - var(--mb));display:flex;flex-direction:column;background:var(--cream);border:3px solid var(--ink);border-radius:4px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.scroller{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .chalk-deco{position:absolute;left:14px;top:-56px;pointer-events:none}
 .chalk-check{font-family:var(--chalk);font-size:40px;color:rgba(255,255,255,.78);transform:rotate(-8deg);display:inline-block;letter-spacing:1px;text-shadow:0 0 1px rgba(255,255,255,.4)}
 .chalk-check::after{content:"";display:block;height:2px;margin-top:-6px;background:rgba(255,255,255,.55);border-radius:2px;transform:rotate(2deg)}
@@ -129,21 +132,25 @@ label.lb{display:block;font-weight:700;margin:12px 0 6px}
 .titlepill i{width:14px;height:14px;border-radius:50%;background:var(--board-d);flex:none}
 .titlepill span{font-weight:900;font-size:22px;color:var(--board-d);letter-spacing:-.3px;text-align:center}
 .titlepill.compact{padding:7px 16px;gap:10px}.titlepill.compact span{font-size:16px}.titlepill.compact i{width:10px;height:10px}
-.panel-foot{background:var(--sage);border-top:2px solid var(--ink);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;font-size:13px;font-weight:800;margin-top:18px;flex-wrap:wrap}
+.panel-foot{flex:none;background:var(--sage);border-top:2px solid var(--ink);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;font-size:13px;font-weight:800;margin-top:0;flex-wrap:wrap}
 .panel-foot select{border:1.5px solid var(--ink);border-radius:999px;background:var(--cream);padding:3px 8px;font-size:13px;font-weight:700}
 .hero{padding:22px 22px 6px;text-align:center}
 .hero .theme{display:inline-block;font-size:21px;font-weight:900;color:var(--board-d);padding:0 4px 4px;background:linear-gradient(transparent 62%,rgba(159,184,171,.55) 62%)}
 .hero .meta{font-size:14px;color:var(--sub);margin-top:10px;font-weight:600}
-.entry{padding:16px 16px 0;position:relative}
+.entry{padding:16px 16px 16px;position:relative}
 .step{display:inline-block;font-size:12px;color:#fff;background:var(--board-d);font-weight:800;margin-bottom:8px;border-radius:999px;padding:3px 10px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .choice{border:1.5px solid var(--edge);background:#fff;border-radius:8px;padding:14px 10px;font-weight:800;text-align:center;font-size:15px}
 .choice:active,.choice.on{border-color:var(--pri);background:var(--pri-l);color:var(--pri-d)}
 .choice.etc{border-style:dashed;color:var(--sub)}
-.namebtn{display:flex;justify-content:space-between;align-items:center;width:100%;border:1.5px solid var(--edge);background:#fff;border-radius:8px;padding:14px;margin-bottom:8px;font-size:16px;text-align:left}
+.namegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.namebtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;width:100%;border:1.5px solid var(--edge);background:#fff;border-radius:8px;padding:12px;font-size:14px;text-align:left;min-height:62px}
 .namebtn b{font-size:17px}
+.namebtn .nm-sub{font-size:13px;color:var(--sub)}
+.ui-tablet .namegrid,.ui-laptop .namegrid{grid-template-columns:repeat(3,1fr)}
+.btn-redept{width:100%}
 .confirm-name{font-size:22px;font-weight:900;text-align:center;padding:22px 8px;background:var(--cream2);border:2px dashed var(--edge);border-radius:10px;color:var(--board-d);margin:8px 0 16px;line-height:1.4}
-.mebar{position:sticky;top:0;z-index:50;background:var(--cream);border-bottom:2px solid var(--ink);padding:12px 34px;display:flex;align-items:center;gap:10px;margin-top:12px}
+.mebar{flex:none;position:relative;z-index:50;background:var(--cream);border-bottom:2px solid var(--ink);padding:12px 34px;display:flex;align-items:center;gap:10px;margin-top:12px}
 .mebar .me{flex:1;min-width:0}
 .me-name{font-weight:900;font-size:16px;line-height:1.3}
 .me-sub{font-size:13px;color:var(--sub);margin-top:2px}
@@ -152,8 +159,9 @@ label.lb{display:block;font-weight:700;margin:12px 0 6px}
 .btn-away{border:1.5px solid var(--ink);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;white-space:nowrap}
 .btn-away.on{background:var(--away);color:#fff}
 .notice{margin:12px 16px 0;background:#fff8e6;border:1.5px solid #e2c27a;color:#7a4c08;border-radius:8px;padding:11px 14px;font-weight:800;font-size:15px}
-#pbody{padding:16px 16px 0}
-.tabs{display:flex;gap:4px;background:var(--cream2);border:2px solid var(--ink);padding:4px;border-radius:999px;margin-bottom:16px;position:sticky;top:74px;z-index:40}
+#pbody{padding:16px 16px 16px}
+.notice{flex:none}
+.tabs{display:flex;gap:4px;background:var(--cream2);border:2px solid var(--ink);padding:4px;border-radius:999px;margin-bottom:16px;position:sticky;top:0;z-index:40;box-shadow:0 4px 0 var(--cream)}
 .tabs button{flex:1;border:0;background:transparent;border-radius:999px;padding:9px 4px;font-weight:800;font-size:14px;color:var(--sub)}
 .tabs button.on{background:var(--board-d);color:#fff}
 /* hub + connector (group banner) */
@@ -195,7 +203,7 @@ label.lb{display:block;font-weight:700;margin:12px 0 6px}
 .cgrid{display:block}
 
 /* ---------- admin ---------- */
-.admin{min-height:100vh;display:flex;flex-direction:column;padding:0 0 70px}
+.admin{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:0 0 64px}
 .ahead{padding:14px 44px 8px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#fff}
 .ahead .ttl{font-family:var(--chalk);font-size:34px;color:rgba(255,255,255,.85);transform:rotate(-4deg);font-weight:400}
 .ahead .phase{display:flex;gap:6px;flex-wrap:wrap}
@@ -204,12 +212,12 @@ label.lb{display:block;font-weight:700;margin:12px 0 6px}
 .ahead .conn{color:rgba(255,255,255,.85)}
 .ahead select{border:1.5px solid rgba(255,255,255,.5);border-radius:999px;background:transparent;color:#fff;padding:4px 8px;font-size:13px;font-weight:700}
 .ahead select option{color:#000}
-.apanel{margin:18px 28px 0;background:var(--cream);border:3px solid var(--ink);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.25);flex:1;display:flex;flex-direction:column}
+.apanel{margin:18px 28px 0;background:var(--cream);border:3px solid var(--ink);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.25);flex:1;min-height:0;display:flex;flex-direction:column}
 .anav{display:flex;gap:4px;padding:0 20px;overflow-x:auto;justify-content:center;margin-top:-24px;position:relative;z-index:2}
 .anav-in{display:flex;gap:4px;background:var(--cream2);border:3px solid var(--ink);border-radius:999px;padding:5px;box-shadow:0 3px 0 var(--ink)}
 .anav button{border:0;background:none;padding:9px 16px;font-weight:900;color:var(--sub);border-radius:999px;white-space:nowrap;font-size:15px}
 .anav button.on{background:var(--board-d);color:#fff}
-.abody{padding:22px 32px 30px;flex:1}
+.abody{padding:22px 32px 30px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .abody h2{margin:0 0 14px;color:var(--board-d)}
 .stat{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .stat .s{background:#fff;border:1.5px solid var(--edge);border-radius:999px;padding:8px 16px;font-weight:800}
@@ -283,7 +291,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 /* =====================================================================
    기기별 화면 (html.ui-phone / ui-tablet / ui-laptop)
    ===================================================================== */
-.ui-phone .phone{margin:58px 10px 80px;max-width:none}
+.ui-phone .phone{--mt:56px;--mb:66px;margin:var(--mt) 10px 0;max-width:none}
 .ui-phone .titlepill span{font-size:17px}
 .ui-phone .titlepill{padding:8px 14px;gap:10px}
 .ui-phone .hero .theme{font-size:19px}
@@ -299,7 +307,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .ui-phone .present{padding:18px 16px 18px 44px}.ui-phone .present h1{font-size:24px}.ui-phone .present .pc div{font-size:16px}
 .ui-phone .drum{font-size:24px;height:80px}
 
-.ui-tablet .phone{max-width:880px;margin:66px max(16px,calc((100% - 880px) / 2)) 90px}
+.ui-tablet .phone{--mt:66px;--mb:76px;max-width:880px;margin:var(--mt) max(16px,calc((100% - 880px) / 2)) 0}
 .ui-tablet .grid2{grid-template-columns:repeat(3,1fr)}
 .ui-tablet .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .ui-tablet .cgrid>.card{margin:0}
@@ -311,7 +319,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .ui-tablet .abody{padding:20px 18px}
 .ui-tablet .board{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 
-.ui-laptop .phone{max-width:1160px;margin:70px max(24px,calc((100% - 1160px) / 2)) 96px}
+.ui-laptop .phone{--mt:70px;--mb:80px;max-width:1160px;margin:var(--mt) max(24px,calc((100% - 1160px) / 2)) 0}
 .ui-laptop .grid2{grid-template-columns:repeat(4,1fr)}
 .ui-laptop .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .ui-laptop .cgrid>.card{margin:0}
@@ -323,7 +331,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .ui-laptop .tabs{max-width:640px;margin-left:auto;margin-right:auto}
 .ui-laptop .mygroup{max-width:640px;margin-left:auto;margin-right:auto}
 .ui-laptop .vote-wrap{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start}
-.ui-laptop .vote-wrap>.card{position:sticky;top:140px}
+.ui-laptop .vote-wrap>.card{position:sticky;top:70px}
 .ui-laptop .vote-wrap h3.vh{margin-top:0!important}
 </style>
 </head>
@@ -664,9 +672,10 @@ function topDeco(compact) {
 function heroHTML() {
   return `<div class="hero"><div class="theme">${esc(C.theme)}</div><div class="meta">${esc(C.meta)}</div></div>`;
 }
-function panelFoot() {
-  return `<div class="panel-foot"><span>${esc(C.title)}</span><label>화면 ${uiSelectHTML()}</label></div>`;
+function panelFoot(left) {
+  return `<div class="panel-foot">${left || `<span>${esc(C.title)}</span>`}<label>화면 ${uiSelectHTML()}</label></div>`;
 }
+function scrollInnerTop() { $$(".scroller").forEach(el => el.scrollTop = 0); }
 function depts() { const d = []; S.roster.forEach(p => { if (p.dept && !d.includes(p.dept)) d.push(p.dept); }); return d; }
 function renderEntry() {
   const E = S.entry; let body = "";
@@ -676,9 +685,12 @@ function renderEntry() {
       <button class="choice etc" data-etc="1">기타(직접 입력)</button></div></div>`;
   } else if (E.step === 2) {
     const list = S.roster.filter(p => p.dept === E.dept);
+    const reBtn = `<button class="btn acc btn-redept" data-back="1">← 부서 다시 선택</button>`;
     body = `<div class="card"><div class="step">2단계 · ${esc(E.dept)}</div><h3>이름을 선택하세요</h3>
-      ${list.map((p, i) => `<button class="namebtn" data-pi="${S.roster.indexOf(p)}"><span><b>${esc(p.name)}</b> ${esc(p.rank)}</span><span class="muted small">${esc(p.subject)}</span></button>`).join("")}
-      <div class="row" style="justify-content:space-between;margin-top:6px"><button class="link" data-back="1">← 부서 다시 선택</button><button class="link" data-etc="1">명단에 이름이 없어요</button></div></div>`;
+      ${reBtn}
+      <div class="namegrid">${list.map(p => `<button class="namebtn" data-pi="${S.roster.indexOf(p)}"><b>${esc(p.name)}</b><span class="nm-sub">${esc([p.rank, p.subject].filter(Boolean).join(" · "))}</span></button>`).join("")}</div>
+      ${reBtn}
+      <div style="text-align:center;margin-top:8px"><button class="link" data-etc="1">명단에 이름이 없어요</button></div></div>`;
   } else if (E.step === "etc") {
     body = `<div class="card"><div class="step">직접 입력</div><h3>소속과 이름을 입력하세요</h3>
       <label class="lb">부서</label><input class="inp" id="eDept" value="${esc(E.dept || "")}" placeholder="예: 교육연구부">
@@ -697,15 +709,15 @@ function renderEntry() {
       <p class="pill bad hidden" id="joinErr" style="display:block;margin-top:10px;padding:8px;line-height:1.5"></p>
       <div style="text-align:center;margin-top:8px"><button class="link" data-back="1">← 다시 선택</button></div></div>`;
   }
-  app.innerHTML = `<div class="phone">${topDeco()}${heroHTML()}<div class="entry">${body}
+  app.innerHTML = `<div class="phone">${topDeco()}${heroHTML()}<div class="entry scroller">${body}
     <p class="muted small" style="text-align:center">${S.rosterSource === "sample" ? "※ 샘플 명단으로 표시 중입니다." : ""}</p>
     <p class="pill warn hidden" id="netWarn" style="display:block;text-align:center;padding:8px;line-height:1.5">서버에 연결되지 않고 있습니다. 알 수 없는 오류입니다.</p></div>${panelFoot()}</div>`;
   app.onclick = async e => {
     const t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.dept) { S.entry = { step: 2, dept: t.dataset.dept }; renderEntry(); scrollTo(0, 0); }
+    if (t.dataset.dept) { S.entry = { step: 2, dept: t.dataset.dept }; renderEntry(); scrollInnerTop(); }
     else if (t.dataset.etc) { S.entry = { step: "etc", dept: S.entry.dept }; renderEntry(); }
     else if (t.dataset.back) { S.entry = { step: 1 }; renderEntry(); }
-    else if (t.dataset.pi) { S.entry = { step: 3, dept: S.entry.dept, person: { ...S.roster[+t.dataset.pi] } }; renderEntry(); scrollTo(0, 0); }
+    else if (t.dataset.pi) { S.entry = { step: 3, dept: S.entry.dept, person: { ...S.roster[+t.dataset.pi] } }; renderEntry(); scrollInnerTop(); }
     else if (t.id === "eNext") {
       const p = { dept: $("#eDept").value.trim() || "기타", name: $("#eName").value.trim(), rank: $("#eRank").value.trim(), subject: $("#eSub").value.trim(), guest: true };
       if (!p.name) { toast("성명을 입력하세요."); return; }
@@ -769,8 +781,8 @@ function buildPhone() {
     <header class="mebar"><div class="me"><div class="me-name">${esc(display(me))}</div><div class="me-sub" id="meSub"></div></div>
       <div class="me-right"><span class="conn"></span><button class="btn-away" id="awayBtn"></button></div></header>
     <div class="notice hidden" id="notice"></div>
-    <main id="pbody"></main>
-    <div style="text-align:center;margin-top:18px"><button class="link small" id="switchUser">다른 이름으로 다시 입장</button></div>${panelFoot()}</div>`;
+    <main id="pbody" class="scroller"></main>
+    ${panelFoot(`<button class="link small" id="switchUser" style="padding:0;color:var(--ink);font-weight:800">다른 이름으로 다시 입장</button>`)}</div>`;
   refreshConn();
   $("#awayBtn").onclick = () => DB.set(`participants/${S.pid}/away`, !S.participants[S.pid].away);
   $("#switchUser").onclick = async () => { if (await confirmBox("다시 입장", "이 기기에서 입장 정보를 지우고 처음 화면으로 돌아갑니다. (작성한 내용은 남아 있습니다)", "처음으로")) { localStorage.removeItem(LS_PID); location.reload(); } };
@@ -782,7 +794,7 @@ function buildPhone() {
     if (!g && ph === "discussion") { body.innerHTML = `<div class="card big-center"><div class="emo">⏳</div><h2>모둠 배정을 기다리는 중입니다</h2><p class="muted">진행자가 곧 모둠을 배정합니다. 잠시만 기다려 주세요.</p></div>`; return; }
     const tabs = ph === "voting" ? [["vote", "투표하기"], ["shared", "전체 결과물"], ["mine", "내 의견"]] : [["mine", "내 의견"], ["group", "모둠 결과물"], ["shared", "전체 공유"]];
     body.innerHTML = groupBanner(g) + `<div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="tbody"></div>`;
-    $$(".tabs button", body).forEach(b => b.onclick = () => { S.tab = b.dataset.tab; renderPhone(); scrollTo(0, 0); });
+    $$(".tabs button", body).forEach(b => b.onclick = () => { S.tab = b.dataset.tab; renderPhone(); scrollInnerTop(); });
     const tb = $("#tbody");
     if (S.tab === "mine") buildMine(tb, ph === "voting");
     else if (S.tab === "group") buildGroup(tb, g);
