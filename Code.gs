@@ -156,7 +156,10 @@ function saveResults_(body) {
   const rows = body.rows || [];
   if (!rows.length) return { ok: false, error: '저장할 내용이 없습니다.' };
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const name = '결과_' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'MMdd_HHmm');
+  // 탭 이름: 결과_월일_시분초_밀리초 (같은 1분 안에 여러 번 저장해도 겹치지 않게). 그래도 겹치면 뒤에 번호를 붙임
+  const base = '결과_' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'MMdd_HHmmss_SSS');
+  let name = base, i = 2;
+  while (ss.getSheetByName(name)) name = base + '_' + (i++);
   const sh = ss.insertSheet(name);
   const w = Math.max.apply(null, rows.map(function (r) { return r.length; }));
   const data = rows.map(function (r) { const a = r.slice(); while (a.length < w) a.push(''); return a.map(function (x) { return x == null ? '' : String(x); }); });
