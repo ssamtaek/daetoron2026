@@ -1202,7 +1202,7 @@ function patchPhone() {
 /* ---- 대기(워드클라우드) ---- */
 // 대기 화면: 워드클라우드 ↔ 채팅(후원) 토글
 const LOBBY_KEY = "dt_lobby_mode";
-const lobbyMode = () => localStorage.getItem(LOBBY_KEY) === "chat" ? "chat" : "cloud";
+const lobbyMode = () => localStorage.getItem(LOBBY_KEY) === "cloud" ? "cloud" : "chat";
 const ICON_CLOUD = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 const ICON_CHAT = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 function modeToggleHTML(m, id) {
@@ -1644,7 +1644,7 @@ function aPeople(body) {
 const AMODE_KEY = "dt_admin_lobby_mode";
 let donSeen = null, donQueue = [], donShowing = false;
 function aCloud(body) {
-  const m = sessionStorage.getItem(AMODE_KEY) === "chat" ? "chat" : "cloud";
+  const m = sessionStorage.getItem(AMODE_KEY) === "cloud" ? "cloud" : "chat";
   if (!$("#aCloudBox", body) || body._mode !== m) {
     body._mode = m;
     body.innerHTML = `<div class="wc-wrap"><div class="card plain">${modeToggleHTML(m, "aTog")}<button class="btn ghost sm wc-reset" id="wcReset">초기화</button>
