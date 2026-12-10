@@ -360,6 +360,10 @@ a.btn{text-decoration:none;display:inline-block}
 .op-hd{display:flex;align-items:center;gap:8px;padding-bottom:7px;margin-bottom:7px;border-bottom:1px dashed var(--line)}
 .op-hd .av{width:24px;height:24px;border-radius:50%;background:var(--board-d);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .op-hd b{font-size:14px;color:var(--ink)}
+.op-acts{margin-left:auto;display:flex;gap:5px;flex:none}
+.op-act{border:1.2px solid var(--edge);background:#fbf8ef;color:var(--pri-d);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.op-act.imp{background:var(--board-d);border-color:var(--board-d);color:#fff}
+.op-act:disabled{opacity:.4;cursor:default}
 .op-tx{font-size:14px;line-height:1.65;white-space:pre-wrap;color:#3a3933;word-break:break-word}
 .op-item{border-top:1px dashed var(--line);padding:8px 0;font-size:14px;line-height:1.55;white-space:pre-wrap}
 .op-item b{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}
@@ -1362,6 +1366,15 @@ function buildGroup(tb, g) {
   });
   tb.onclick = async e => {
     const ai = e.target.closest("[data-ai]"); if (ai) { runAI(g, ai.dataset.ai, ai); return; }
+    const oc = e.target.closest("[data-opcopy],[data-opimp]");
+    if (oc) {
+      const k = oc.dataset.opcopy || oc.dataset.opimp, it = ($(`#ops-${k} .op-body`)._items || [])[+oc.dataset.i]; if (!it) return;
+      if (oc.dataset.opcopy) { copyText(it.t).then(ok => toast(ok ? "복사했습니다." : "알 수 없는 오류입니다.")); return; }
+      const ta = $(`textarea[data-draft="${k}"]`); if (!ta || ta.readOnly) return;
+      ta.value = ta.value ? ta.value.replace(/\s+$/, "") + "\n" + it.t : it.t;
+      ta.dispatchEvent(new Event("input")); ta.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      toast(`${it.p.name} 님 의견을 결과물 맨 뒤에 붙였습니다.`); return;
+    }
     const ins = e.target.closest("[data-ins]");
     if (ins) { $("#ai-" + ins.dataset.k).classList.add("hidden"); return; }
     if (e.target.id === "aiAll") runAIAll(g, e.target);
@@ -1369,12 +1382,19 @@ function buildGroup(tb, g) {
     if (e.target.id === "withdrawBtn") withdrawGroup(g);
   };
 }
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    try { const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:-9999px;top:0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch (e2) { return false; }
+  }
+}
 function patchGroup(g) {
   const mem = membersOf(g);
   CATS.forEach(c => {
     const box = $(`#ops-${c.key} .op-body`); if (!box) return;
     const items = mem.map(id => ({ p: S.participants[id], t: ((S.opinions[id] || {})[c.key] || "").trim() })).filter(x => x.t);
-    box.innerHTML = items.length ? items.map(x => `<div class="op-card"><div class="op-hd"><span class="av">${esc((x.p.name || "?").slice(0, 1))}</span><b>${esc(x.p.name)}</b></div><div class="op-tx">${esc(x.t)}</div></div>`).join("") : `<div class="op-none">아직 작성된 의견이 없습니다.</div>`;
+    box._items = items; const ro = phase() !== "discussion";
+    const html = items.length ? items.map((x, i) => `<div class="op-card"><div class="op-hd"><span class="av">${esc((x.p.name || "?").slice(0, 1))}</span><b>${esc(x.p.name)}</b><span class="op-acts"><button class="op-act" data-opcopy="${c.key}" data-i="${i}">복사하기</button><button class="op-act imp" data-opimp="${c.key}" data-i="${i}" ${ro ? "disabled" : ""}>가져오기</button></span></div><div class="op-tx">${esc(x.t)}</div></div>`).join("") : `<div class="op-none">아직 작성된 의견이 없습니다.</div>`;
+    if (box._html !== html) { box._html = html; box.innerHTML = html; }
     const sm = $(`#ops-${c.key} summary`); if (sm) sm.textContent = `모둠원 의견 보기 (${items.length}/${mem.length}명 작성)`;
     const ta = $(`textarea[data-draft="${c.key}"]`);
     if (ta && document.activeElement !== ta && !$("#dst-" + c.key).textContent.startsWith("저장 중")) {
