@@ -366,6 +366,8 @@ a.btn{text-decoration:none;display:inline-block}
 .numbtn.taken,.numbtn:disabled{background:#d9d6cf;color:#a5a29a;border-color:#cfccc4;cursor:not-allowed;text-decoration:line-through}
 .ui-phone .numbtn{font-size:13px;border-radius:6px}.ui-phone .numgrid{gap:4px}
 .favtag{font-size:11px;font-weight:800;color:var(--acc-d);background:#fff3df;border-radius:6px;padding:0 4px}
+.drawer-leave{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid #c0392b;background:#fff;color:#c0392b;font-weight:800;font-size:14px;border-radius:12px;padding:10px;cursor:pointer}
+.drawer-leave:hover{background:#c0392b;color:#fff}
 .final-note{margin-top:14px;background:#fff7e0;border:1.5px dashed #d9a441;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.6;color:#5b4520}
 textarea.lead-only{background:#f7f5ee;cursor:not-allowed}
 .lead-pop{position:fixed;left:50%;transform:translateX(-50%);z-index:9500;background:var(--board-d);color:#fff;font-weight:800;font-size:15px;padding:10px 18px;border-radius:999px;border:2px solid var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.3);animation:lpIn .18s ease-out;pointer-events:none;white-space:nowrap}
@@ -1147,7 +1149,21 @@ function closeMenuViews() {
 }
 function drawerList() {
   return `<div class="drawer-hd"><span class="chalk-lb">Menu</span><button class="vx" aria-label="닫기">✕</button></div>
-    ${MENU.map(([k, ic, t, d]) => `<button class="drawer-it" data-mv="${k}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join("")}`;
+    ${MENU.map(([k, ic, t, d]) => `<button class="drawer-it" data-mv="${k}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join("")}
+    ${S.pid && S.participants[S.pid] ? `<button class="drawer-leave" data-leave="1"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>접속 끊기</button>` : ""}`;
+}
+// 참가자·관리자 공통: 한 사람의 입장 기록을 지움(좋아하는 숫자·익명 닉네임도 반납). 작성한 의견·모둠 결과물은 남김.
+function leaveUpdate(pid) {
+  const p = S.participants[pid] || {}, upd = { [`participants/${pid}`]: null, [`assign/${pid}`]: null, [`presence/${pid}`]: null };
+  const f = p.fav; if (Number.isInteger(f) && (S.favNums || {})[f] === pid) upd["favNums/" + f] = null;
+  if (p.anon) upd["anonNicks/" + p.anon] = null;
+  return upd;
+}
+async function leaveSelf() {
+  const ok = await confirmBox("접속 끊기", "접속을 끊고 첫 화면으로 나갑니다.<br><br>· 입장 기록과 <b>좋아하는 숫자</b>가 지워져 처음부터 다시 입장해야 합니다.<br>· 모둠 배정도 풀립니다.<br>· 이미 작성한 의견은 지워지지 않습니다.", "접속 끊기", "danger");
+  if (!ok) return;
+  try { await DB.update(leaveUpdate(S.pid)); } catch (err) { toast(errText(err), 3000); return; }
+  localStorage.removeItem(LS_PID); location.reload();
 }
 // 왼쪽에서 스르륵 열리는 서랍. ✕ 또는 오른쪽 바깥 화면을 누르면 스르륵 닫힘
 function openMenu() {
@@ -1158,6 +1174,7 @@ function openMenu() {
   back.onclick = e => {
     if (e.target === back || e.target.closest(".vx")) { closeMenuViews(); return; }
     if (e.target.closest(".dback")) { openMenu(); return; }
+    if (e.target.closest("[data-leave]")) { closeMenuViews(); leaveSelf(); return; }
     const it = e.target.closest("[data-mv]"); if (it) openMenuView(it.dataset.mv);
   };
   document.body.appendChild(back);
@@ -1740,7 +1757,7 @@ function aPeople(body) {
   body.onclick = async e => {
     const b = e.target.closest("[data-del]"); if (!b) return; const p = S.participants[b.dataset.del];
     if (await confirmBox("참석자 삭제", `<b>${esc(display(p))}</b>을(를) 참석자 목록에서 삭제합니다. (잘못 입장한 경우)`, "삭제", "danger"))
-      await DB.update({ [`participants/${b.dataset.del}`]: null, [`assign/${b.dataset.del}`]: null, [`presence/${b.dataset.del}`]: null });
+      await DB.update(leaveUpdate(b.dataset.del));
   };
 }
 
