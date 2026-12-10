@@ -360,6 +360,12 @@ a.btn{text-decoration:none;display:inline-block}
 .op-hd{display:flex;align-items:center;gap:8px;padding-bottom:7px;margin-bottom:7px;border-bottom:1px dashed var(--line)}
 .op-hd .av{width:24px;height:24px;border-radius:50%;background:var(--board-d);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .op-hd b{font-size:14px;color:var(--ink)}
+.numgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.numbtn{aspect-ratio:1;border:1.5px solid var(--edge);background:#fff;border-radius:8px;font-size:15px;font-weight:800;color:var(--ink);padding:0;cursor:pointer;font-variant-numeric:tabular-nums}
+.numbtn:hover:not(:disabled){background:var(--board-d);color:#fff;border-color:var(--board-d)}
+.numbtn.taken,.numbtn:disabled{background:#d9d6cf;color:#a5a29a;border-color:#cfccc4;cursor:not-allowed;text-decoration:line-through}
+.ui-phone .numbtn{font-size:13px;border-radius:6px}.ui-phone .numgrid{gap:4px}
+.favtag{font-size:11px;font-weight:800;color:var(--acc-d);background:#fff3df;border-radius:6px;padding:0 4px}
 .final-note{margin-top:14px;background:#fff7e0;border:1.5px dashed #d9a441;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.6;color:#5b4520}
 textarea.lead-only{background:#f7f5ee;cursor:not-allowed}
 .lead-pop{position:fixed;left:50%;transform:translateX(-50%);z-index:9500;background:var(--board-d);color:#fff;font-weight:800;font-size:15px;padding:10px 18px;border-radius:999px;border:2px solid var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.3);animation:lpIn .18s ease-out;pointer-events:none;white-space:nowrap}
@@ -614,7 +620,7 @@ const SAMPLE_ROSTER = (() => {
 /* ---------------- 전역 상태 ---------------- */
 const S = {
   pid: null, admin: false, demo: false, connected: false, offset: 0, loaded: {},
-  state: {}, participants: {}, presence: {}, assign: {}, opinions: {}, drafts: {}, shared: {}, votes: {}, words: {}, chat: {},
+  state: {}, participants: {}, presence: {}, assign: {}, opinions: {}, drafts: {}, shared: {}, votes: {}, words: {}, chat: {}, favNums: {},
   roster: [], rooms: {}, rosterSource: "", myVote: null,
   tab: null, atab: "people", entry: { step: 1 }, aiBusy: {}, sel: null, dragging: false, showVoteLive: false, reveal: 0, presentG: null
 };
@@ -817,7 +823,7 @@ function subscribeCommon() {
   DB.onOffset(o => S.offset = o);
   const sub = (path, key, fallback = {}) => DB.on(path, v => { S[key] = v || fallback; S.loaded[key] = true; onData(key); });
   sub("state", "state"); sub("participants", "participants"); sub("assign", "assign"); sub("rooms", "rooms");
-  sub("opinions", "opinions"); sub("drafts", "drafts"); sub("shared", "shared"); sub("words", "words"); sub("chat", "chat");
+  sub("opinions", "opinions"); sub("drafts", "drafts"); sub("shared", "shared"); sub("words", "words"); sub("chat", "chat"); sub("favNums", "favNums");
 }
 let adminSubbed = false;
 function startAdminSubs() {
@@ -862,9 +868,21 @@ const roomOf = g => S.rooms["g" + g] || "교실 추후 안내";
 const byJoin = (a, b) => ((S.participants[a] || {}).joinedAt || 0) - ((S.participants[b] || {}).joinedAt || 0);
 const membersOf = g => Object.keys(S.participants).filter(id => +S.assign[id] === +g).sort(byJoin);
 const myGroup = () => (S.state.confirmed && S.assign[S.pid]) ? +S.assign[S.pid] : null;
-// 조장: state/leaders/g{n} = pid. 지금은 모둠 확정 때 무작위로 뽑고, 관리자가 모둠 편성 탭에서 👑로 바꿀 수 있습니다.
+// 조장: state/leaders/g{n} = pid. 모둠 확정 때 '좋아하는 숫자'(participants/{pid}/fav, 0-99)로 정하고, 관리자가 모둠 편성 탭에서 👑로 바꿀 수 있습니다.
+// 규칙(참가자에게는 비공개): ① 자릿수 합의 일의 자리가 작은 사람 ② 자릿수 합이 큰 사람 ③ 숫자가 작은 사람 ④ 무작위. 숫자를 고르지 않은 사람은 맨 뒤.
 const leaderOf = g => { const id = (S.state.leaders || {})["g" + g]; return id && S.participants[id] && +S.assign[id] === +g ? id : null; };
-const pickLeader = ids => ids.length ? ids[Math.floor(Math.random() * ids.length)] : null;
+const favOf = id => { const f = (S.participants[id] || {}).fav; return Number.isInteger(f) && f >= 0 && f <= 99 ? f : null; };
+const digitSum = n => String(n).split("").reduce((a, d) => a + +d, 0);
+function leaderKey(id) {
+  const f = favOf(id); if (f === null) return [1, 0, 0, 0];
+  const sum = digitSum(f); return [0, sum % 10, -sum, f];
+}
+function pickLeader(ids) {
+  if (!ids.length) return null;
+  const rnd = new Map(ids.map(id => [id, Math.random()]));
+  const sorted = [...ids].sort((a, b) => { const ka = leaderKey(a), kb = leaderKey(b); for (let i = 0; i < 4; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i]; return rnd.get(a) - rnd.get(b); });
+  return sorted[0];
+}
 let leaderBusy = false;
 async function ensureLeaders(force) {
   if (leaderBusy || !S.state.confirmed) return; const upd = {};
@@ -1015,6 +1033,31 @@ function renderEntry() {
     }
   };
 }
+// 입장 직후 '내가 가장 좋아하는 숫자는?' (0-99, 중복 불가, 실시간 회색). 고른 숫자는 favNums/{n}=pid 로 선점.
+function renderFavPick() {
+  const me = S.participants[S.pid] || {};
+  app.onclick = null;
+  app.innerHTML = `<div class="phone">${topDeco()}${heroHTML()}<div class="entry scroller"><div class="card favpick"><div class="step">마지막 단계</div><h3>내가 가장 좋아하는 숫자는?</h3>
+    <p class="muted small" style="margin:-4px 0 12px">${esc(me.name || "")} 님, 0부터 99까지 하나를 골라 주세요. 다른 분이 고른 숫자는 회색으로 바뀌어 고를 수 없습니다.</p>
+    <div class="numgrid">${Array.from({ length: 100 }, (_, n) => `<button class="numbtn" data-fav="${n}">${n}</button>`).join("")}</div></div></div>${panelFoot(`<button class="link small" id="favBack" style="padding:0;color:var(--ink);font-weight:800">다른 이름으로 다시 입장</button>`)}</div>`;
+  $("#favBack").onclick = () => { localStorage.removeItem(LS_PID); location.reload(); };
+  $(".numgrid").onclick = async e => {
+    const b = e.target.closest("[data-fav]"); if (!b || b.disabled) return;
+    const n = +b.dataset.fav;
+    if (!(await confirmBox("좋아하는 숫자", `<div style="text-align:center;font-size:44px;font-weight:900;color:var(--board-d);margin:6px 0">${n}</div><div style="text-align:center">이 숫자로 정할까요? 정한 뒤에는 바꿀 수 없습니다.</div>`, "정하기", "acc"))) return;
+    if (favOf(S.pid) !== null) return;
+    try {
+      const ok = await DB.claim("favNums/" + n, S.pid);
+      if (!ok && (S.favNums || {})[n] !== S.pid) { toast("이미 선택된 숫자입니다. 다른 숫자를 골라 주세요.", 2800); patchFavPick(); return; }
+      await DB.set(`participants/${S.pid}/fav`, n);
+    } catch (err) { toast(errText(err), 3000); }
+  };
+  patchFavPick();
+}
+function patchFavPick() {
+  const taken = S.favNums || {};
+  $$(".numbtn").forEach(b => { const owner = taken[b.dataset.fav]; const off = !!owner && owner !== S.pid; b.disabled = off; b.classList.toggle("taken", off); });
+}
 // 원인이 확실할 때만 구체적으로 안내하고, 나머지는 "알 수 없는 오류입니다."
 function errText(e) {
   console.warn(e);
@@ -1052,6 +1095,7 @@ function renderPhone() {
     if (S.pid && S.loaded.participants) { S.pid = null; localStorage.removeItem(LS_PID); phoneKey = ""; }
     if (!$(".entry")) renderEntry(); return;
   }
+  if (favOf(S.pid) === null) { phoneKey = ""; if (!$(".favpick")) renderFavPick(); else patchFavPick(); return; }
   const ph = phase(), g = myGroup();
   if (!S.tab || S.tabPhase !== ph) { S.tab = defaultTab(ph); S.tabPhase = ph; }
   const key = [ph, g, S.tab, CATS.map(c => c.key).join(","), g && leaderOf(g) === S.pid ? "L" : ""].join("|");
@@ -1847,18 +1891,18 @@ function aGroups(body) {
   const col = (n, ids) => {
     const isBin = n === 0; const sz = ids.length; const bad = !isBin && (sz < C.group.min || sz > C.group.max);
     return `<div class="gcol ${isBin ? "bin" : ""}" data-g="${n}"><div class="gh" data-g="${n}"><span>${isBin ? "미배정" : n + "모둠"} <span class="pill ${bad ? "bad" : ""}">${sz}명</span></span>${isBin ? "" : `<span class="room">${esc(roomOf(n))}</span>`}</div>
-      <div class="gb">${ids.map(id => { const p = S.participants[id]; const lead = !isBin && S.state.confirmed && leaderOf(n) === id; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${lead ? "lead" : ""}" draggable="true" data-pid="${id}">${!isBin && S.state.confirmed ? `<button class="lbtn ${lead ? "on" : ""}" data-lead="${id}" data-lg="${n}" title="${lead ? "조장" : "조장으로 지정"}">👑</button>` : ""}<i class="dot ${statusOf(id)}"></i><span><b>${esc(p.name)}</b> ${esc(p.rank)}</span><span class="pd">${esc(p.dept)}<br>${esc(p.subject)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
+      <div class="gb">${ids.map(id => { const p = S.participants[id]; const lead = !isBin && S.state.confirmed && leaderOf(n) === id; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${lead ? "lead" : ""}" draggable="true" data-pid="${id}">${!isBin && S.state.confirmed ? `<button class="lbtn ${lead ? "on" : ""}" data-lead="${id}" data-lg="${n}" title="${lead ? "조장" : "조장으로 지정"}">👑</button>` : ""}<i class="dot ${statusOf(id)}"></i><span><b>${esc(p.name)}</b> ${esc(p.rank)}${favOf(id) !== null ? ` <span class="favtag" title="좋아하는 숫자">#${favOf(id)}</span>` : ""}</span><span class="pd">${esc(p.dept)}<br>${esc(p.subject)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
       ${isBin ? "" : `<div class="gs">${groupStats(ids)}</div>`}</div>`;
   };
   body.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
       <h2 style="margin:0">모둠 편성 ${S.state.confirmed ? '<span class="pill ok">확정됨</span>' : '<span class="pill warn">조정 중 (참가자 화면엔 아직 비공개)</span>'}</h2>
       <div class="row"><button class="btn ghost sm" id="gAdd">＋ 모둠 추가</button><button class="btn ghost sm" id="gDelLast">－ 마지막 모둠 삭제</button>
-      <button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed ? `<button class="btn ghost sm" id="gLeadRand">👑 조장 다시 뽑기</button>` : ""}${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
+      <button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed ? `<button class="btn ghost sm" id="gLeadRand">👑 조장 다시 정하기</button>` : ""}${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
     <p class="muted small" style="margin:0 0 12px">${S.state.confirmed ? "👑 표시가 조장입니다(모둠 결과물 제출·회수 담당). 다른 사람의 👑를 누르면 조장이 바뀝니다. " : ""}이름을 끌어다 다른 모둠에 놓으세요. (또는 이름을 눌러 선택한 뒤 모둠 제목을 누르기) · 모둠당 ${C.group.min}-${C.group.max}명 범위를 벗어나면 빨간색으로 표시됩니다. ${S.state.confirmed ? "확정 후 새로 입장한 사람은 <b>미배정</b>에 나타나니 직접 배치해 주세요." : "확정 전 새로 입장한 사람은 인원이 적은 모둠에 자동 배치됩니다."}</p>
     <div class="board">${un.length || S.state.confirmed ? col(0, un) : ""}${Array.from({ length: g }, (_, i) => col(i + 1, membersOf(i + 1))).join("")}</div>`;
   const move = async (pid, n) => { S.sel = null; await DB.set("assign/" + pid, n ? n : null); };
   $$(".lbtn", body).forEach(b => b.addEventListener("click", async e => { e.stopPropagation(); await DB.set("state/leaders/g" + b.dataset.lg, b.dataset.lead); toast(`${b.dataset.lg}모둠 조장: ${S.participants[b.dataset.lead].name}`); }));
-  if ($("#gLeadRand")) $("#gLeadRand").onclick = async () => { if (await confirmBox("조장 다시 뽑기", "모든 모둠의 조장을 무작위로 다시 뽑습니다.", "다시 뽑기")) { await ensureLeaders(true); toast("조장을 다시 뽑았습니다."); } };
+  if ($("#gLeadRand")) $("#gLeadRand").onclick = async () => { if (await confirmBox("조장 다시 정하기", "모든 모둠의 조장을 '좋아하는 숫자' 규칙으로 다시 정합니다. 👑로 직접 바꾼 조장도 규칙대로 돌아갑니다.", "다시 정하기")) { await ensureLeaders(true); toast("조장을 다시 정했습니다."); } };
   $$(".pchip", body).forEach(ch => {
     ch.addEventListener("dragstart", e => { S.dragging = true; e.dataTransfer.setData("text/plain", ch.dataset.pid); e.dataTransfer.effectAllowed = "move"; });
     ch.addEventListener("dragend", () => { S.dragging = false; setTimeout(() => renderAdmin(), 50); });
@@ -2009,7 +2053,7 @@ function aSettings(body) {
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
       <p class="small muted" style="margin:8px 0 0">개인 의견·모둠 결과물·전체 결과물·투표 결과가 모두 담깁니다. 행사 후 꼭 저장해 두세요.</p></div>
     <div class="card"><h3>🧪 리허설 도구</h3><div class="row"><button class="btn sm sec" id="sTest">테스트 참가자 20명 추가</button><button class="btn sm ghost" id="sTestDel">테스트 참가자 삭제</button></div></div>
-    <div class="card"><h3>⚠️ 초기화</h3><div class="row">${[["words", "워드클라우드"], ["chat", "채팅·후원"], ["votes", "투표"], ["groups", "모둠 편성"], ["all", "전체 초기화(명단·추가 안건 제외)"]].map(([k, l]) => `<button class="btn sm danger ${armed("rs_" + k) ? "armed" : ""}" data-reset="${k}">${armed("rs_" + k) ? "⚠ 한 번 더 누르면 초기화" : l}</button>`).join("")}</div>
+    <div class="card"><h3>⚠️ 초기화</h3><div class="row">${[["words", "워드클라우드"], ["chat", "채팅·후원"], ["fav", "좋아하는 숫자"], ["votes", "투표"], ["groups", "모둠 편성"], ["all", "전체 초기화(명단·추가 안건 제외)"]].map(([k, l]) => `<button class="btn sm danger ${armed("rs_" + k) ? "armed" : ""}" data-reset="${k}">${armed("rs_" + k) ? "⚠ 한 번 더 누르면 초기화" : l}</button>`).join("")}</div>
       <p class="small muted" style="margin:8px 0 0">버튼을 누른 뒤 3초 안에 한 번 더 누르면 초기화됩니다. 되돌릴 수 없습니다.</p></div>
     <p class="small muted">모드: ${S.demo ? "<b>데모 모드</b> (Firebase 미설정, 이 브라우저 안에서만 동작)" : "Firebase 연결"} · 행사 구분값: ${esc(C.eventId)}</p>`;
   $("#sNoticeGo").onclick = async () => { const v = $("#sNotice").value.trim(); await DB.update({ "state/notice": v || null, "state/noticeAt": v ? TS : null }); toast("공지를 표시했습니다."); renderAdmin(); };
@@ -2029,16 +2073,20 @@ async function resetData(kind) {
   if (kind === "words") await DB.remove("words");
   if (kind === "chat") { const upd = { chat: null }; Object.keys(S.participants).forEach(id => { upd[`participants/${id}/spent`] = null; }); await DB.update(upd); }
   if (kind === "votes") await DB.remove("votes");
+  if (kind === "fav") { const upd = { favNums: null }; Object.keys(S.participants).forEach(id => { upd[`participants/${id}/fav`] = null; }); await DB.update(upd); }
   if (kind === "groups") await DB.update({ assign: null, "state/groupCount": null, "state/confirmed": false, "state/phase": "lobby", "state/leaders": null });
-  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, chat: null, anonNicks: null, state: { phase: "lobby", topics: S.state.topics || null } });
+  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, chat: null, anonNicks: null, favNums: null, state: { phase: "lobby", topics: S.state.topics || null } });
   toast("초기화했습니다.");
 }
 async function addTestPeople() {
   const pool = S.roster.length ? S.roster : SAMPLE_ROSTER; const upd = {}; let n = 0;
+  const freeNums = shuffle(Array.from({ length: 100 }, (_, i) => i).filter(i => !(S.favNums || {})[i]));
   for (const p of shuffle([...pool])) {
     if (n >= 20) break; const id = "t" + hashId([p.dept, p.name, p.rank, p.subject].join("|")).slice(1);
     if (S.participants[id]) continue;
-    upd["participants/" + id] = { ...p, name: p.name, guest: false, away: false, test: true, joinedAt: Date.now() + n }; n++;
+    const fav = freeNums.pop();
+    upd["participants/" + id] = { ...p, name: p.name, guest: false, away: false, test: true, joinedAt: Date.now() + n, ...(fav !== undefined ? { fav } : {}) };
+    if (fav !== undefined) upd["favNums/" + fav] = id; n++;
   }
   await DB.update(upd); toast(`테스트 참가자 ${n}명을 추가했습니다.`);
 }
