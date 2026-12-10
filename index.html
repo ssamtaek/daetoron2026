@@ -360,6 +360,15 @@ a.btn{text-decoration:none;display:inline-block}
 .op-hd{display:flex;align-items:center;gap:8px;padding-bottom:7px;margin-bottom:7px;border-bottom:1px dashed var(--line)}
 .op-hd .av{width:24px;height:24px;border-radius:50%;background:var(--board-d);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .op-hd b{font-size:14px;color:var(--ink)}
+.final-note{margin-top:14px;background:#fff7e0;border:1.5px dashed #d9a441;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.6;color:#5b4520}
+textarea.lead-only{background:#f7f5ee;cursor:not-allowed}
+.lead-pop{position:fixed;left:50%;transform:translateX(-50%);z-index:9500;background:var(--board-d);color:#fff;font-weight:800;font-size:15px;padding:10px 18px;border-radius:999px;border:2px solid var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.3);animation:lpIn .18s ease-out;pointer-events:none;white-space:nowrap}
+.lead-pop.out{opacity:0;transition:opacity .35s}
+@keyframes lpIn{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+.share-dock{position:sticky;bottom:8px;z-index:20;margin-top:16px;background:var(--cream);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 -4px 16px rgba(0,0,0,.18),0 4px 0 var(--ink);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.share-dock .btn.big{margin:0;padding:12px}
+.st-card.mine{border-color:var(--acc-d);box-shadow:0 0 0 2px var(--acc-d) inset}
+.st-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}.st-hd h3{margin:0}
 .op-acts{margin-left:auto;display:flex;gap:5px;flex:none}
 .op-act{border:1.2px solid var(--edge);background:#fbf8ef;color:var(--pri-d);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}
 .op-act.imp{background:var(--board-d);border-color:var(--board-d);color:#fff}
@@ -1045,7 +1054,7 @@ function renderPhone() {
   }
   const ph = phase(), g = myGroup();
   if (!S.tab || S.tabPhase !== ph) { S.tab = defaultTab(ph); S.tabPhase = ph; }
-  const key = [ph, g, S.tab, CATS.map(c => c.key).join(",")].join("|");
+  const key = [ph, g, S.tab, CATS.map(c => c.key).join(","), g && leaderOf(g) === S.pid ? "L" : ""].join("|");
   if (key !== phoneKey || !$("#pbody")) { phoneKey = key; buildPhone(); }
   patchPhone();
 }
@@ -1068,13 +1077,14 @@ function buildPhone() {
   else if (ph === "results") body.innerHTML = groupBanner(g) + `<div class="card big-center"><div class="emo">🏆</div><h2>투표가 마감되었습니다</h2><p class="muted">결과는 앞 화면에서 발표됩니다.</p></div>`;
   else if (ph === "discussion" || ph === "voting") {
     if (!g && ph === "discussion") { body.innerHTML = `<div class="card big-center"><div class="emo">⏳</div><h2>모둠 배정을 기다리는 중입니다</h2><p class="muted">진행자가 곧 모둠을 배정합니다. 잠시만 기다려 주세요.</p></div>`; return; }
-    const tabs = ph === "voting" ? [["vote", "투표하기"], ["shared", "전체 결과물"], ["mine", "내 의견"]] : [["mine", "내 의견"], ["group", "모둠 결과물"], ["shared", "전체 공유"]];
+    const tabs = ph === "voting" ? [["vote", "투표하기"], ["shared", "전체 결과물"], ["mine", "내 의견"]] : [["mine", "내 의견"], ["group", "모둠 결과물"], ["status", "현황"]];
     body.innerHTML = groupBanner(g) + `<div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="tbody"></div>`;
     $$(".tabs button", body).forEach(b => b.onclick = () => { S.tab = b.dataset.tab; renderPhone(); scrollInnerTop(); });
     const tb = $("#tbody");
     if (S.tab === "mine") buildMine(tb, ph === "voting");
     else if (S.tab === "group") buildGroup(tb, g);
     else if (S.tab === "shared") tb.innerHTML = `<div id="sharedList"></div>`;
+    else if (S.tab === "status") tb.innerHTML = `<p class="muted small" style="margin:0 0 10px">모든 모둠의 진행 상황입니다. 제출 전에는 조장이 쓰고 있는 내용이 실시간으로 보입니다.</p><div id="statusList"></div>`;
     else if (S.tab === "vote") buildVote(tb);
   }
 }
@@ -1200,6 +1210,7 @@ function patchPhone() {
   if (S.tab === "mine") patchMine();
   if (S.tab === "group" && g) patchGroup(g);
   if (S.tab === "shared") patchShared();
+  if (S.tab === "status") patchStatus();
   if (S.tab === "vote") patchVote();
 }
 
@@ -1313,7 +1324,8 @@ const saveMine = {};
 function buildMine(tb, readonly) {
   tb.innerHTML = `<p class="muted small" style="margin:0 0 10px">${readonly ? "투표 중에는 읽기만 가능합니다." : "작성한 내용은 자동 저장되고, 같은 모둠원에게만 보입니다."}</p><div class="cgrid">` +
     CATS.map((c, i) => `<div class="card"><div class="cat-label"><span class="no">${i + 1}</span>${esc(c.label)}</div>
-      <textarea class="inp" data-mine="${c.key}" ${readonly ? "readonly" : ""}></textarea><div class="save-st" id="st-${c.key}"></div></div>`).join("") + `</div>`;
+      <textarea class="inp" data-mine="${c.key}" ${readonly ? "readonly" : ""}></textarea><div class="save-st" id="st-${c.key}"></div></div>`).join("") + `</div>
+    ${readonly ? "" : `<div class="final-note">📌 <b>여기는 내 의견을 적는 곳입니다.</b> 최종 결과물은 여기서 제출하지 않고, <b>조장</b>이 <b>'모둠 결과물'</b> 탭에서 모둠원 의견을 모아 작성·제출합니다.</div>`}`;
   $$("textarea[data-mine]", tb).forEach(ta => {
     const k = ta.dataset.mine;
     ta.value = ((S.opinions[S.pid] || {})[k]) || ""; setTimeout(() => autosize(ta), 0);
@@ -1343,18 +1355,22 @@ const AI_FEEDBACK = `모둠원 의견과 현재 모둠 결과물을 읽고, 모�
 각 부분 앞에 위 소제목을 한 줄로 그대로 붙이세요. 전체 350자 이내.`;
 const saveDraft = {};
 function buildGroup(tb, g) {
-  const ro = phase() !== "discussion";
-  tb.innerHTML = `<div class="card"><h3>✍️ 모둠 결과물 함께 쓰기</h3><p class="muted small" style="margin:0 0 10px">모둠원 모두가 같은 칸을 편집합니다. 기록자 한 분이 대표로 작성하는 것을 권장합니다. AI는 모둠원이 쓴 의견과 결과물을 읽고 <b>피드백만</b> 합니다(대신 써 주지 않습니다).</p>
+  const isLead = leaderOf(g) === S.pid, ro = phase() !== "discussion" || !isLead;
+  tb.innerHTML = `<div class="card"><h3>✍️ 모둠 결과물</h3><p class="muted small" style="margin:0 0 10px">${isLead ? "<b>조장</b>님이 모둠원 의견을 모아 결과물을 작성하고 제출합니다. 의견 카드의 <b>가져오기</b>로 바로 붙여 넣을 수 있습니다." : "결과물은 <b>조장만</b> 작성합니다. 조장이 쓰는 내용이 여기에 실시간으로 보입니다. 내 생각은 <b>'내 의견'</b> 탭에 적어 주세요."} AI는 의견과 결과물을 읽고 <b>피드백만</b> 합니다.</p>
       <button class="btn sec" id="aiAll" style="width:100%">✨ 모둠 전체 AI 피드백 (${CATS.length}개 항목)</button></div><div class="cgrid">` +
     CATS.map((c, i) => `<div class="card"><div class="cat-label"><span class="no">${i + 1}</span>${esc(c.label)}</div>
       <details class="op-list" id="ops-${c.key}"><summary>모둠원 의견 보기</summary><div class="op-body"></div></details>
-      <textarea class="inp" data-draft="${c.key}" ${ro ? "readonly" : ""}></textarea><div class="save-st" id="dst-${c.key}"></div>
+      <textarea class="inp ${isLead ? "" : "lead-only"}" data-draft="${c.key}" ${ro ? "readonly" : ""} ${isLead ? "" : `placeholder="조장이 작성하면 여기에 보입니다"`}></textarea><div class="save-st" id="dst-${c.key}"></div>
       <div class="row" style="margin-top:8px"><button class="btn sec sm" data-ai="${c.key}">✨ AI 피드백</button><span class="small muted">모둠원이 쓴 내용을 바탕으로 피드백합니다</span></div>
       <div class="ai-out hidden" id="ai-${c.key}"><div class="ai-text"></div><div class="row">
         <button class="btn ghost sm" data-ins="close" data-k="${c.key}">닫기</button></div></div>
     </div>`).join("") +
-    `</div><div class="card" style="margin-top:16px"><h3>📤 의견공유</h3><p class="muted small" style="margin:0 0 10px"><b>조장</b>이 아래 버튼을 눌러야 모둠 결과물이 <b>전체 공유</b> 칸으로 넘어가고 투표 대상이 됩니다. 제출 후 고치려면 조장이 회수한 뒤 다시 제출합니다. 투표가 시작되면 회수할 수 없습니다.</p>
-      <div id="shareSt" class="small" style="margin-bottom:8px"></div><div id="shareAct"></div></div>`;
+    (isLead ? `</div><div class="share-dock"><div id="shareSt" class="small"></div><div id="shareAct"></div></div>` : `</div><div class="card" style="margin-top:16px"><h3>📤 제출</h3><p class="muted small" style="margin:0 0 10px"><b>조장</b>이 제출하면 모둠 결과물이 전체 결과물로 넘어가고 투표 대상이 됩니다.</p>
+      <div id="shareSt" class="small" style="margin-bottom:8px"></div><div id="shareAct"></div></div>`);
+  if (!isLead) $$("textarea.lead-only", tb).forEach(ta => {
+    const warn = () => leadOnlyPop(ta);
+    ta.addEventListener("pointerdown", warn); ta.addEventListener("focus", () => { warn(); ta.blur(); });
+  });
   $$("textarea[data-draft]", tb).forEach(ta => {
     const k = ta.dataset.draft;
     ta.value = ((S.drafts["g" + g] || {})[k]) || ""; setTimeout(() => autosize(ta), 0);
@@ -1382,6 +1398,30 @@ function buildGroup(tb, g) {
     if (e.target.id === "withdrawBtn") withdrawGroup(g);
   };
 }
+let leadPopT = 0;
+function leadOnlyPop(ta) {
+  if (Date.now() - leadPopT < 600) return; leadPopT = Date.now();
+  $$(".lead-pop").forEach(x => x.remove());
+  const el = document.createElement("div"); el.className = "lead-pop"; el.textContent = "👑 조장만 수정 가능합니다.";
+  document.body.appendChild(el);
+  const r = ta.getBoundingClientRect(); el.style.top = Math.max(70, Math.min(innerHeight - 80, r.top + Math.min(r.height, 120) / 2 - 22)) + "px";
+  setTimeout(() => el.classList.add("out"), 1300); setTimeout(() => el.remove(), 1700);
+}
+// 현황: 모든 모둠 진행 상황(제출 전에는 조장 작성본 실시간)
+function patchStatus() {
+  const box = $("#statusList"); if (!box) return;
+  const my = myGroup(), n = groupCount();
+  const cards = [];
+  for (let g = 1; g <= n; g++) {
+    const sh = (S.shared || {})["g" + g], d = S.drafts["g" + g] || {}, src = sh || d, lid = leaderOf(g);
+    const filled = CATS.filter(c => String(src[c.key] || "").trim()).length;
+    cards.push(`<div class="card shared-card st-card ${g === my ? "mine" : ""}"><div class="st-hd"><h3>${g}모둠${g === my ? " (우리)" : ""}</h3>${sh ? `<span class="pill ok">제출 완료</span>` : `<span class="pill warn">작성 중 ${filled}/${CATS.length}</span>`}</div>
+      <div class="small muted" style="margin:-4px 0 8px">${esc(roomOf(g))}${lid ? ` · 👑 ${esc(S.participants[lid].name)}` : ""}</div>
+      ${filled ? CATS.map(c => String(src[c.key] || "").trim() ? `<div class="cat"><b>${esc(c.label)}</b><div>${esc(src[c.key])}</div></div>` : "").join("") : `<div class="small muted">아직 작성된 내용이 없습니다.</div>`}</div>`);
+  }
+  const html = cards.length ? `<div class="cgrid">${cards.join("")}</div>` : `<div class="card big-center"><p class="muted">모둠이 아직 없습니다.</p></div>`;
+  if (box._h !== html) { box._h = html; box.innerHTML = html; }
+}
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) {
     try { const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:-9999px;top:0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch (e2) { return false; }
@@ -1392,8 +1432,8 @@ function patchGroup(g) {
   CATS.forEach(c => {
     const box = $(`#ops-${c.key} .op-body`); if (!box) return;
     const items = mem.map(id => ({ p: S.participants[id], t: ((S.opinions[id] || {})[c.key] || "").trim() })).filter(x => x.t);
-    box._items = items; const ro = phase() !== "discussion";
-    const html = items.length ? items.map((x, i) => `<div class="op-card"><div class="op-hd"><span class="av">${esc((x.p.name || "?").slice(0, 1))}</span><b>${esc(x.p.name)}</b><span class="op-acts"><button class="op-act" data-opcopy="${c.key}" data-i="${i}">복사하기</button><button class="op-act imp" data-opimp="${c.key}" data-i="${i}" ${ro ? "disabled" : ""}>가져오기</button></span></div><div class="op-tx">${esc(x.t)}</div></div>`).join("") : `<div class="op-none">아직 작성된 의견이 없습니다.</div>`;
+    box._items = items; const ro = phase() !== "discussion", isLead = leaderOf(g) === S.pid;
+    const html = items.length ? items.map((x, i) => `<div class="op-card"><div class="op-hd"><span class="av">${esc((x.p.name || "?").slice(0, 1))}</span><b>${esc(x.p.name)}</b><span class="op-acts"><button class="op-act" data-opcopy="${c.key}" data-i="${i}">복사하기</button>${isLead ? `<button class="op-act imp" data-opimp="${c.key}" data-i="${i}" ${ro ? "disabled" : ""}>가져오기</button>` : ""}</span></div><div class="op-tx">${esc(x.t)}</div></div>`).join("") : `<div class="op-none">아직 작성된 의견이 없습니다.</div>`;
     if (box._html !== html) { box._html = html; box.innerHTML = html; }
     const sm = $(`#ops-${c.key} summary`); if (sm) sm.textContent = `모둠원 의견 보기 (${items.length}/${mem.length}명 작성)`;
     const ta = $(`textarea[data-draft="${c.key}"]`);
@@ -1409,9 +1449,9 @@ function patchGroup(g) {
     let h;
     if (!isLead) h = `<button class="btn big" disabled>${sh ? "제출되었습니다" : "조장만 제출할 수 있습니다"}</button>`;
     else if (!open) h = `<button class="btn big" disabled>${sh ? "제출 확정 (회수 불가)" : "제출 기간이 끝났습니다"}</button>`;
-    else if (!sh) h = `<button class="btn big acc" id="shareBtn">의견공유 (전체 결과물로 제출)</button>`;
+    else if (!sh) h = `<button class="btn big acc" id="shareBtn">📤 모둠 결과물 제출</button>`;
     else if (lock) h = `<button class="btn big" disabled>제출됨 · 지금은 회수할 수 없습니다</button>`;
-    else h = `<button class="btn big danger" id="withdrawBtn">회수 (제출 취소)</button><p class="small muted" style="margin:8px 0 0">고친 뒤 다시 제출하려면 회수한 다음 제출해 주세요.</p>`;
+    else h = `<button class="btn big danger" id="withdrawBtn">회수 (제출 취소)</button>`;
     if (act._h !== h) { act._h = h; act.innerHTML = h; }
   }
 }
