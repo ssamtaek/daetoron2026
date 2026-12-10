@@ -1187,9 +1187,19 @@ function leaveUpdate(pid) {
   return upd;
 }
 async function leaveSelf() {
-  const ok = await confirmBox("접속 끊기", "로그아웃하고 첫 화면으로 나갑니다.<br><br>작성한 의견, 좋아하는 숫자, 모둠 배정은 그대로 저장되어 있어서 다시 이름을 고르면 이어서 할 수 있습니다.", "접속 끊기", "danger");
+  const g = myGroup(), wasLead = !!g && leaderOf(g) === S.pid;
+  const ok = await confirmBox("접속 끊기", `로그아웃하고 첫 화면으로 나갑니다.<br><br>· 작성한 의견과 모둠 배정은 그대로 남습니다.<br>· <b>좋아하는 숫자</b>는 반납되어, 다시 접속하면 새로 골라야 합니다.${wasLead ? "<br>· 지금 <b>조장</b>이므로, 나가면 모둠원 중 한 명이 무작위로 조장이 됩니다." : ""}`, "접속 끊기", "danger");
   if (!ok) return;
-  try { await DB.update({ [`participants/${S.pid}/session`]: null, [`presence/${S.pid}`]: { online: false, at: TS } }); } catch (err) { toast(errText(err), 3000); return; }
+  const me = S.participants[S.pid] || {}, upd = { [`participants/${S.pid}/session`]: false, [`participants/${S.pid}/fav`]: null, [`presence/${S.pid}`]: { online: false, at: TS } };
+  if (Number.isInteger(me.fav) && (S.favNums || {})[me.fav] === S.pid) upd["favNums/" + me.fav] = null;
+  if (wasLead) {
+    // 조장이 나가면 남은 접속자 중 무작위(숫자 규칙 아님)
+    const pool = membersOf(g).filter(id => id !== S.pid && S.participants[id].session !== false);
+    const next = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    upd["state/leaders/g" + g] = next;
+    upd["state/leaderNotice"] = { g, id: next, at: TS };
+  }
+  try { await DB.update(upd); } catch (err) { toast(errText(err), 3000); return; }
   localStorage.removeItem(LS_PID); location.reload();
 }
 // 왼쪽에서 스르륵 열리는 서랍. ✕ 또는 오른쪽 바깥 화면을 누르면 스르륵 닫힘
@@ -1284,8 +1294,18 @@ function checkNoticePopup() {
   npTimer = setTimeout(closeNoticePopup, 10000);
   npWatch = setInterval(() => { if (!document.hidden && !noticeBlocked()) closeNoticePopup(); }, 400);
 }
+// 조장이 접속을 끊어 무작위로 새 조장이 정해지면 그 모둠원에게 안내(2분 이내 · 기기당 한 번)
+function checkLeaderNotice() {
+  const n = S.state.leaderNotice, g = myGroup(); if (!n || !g || +n.g !== g || !n.at) return;
+  const key = "dt_ln_" + C.eventId; if (localStorage.getItem(key) === String(n.at)) return;
+  localStorage.setItem(key, String(n.at));
+  if (now() - n.at > 120000) return;
+  const nm = n.id && S.participants[n.id] ? S.participants[n.id].name : "";
+  modal({ title: "👑 조장 변경", html: `조장의 접속이 끊겼으므로 무작위로 배정됩니다.<br><br>${nm ? `새 조장: <b>${esc(nm)}</b>${n.id === S.pid ? " (나)" : ""}` : "남은 모둠원이 없어 진행자가 조장을 정합니다."}` });
+}
 function patchPhone() {
   const me = S.participants[S.pid]; if (!me) return;
+  checkLeaderNotice();
   const g = myGroup();
   const sub = $("#meSub"); if (sub) sub.textContent = g ? `${g}모둠 · ${roomOf(g)}` : "입장 완료";
   const ab = $("#awayBtn"); if (ab) { ab.textContent = me.away ? "자리비움 해제" : "자리비움"; ab.classList.toggle("on", !!me.away); }
