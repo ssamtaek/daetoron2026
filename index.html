@@ -294,6 +294,8 @@ a.btn{text-decoration:none;display:inline-block}
 .don-total{font-weight:900;color:var(--acc-d);font-size:18px}
 .chatlog.big{height:auto;flex:1;min-height:0;font-size:22px;gap:10px;border:1px solid var(--line);border-radius:6px}
 .chatlog.big .cm{font-size:24px}
+.chatlog.big .cm.don{cursor:pointer;transition:transform .12s}.chatlog.big .cm.don:hover{transform:scale(1.01);box-shadow:0 0 0 2px #e2b469}
+.chatlog.big .cm.don::after{content:"▶ 눌러서 다시 보기";position:absolute;right:44px;top:10px;font-size:14px;font-weight:700;color:#a8752a;opacity:0;transition:opacity .15s}.chatlog.big .cm.don:hover::after{opacity:1}
 .cm-del{position:absolute;right:0;top:0;border:0;background:none;color:var(--sub);font-size:14px;opacity:0;padding:2px 6px}
 .cm:hover .cm-del{opacity:.8}
 .don-alert{position:fixed;inset:0;z-index:9900;cursor:pointer;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.28),rgba(0,0,0,0) 60%);animation:daFade .25s ease-out;overflow:hidden}
@@ -1825,7 +1827,11 @@ function aCloud(body) {
       arm("wc"); b.classList.add("armed"); b.textContent = "⚠ 한 번 더 누르면 초기화";
       setTimeout(() => { if (!armed("wc")) { b.classList.remove("armed"); b.textContent = "초기화"; } }, 3100);
     };
-    if (m === "chat") $("#aChat").onclick = async e => { const d = e.target.closest("[data-cdel]"); if (d) await DB.remove("chat/" + d.dataset.cdel); };
+    if (m === "chat") $("#aChat").onclick = async e => {
+      const d = e.target.closest("[data-cdel]"); if (d) { await DB.remove("chat/" + d.dataset.cdel); return; }
+      const c = e.target.closest(".cm.don[data-ck]"); if (!c) return;
+      const x = (S.chat || {})[c.dataset.ck]; if (x && +x.amt > 0) { donQueue.push({ k: c.dataset.ck, ...x }); showNextDonation(); }
+    };
   }
   if (m === "cloud") renderCloud($("#aCloudBox"), wordCounts(), $("#aCloudBox")._opt);
   else { renderChat($("#aChat"), true); const tot = chatList().reduce((a, x) => a + (+x.amt || 0), 0); $("#donTotal").textContent = tot ? `🎁 누적 후원 ${fmtAmt(tot)}` : ""; }
