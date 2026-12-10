@@ -168,55 +168,52 @@ function saveResults_(body) {
   return { ok: true, sheet: name, printSheet: printName };
 }
 
-/* ---------------- 인쇄용 탭: 열고 Ctrl+P 만 누르면 A4 세로로 인쇄 ----------------
- * A열(항목) + B열(내용) 두 칸, 폭 합계를 A4 세로 인쇄 폭(기본 여백, 100%)에 맞춤.
- * 모둠마다 제목 띠 → 모둠원 → 항목별 결과물. 시트 눈금선은 숨기고 테두리만 인쇄됩니다.
+/* ---------------- 인쇄용 탭: 작년 '모둠 토의내용' 양식, 모둠마다 A4 한 쪽 ----------------
+ * 열고 Ctrl+P 만 누르면 됩니다(용지 A4 · 세로 · 배율 기본(100%) · 여백 기본).
+ * 표: [영역 | N조 토의내용] 머리글(연보라) + 항목별 한 줄. 모둠마다 정확히 한 쪽이 되도록 아래 빈 줄로 높이를 채웁니다.
+ * 인쇄 미리보기에서 쪽이 어긋나면 PAGE_PX 만 조금 늘이거나 줄이세요.
  */
+const PAGE_PX = 975;       // A4 세로, 기본 여백에서 한 쪽에 들어가는 높이(px)
+const PRINT_COL_A = 100;   // '영역' 칸 너비
+const PRINT_COL_B = 560;   // '토의내용' 칸 너비
 function buildPrintSheet_(ss, P) {
   const NAME = '인쇄용';
   let sh = ss.getSheetByName(NAME);
   if (sh) ss.deleteSheet(sh);
   sh = ss.insertSheet(NAME, 0);
-  const GREEN = '#2f4f3e', CREAM = '#f6f1e3', LINE = '#8a8170';
   if (sh.getMaxColumns() > 2) sh.deleteColumns(3, sh.getMaxColumns() - 2);
-  sh.setColumnWidth(1, 110); sh.setColumnWidth(2, 530);
+  sh.setColumnWidth(1, PRINT_COL_A); sh.setColumnWidth(2, PRINT_COL_B);
   sh.setHiddenGridlines(true);
-  const rows = [], fmt = []; // fmt: {r, type}
-  const add = (a, b, type) => { rows.push([a == null ? '' : String(a), b == null ? '' : String(b)]); fmt.push(type); };
-  const d = String(P.date || '').split('-');
-  add(P.title || '결과', '', 'title');
-  add('주제: ' + (P.theme || '') + (d.length === 3 ? '   ·   ' + d[0] + '. ' + +d[1] + '. ' + +d[2] + '.' : ''), '', 'sub');
-  add('참석 ' + (P.people || 0) + '명 · ' + (P.groupCount || 0) + '개 모둠 · 투표 ' + (P.voters || 0) + '명 · 저장 ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy. M. d. HH:mm'), '', 'sub');
-  add('', '', 'gap');
-  if ((P.tally || []).length && P.voters) {
-    add('■ 투표 결과', '', 'sec');
-    P.tally.forEach(function (x) { add(x.rank + '위', x.g + '모둠 (' + x.room + ')   ' + x.score + '점  ·  1등 ' + x.n1 + ' / 2등 ' + x.n2 + ' / 3등 ' + x.n3, 'kv'); });
-    add('', '', 'gap');
-  }
+  const LAV = '#e6dcef', BLACK = '#000000', SOLID = SpreadsheetApp.BorderStyle.SOLID;
+  const TOP = 70, HEAD = 34, MIN_ROW = 112;
+  const plan = []; // {type, a, b, h}
   (P.groups || []).forEach(function (g) {
-    add(g.g + '모둠  ·  ' + g.room + (g.rank ? '  ·  ' + g.rank + '위 (' + g.score + '점)' : '') + (g.submitted ? '' : '  ·  미제출(작성본)'), '', 'group');
-    add('모둠원', (g.members || []).join(', '), 'kv');
-    (g.items || []).forEach(function (it) { chunks_(it.text, 600).forEach(function (c, i) { add(i ? '' : it.label, c, i ? 'kvc' : 'kv'); }); });
-    add('', '', 'gap');
+    const start = plan.length; let used = 0;
+    plan.push({ type: 'top', a: '', b: '', h: TOP }); used += TOP;
+    plan.push({ type: 'head', a: '영역', b: g.g + '조   토의내용', h: HEAD }); used += HEAD;
+    (g.items || []).forEach(function (it) {
+      const h = Math.max(MIN_ROW, estHeight_(it.text));
+      plan.push({ type: 'row', a: it.label, b: it.text, h: h }); used += h;
+    });
+    const rest = (PAGE_PX - (used % PAGE_PX)) % PAGE_PX;
+    if (rest > 0) plan.push({ type: 'fill', a: '', b: '', h: rest });
   });
-  const n = rows.length;
+  if (!plan.length) plan.push({ type: 'top', a: '저장할 모둠 결과물이 없습니다.', b: '', h: 40 });
+  const n = plan.length;
   if (sh.getMaxRows() < n) sh.insertRowsAfter(sh.getMaxRows(), n - sh.getMaxRows());
-  const rg = sh.getRange(1, 1, n, 2);
-  rg.setValues(rows).setFontFamily('Nanum Gothic').setFontSize(10).setVerticalAlignment('top').setWrap(true);
-  fmt.forEach(function (t, i) {
-    const r = i + 1, row = sh.getRange(r, 1, 1, 2);
-    if (t === 'title') { row.merge().setFontSize(18).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle'); sh.setRowHeight(r, 40); }
-    else if (t === 'sub') { row.merge().setFontSize(10).setFontColor('#555555').setHorizontalAlignment('center'); }
-    else if (t === 'gap') { sh.setRowHeight(r, 14); }
-    else if (t === 'sec') { row.merge().setFontSize(12).setFontWeight('bold').setFontColor(GREEN); }
-    else if (t === 'group') { row.merge().setFontSize(12).setFontWeight('bold').setFontColor('#ffffff').setBackground(GREEN).setVerticalAlignment('middle'); sh.setRowHeight(r, 28); }
-    else if (t === 'kvc') {
-      sh.getRange(r, 1).setBackground(CREAM);
-      row.setBorder(false, true, true, true, true, null, LINE, SpreadsheetApp.BorderStyle.SOLID);
-    }
-    else if (t === 'kv') {
-      sh.getRange(r, 1).setFontWeight('bold').setBackground(CREAM).setHorizontalAlignment('center');
-      row.setBorder(true, true, true, true, true, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
+  const all = sh.getRange(1, 1, n, 2);
+  all.setValues(plan.map(function (x) { return [x.a, x.b]; }))
+    .setFontFamily('Nanum Gothic').setFontColor(BLACK).setWrap(true).setVerticalAlignment('middle');
+  plan.forEach(function (x, i) {
+    const r = i + 1;
+    sh.setRowHeightsForced(r, 1, Math.round(x.h));
+    if (x.type === 'head') {
+      sh.getRange(r, 1, 1, 2).setBackground(LAV).setFontWeight('bold').setFontSize(11).setHorizontalAlignment('center')
+        .setBorder(true, true, true, true, true, null, BLACK, SOLID);
+    } else if (x.type === 'row') {
+      sh.getRange(r, 1).setFontWeight('bold').setFontSize(12).setHorizontalAlignment('center');
+      sh.getRange(r, 2).setFontSize(9).setHorizontalAlignment('left');
+      sh.getRange(r, 1, 1, 2).setBorder(true, true, true, true, true, null, BLACK, SOLID);
     }
   });
   if (sh.getMaxRows() > n) sh.deleteRows(n + 1, sh.getMaxRows() - n);
@@ -224,15 +221,15 @@ function buildPrintSheet_(ss, P) {
   sh.activate();
   return NAME;
 }
-// 긴 글은 한 행이 A4 한 쪽을 넘지 않도록 줄바꿈 기준으로 나눔
-function chunks_(text, max) {
-  const out = []; let cur = '';
+// 내용 칸(9pt, 너비 PRINT_COL_B) 안에서 글이 차지할 높이 어림값(px)
+function estHeight_(text) {
+  const perLine = Math.floor((PRINT_COL_B - 12) / 12.5); // 한글 기준 한 줄 글자 수
+  let lines = 0;
   String(text || '').split('\n').forEach(function (line) {
-    while (line.length > max) { if (cur) { out.push(cur); cur = ''; } out.push(line.slice(0, max)); line = line.slice(max); }
-    if (cur && (cur.length + line.length + 1) > max) { out.push(cur); cur = line; } else cur = cur ? cur + '\n' + line : line;
+    let w = 0; for (let i = 0; i < line.length; i++) w += line.charCodeAt(i) > 0x2000 ? 1 : 0.55;
+    lines += Math.max(1, Math.ceil(w / perLine));
   });
-  if (cur) out.push(cur);
-  return out.length ? out : [''];
+  return lines * 17 + 24;
 }
 
 /* ---------------- 처음 한 번 실행: 탭 만들기 ---------------- */

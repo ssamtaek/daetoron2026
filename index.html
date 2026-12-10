@@ -2061,9 +2061,9 @@ function printData() {
   const groups = [];
   for (let g = 1; g <= groupCount(); g++) {
     const sh = (S.shared || {})["g" + g], d = S.drafts["g" + g] || {}, src = sh || d, lid = leaderOf(g);
-    const items = CATS.map(c => ({ label: c.label, text: String(src[c.key] || "").trim() })).filter(x => x.text);
+    const items = CATS.map(c => ({ label: c.label, text: String(src[c.key] || "").trim() }));
     const members = membersOf(g).map(id => S.participants[id].name + (id === lid ? "(조장)" : ""));
-    if (!items.length && !members.length) continue;
+    if (!items.some(x => x.text) && !members.length) continue;
     groups.push({ g, room: roomOf(g), submitted: !!sh, members, items, rank: rk[g] ? rk[g].rank : null, score: rk[g] ? rk[g].score : null });
   }
   return { title: C.title + " 결과", theme: C.theme, date: C.eventDate, people: Object.keys(S.participants).length, groupCount: groupCount(), voters: Object.keys(S.votes || {}).length,
