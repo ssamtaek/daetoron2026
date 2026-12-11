@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>캔바 화이트보드 연계 테스트</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f4f1e8;color:#2a2a27}
+  header{background:#3e5c4d;color:#fff;padding:14px 20px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.85}
+  main{max-width:1200px;margin:0 auto;padding:18px}
+  .card{background:#fff;border:2px solid #2a2a27;border-radius:12px;padding:16px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:17px}
+  textarea,input[type=text]{width:100%;font-size:16px;padding:10px;border:1.5px solid #8e897a;border-radius:8px;font-family:inherit}
+  textarea{height:70px;resize:vertical}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  button,.btn{font-size:15px;font-weight:700;padding:9px 16px;border-radius:999px;border:2px solid #2a2a27;background:#fffdf5;cursor:pointer;text-decoration:none;color:#2a2a27}
+  button.pri{background:#2f5544;color:#fff}
+  .tabs{display:flex;gap:6px;margin:10px 0}
+  .tabs button.on{background:#2f5544;color:#fff}
+  .frame{position:relative;width:100%;height:70vh;min-height:420px;border:2px dashed #8e897a;border-radius:10px;background:#faf8f2;overflow:hidden}
+  .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .frame .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8e897a;font-size:15px;text-align:center;padding:20px}
+  .url{font-size:12px;color:#6b6a62;word-break:break-all;margin-top:6px}
+  .drop{border:2px dashed #c27436;border-radius:10px;padding:22px;text-align:center;color:#a35f2a;background:#fffaf0}
+  .drop.over{background:#ffeccc}
+  .preview img{max-width:100%;border:2px solid #2a2a27;border-radius:8px;margin-top:10px}
+  .muted{color:#6b6a62;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>캔바 화이트보드 연계 테스트</h1>
+  <p>시험용 페이지입니다. 입력하신 내용은 어디에도 저장되지 않으며, 대토론회 앱과도 연결되어 있지 않습니다.</p>
+</header>
+<main>
+  <div class="card">
+    <h2>1. 캔바 링크 또는 임베드 코드 붙여넣기</h2>
+    <textarea id="src" placeholder="예) https://www.canva.com/design/DAxxxx/xxxx/edit  또는  <iframe ... src=&quot;https://www.canva.com/design/.../view?embed&quot;>"></textarea>
+    <div class="row"><button class="pri" id="go">불러오기</button><span class="muted" id="msg"></span></div>
+  </div>
+
+  <div class="card">
+    <h2>2. 모둠 화면 안에 띄워 보기</h2>
+    <div class="tabs">
+      <button data-m="embed" class="on">보기 전용(임베드)</button>
+      <button data-m="raw">붙여넣은 주소 그대로(편집 시도)</button>
+    </div>
+    <div class="frame" id="frame"><div class="empty">위에 링크를 붙여넣고 '불러오기'를 눌러 주세요.</div></div>
+    <div class="url" id="furl"></div>
+    <div class="row"><a class="btn" id="open" target="_blank" rel="noopener" href="#" style="display:none">캔바를 새 창으로 열어 편집하기 ↗</a></div>
+    <p class="muted">화면이 비어 있거나 '연결을 거부했습니다'로 나오면, 캔바가 그 주소를 다른 사이트 안에 띄우지 못하게 막은 것입니다.</p>
+  </div>
+
+  <div class="card">
+    <h2>3. 캡처 이미지 제출 미리보기</h2>
+    <div class="drop" id="drop">여기에 캡처 이미지를 끌어다 놓거나, <b>Ctrl+V</b>로 붙여넣거나,<br><label style="text-decoration:underline;cursor:pointer">파일 선택(휴대폰은 사진·카메라)<input type="file" id="file" accept="image/*" hidden></label>을 눌러 주세요.</div>
+    <div class="preview" id="pv"></div>
+    <p class="muted" id="pinfo"></p>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let base = "", raw = "", mode = "embed";
+function parse(t) {
+  t = t.trim();
+  const m = t.match(/src=["']([^"']+)["']/i); if (m) t = m[1];
+  const u = t.match(/https?:\/\/[^\s"'<>]+/); if (!u) return null;
+  let url; try { url = new URL(u[0].replace(/&amp;/g, "&")); } catch (e) { return null; }
+  if (!/(^|\.)canva\.(com|link|site|cn)$/.test(url.hostname)) return { raw: url.href, embed: url.href, canva: false };
+  const d = url.pathname.match(/\/design\/([^/]+)\/([^/]+)/);
+  const embed = d ? `https://www.canva.com/design/${d[1]}/${d[2]}/view?embed` : url.href;
+  return { raw: url.href, embed, canva: true, short: !d };
+}
+function show() {
+  const f = $("#frame"), src = mode === "embed" ? base : raw;
+  if (!src) return;
+  f.innerHTML = `<iframe src="${src.replace(/"/g, "&quot;")}" allow="fullscreen; clipboard-read; clipboard-write" allowfullscreen loading="lazy"></iframe>`;
+  $("#furl").textContent = "띄운 주소: " + src;
+}
+$("#go").onclick = () => {
+  const r = parse($("#src").value);
+  if (!r) { $("#msg").textContent = "주소를 찾지 못했습니다."; return; }
+  base = r.embed; raw = r.raw;
+  $("#msg").textContent = r.canva ? (r.short ? "짧은 주소입니다. 공유 → 링크 복사로 받은 긴 주소면 더 확실합니다." : "캔바 주소를 인식했습니다.") : "캔바 주소가 아니지만 그대로 띄워 봅니다.";
+  const o = $("#open"); o.href = raw; o.style.display = "";
+  show();
+};
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  mode = b.dataset.m; document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); show();
+});
+function preview(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => { $("#pinfo").textContent = `원본 ${img.naturalWidth}×${img.naturalHeight}px, ${(file.size / 1024).toFixed(0)}KB`; };
+    img.src = r.result; $("#pv").innerHTML = ""; $("#pv").appendChild(img);
+  };
+  r.readAsDataURL(file);
+}
+$("#file").onchange = e => preview(e.target.files[0]);
+const drop = $("#drop");
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); preview(e.dataTransfer.files[0]); };
+document.addEventListener("paste", e => { const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith("image/")); if (it) preview(it.getAsFile()); });
+</script>
+</body>
+</html>
