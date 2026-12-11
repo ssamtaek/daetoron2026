@@ -201,13 +201,23 @@ body{position:fixed;inset:0;width:100%}
 .choice.etc{border-style:dashed;color:var(--sub)}
 .namegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .namebtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;width:100%;border:1.5px solid var(--edge);background:#fff;border-radius:8px;padding:12px;font-size:14px;text-align:left;min-height:62px}
-.namebtn b{font-size:17px}
+.namebtn{position:relative;min-height:76px}
+.namebtn b{font-size:20px}
+.namebtn .nm-sub{font-size:14px!important}
+.nm-st{position:absolute;top:-10px;right:8px;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;line-height:1.5;border:1.5px solid currentColor;white-space:nowrap}
+.namebtn.st-on{border:2px solid #2e9d57;animation:glowG 2.6s ease-in-out infinite}
+.namebtn.st-on .nm-st{background:#e3f4e9;color:#1f7a43}
+.namebtn.st-warn{border:2px solid #d9a21b;animation:glowY 2.6s ease-in-out infinite}
+.namebtn.st-warn .nm-st{background:#fbf0d2;color:#8a6408}
+@keyframes glowG{0%,100%{box-shadow:0 0 0 1px rgba(46,157,87,.25),0 0 6px rgba(46,157,87,.25)}50%{box-shadow:0 0 0 3px rgba(46,157,87,.3),0 0 18px rgba(46,157,87,.55)}}
+@keyframes glowY{0%,100%{box-shadow:0 0 0 1px rgba(217,162,27,.25),0 0 6px rgba(217,162,27,.25)}50%{box-shadow:0 0 0 3px rgba(217,162,27,.3),0 0 18px rgba(217,162,27,.55)}}
 .namebtn .nm-sub{font-size:13px;color:var(--sub)}
 .ui-tablet .namegrid,.ui-laptop .namegrid{grid-template-columns:repeat(3,1fr)}
 /* 입장 화면: 부서·이름 카드는 줄을 꽉 채우고, 덜 찬 마지막 줄은 가운데로. 카드 안 글자도 가운데 */
 .grid2,.namegrid{display:flex;flex-wrap:wrap;justify-content:center;--cols:2;--gap:8px;gap:var(--gap)}
 .grid2>*,.namegrid>*{flex:0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));min-width:0}
 .namebtn{align-items:center;text-align:center}
+.namegrid{padding-top:6px;row-gap:16px}
 .ui-tablet .namegrid,.ui-laptop .namegrid{--cols:3}
 .ui-tablet .grid2{--cols:3}
 .ui-laptop .grid2{--cols:4}
@@ -602,7 +612,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .ui-tablet .cgrid>.card{margin:0}
 .ui-tablet .entry{max-width:none}
 .ui-tablet .choice{padding:20px 10px;font-size:17px}
-.ui-tablet .namebtn{min-height:70px;padding:13px 14px}.ui-tablet .namebtn b{font-size:18px}
+.ui-tablet .namebtn{min-height:90px;padding:16px 14px}.ui-tablet .namebtn b{font-size:23px}.ui-tablet .namebtn .nm-sub{font-size:15px!important}
 .ui-tablet #pCloud,.ui-laptop #pCloud{height:clamp(280px,calc(100dvh - 590px),560px)!important}
 .ui-tablet #pbody,.ui-tablet .entry{padding-left:24px;padding-right:24px}
 .ui-tablet .me-name{font-size:18px}
@@ -624,7 +634,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .ui-laptop .entry .card{padding:24px 28px 24px 50px}
 .ui-laptop .entry .card h3{font-size:19px}
 .ui-laptop .choice{padding:20px 12px;font-size:17px}
-.ui-laptop .namebtn{min-height:74px;padding:14px 16px}.ui-laptop .namebtn b{font-size:19px}.ui-laptop .namebtn .nm-sub{font-size:14px}
+.ui-laptop .namebtn{min-height:100px;padding:18px 16px}.ui-laptop .namebtn b{font-size:25px}.ui-laptop .namebtn .nm-sub{font-size:16px!important}.ui-laptop .nm-st{font-size:12.5px;top:-11px;right:12px}
 .ui-laptop .btn-redept{font-size:18px;padding:13px}
 .ui-laptop .hero .meta{font-size:15px}
 .ui-laptop #pbody{padding:20px 34px 0}
@@ -896,6 +906,7 @@ function subscribeCommon() {
   const sub = (path, key, fallback = {}) => DB.on(path, v => { S[key] = v || fallback; S.loaded[key] = true; onData(key); });
   sub("state", "state"); sub("participants", "participants"); sub("assign", "assign"); sub("rooms", "rooms");
   sub("opinions", "opinions"); sub("drafts", "drafts"); sub("shared", "shared"); sub("words", "words"); sub("chat", "chat"); sub("favNums", "favNums");
+  DB.on("presence", v => { S.presence = v || {}; if (!S.admin && $(".namebtn[data-np]")) patchNameBtns(); onData("presence"); });
 }
 let adminSubbed = false;
 function startAdminSubs() {
@@ -1063,7 +1074,7 @@ function renderEntry() {
     const reBtn = `<button class="btn acc btn-redept" data-back="1">← 부서 다시 선택</button>`;
     body = `<div class="card"><div class="step">2단계 · ${esc(E.dept)}</div><h3>성함을 선택해 주세요</h3>
       ${reBtn}
-      <div class="namegrid">${list.map(p => `<button class="namebtn" data-pi="${S.roster.indexOf(p)}"><b>${esc(p.name)}</b><span class="nm-sub">${esc(rankLabel(p.rank))}</span></button>`).join("")}</div>
+      <div class="namegrid">${list.map(p => `${nameBtnHTML(p)}`).join("")}</div>
       <div style="text-align:center;margin-top:8px"><button class="link" data-etc="1">명단에 성함이 없으신가요?</button></div></div>`;
   } else if (E.step === "etc") {
     body = `<div class="card"><div class="step">직접 입력</div><h3>소속과 성함을 입력해 주세요</h3>
@@ -1142,7 +1153,31 @@ function errText(e) {
 const DEVICE = (() => { try { let d = localStorage.getItem("dt_dev"); if (!d) { d = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem("dt_dev", d); } return d; } catch (e) { return "d" + Math.random().toString(36).slice(2, 10); } })();
 // 투표 중에는 새 접속(재접속 포함)을 막습니다(중복 투표 방지). 단계가 바뀌면 확인 화면을 다시 그립니다.
 let entryVoteLock = null;
-function patchEntry() { const v = phase() === "voting"; if (entryVoteLock !== null && entryVoteLock !== v && S.entry.step === 3) renderEntry(); entryVoteLock = v; }
+// 입장 화면 이름 카드: 이미 입장한 분은 상태에 따라 테두리가 은은하게 빛남(접속 중 초록, 잠시 끊김·자리비움 노랑)
+const rosterPid = p => hashId([p.dept, p.name, p.rank, p.subject].join("|"));
+function entryState(pid) {
+  const q = S.participants[pid]; if (!q || q.session === false) return null;
+  const st = statusOf(pid);
+  return st === "green" ? ["on", "접속 중"] : st === "yellow" ? ["warn", "잠시 끊김"] : st === "red" ? ["warn", "자리비움"] : null;
+}
+function nameBtnInner(p, pid) {
+  const es = entryState(pid);
+  return `${es ? `<span class="nm-st">${es[1]}</span>` : ""}<b>${esc(p.name)}${picon(pid)}</b><span class="nm-sub">${esc(rankLabel(p.rank))}</span>`;
+}
+function nameBtnHTML(p) {
+  const pid = rosterPid(p), es = entryState(pid);
+  return `<button class="namebtn ${es ? "st-" + es[0] : ""}" data-pi="${S.roster.indexOf(p)}" data-np="${pid}">${nameBtnInner(p, pid)}</button>`;
+}
+function patchNameBtns() {
+  $$(".namebtn[data-np]").forEach(b => {
+    const p = S.roster[+b.dataset.pi]; if (!p) return;
+    const pid = b.dataset.np, es = entryState(pid), cls = es ? "st-" + es[0] : "";
+    b.classList.remove("st-on", "st-warn"); if (cls) b.classList.add(cls);
+    const h = nameBtnInner(p, pid); if (b.innerHTML !== h) b.innerHTML = h;
+  });
+}
+setInterval(() => { if ($(".namebtn[data-np]")) patchNameBtns(); }, 10000);
+function patchEntry() { patchNameBtns(); const v = phase() === "voting"; if (entryVoteLock !== null && entryVoteLock !== v && S.entry.step === 3) renderEntry(); entryVoteLock = v; }
 function kickedOut() {
   S.pid = null; phoneKey = ""; try { localStorage.removeItem(LS_PID); } catch (e) { }
   S.entry = { step: 1 }; renderEntry();
