@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f5bd3">
-<title>2026학년도 교직원 대토론회</title>
+<title>2026학년도 성지고등학교 교직원 대토론회</title>
 <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="2026학년도 교직원 대토론회">
+<meta property="og:title" content="2026학년도 성지고등학교 교직원 대토론회">
 <meta property="og:description" content="AI시대 학생의 주도성과 자율성 신장 · 2026. 12. 16.(수) 14:20">
 <meta property="og:image" content="https://ssamtaek.github.io/daetoron2026/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -43,13 +43,13 @@ window.CONFIG = {
   eventId: "2026-daetoron",
 
   // 4) 화면 문구
-  title: "2026학년도 교직원 대토론회",
+  title: "2026학년도 성지고등학교 교직원 대토론회",
   theme: "AI시대 학생의 주도성과 자율성 신장",
   themeEm: [["AI시대", "sky"], "주도성", "자율성"],   // 주제에서 강조할 낱말: "낱말"은 노란색, ["낱말", "sky"]는 하늘색 (비우면 강조 없음)
   meta: "2026. 12. 16.(수) 14:20 · 1층 시청각실",
 
   // 5) 관리자 모드 진입 방법 2가지
-  //    ① PC: 맨 위 제목 배지("2026학년도 교직원 대토론회")를 clicks번 클릭 → 키보드로 word 입력(한/영 무관)
+  //    ① PC: 맨 위 제목 배지("2026학년도 성지고등학교 교직원 대토론회")를 clicks번 클릭 → 키보드로 word 입력(한/영 무관)
   //    ② 휴대폰·태블릿·PC: 맨 위 제목 배지를 clicks번 누른 뒤 첫 화면의 '기타(직접 입력)' 버튼을 누름
   admin: {
     clicks: 2,            // ① 제목 배지 클릭 횟수
@@ -245,7 +245,7 @@ body{position:fixed;inset:0;width:100%}
 .side-ok .pside .drawer-it{cursor:pointer}.side-ok .pside .drawer-it:hover{background:var(--pri-l)}
 .side-ok .hamb{display:none}
 /* 날개 배경이 패널 위 끝까지 이어지도록: 제목 배지를 흐름에서 빼고, 날개는 맨 위부터 */
-.side-ok .phone>.titlepill{position:absolute;top:-30px;left:50%;transform:translateX(-50%);margin:0;z-index:60}
+.side-ok .phone:has(.pwrap)>.titlepill{position:absolute;top:-30px;left:50%;transform:translateX(-50%);margin:0;z-index:60}
 .side-ok .pwrap{margin-top:0}
 .side-ok .pside{padding-top:16px}
 .side-ok .pmain>.mebar{padding-top:40px}
@@ -566,6 +566,10 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .ui-phone .phone{--mt:56px;--mb:66px;margin:var(--mt) 10px 0;max-width:none}
 .ui-phone .titlepill span{font-size:17px}
 .ui-phone .titlepill{padding:8px 14px;gap:10px}
+.ui-phone .titlepill span{font-size:min(17px,3.9vw);letter-spacing:-.5px;white-space:nowrap}
+.ui-phone .titlepill i{display:none}
+.panel-foot>span{min-width:0;flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ui-phone .panel-foot>span{font-size:12px}
 .ui-phone .hero{padding:22px 14px 4px}.ui-phone .hero .theme{padding:4px 18px 10px}.ui-phone .hero .theme-tx{font-size:20px}.ui-phone .hero .theme-lb{font-size:19px}
 .ui-phone .chalk-check{font-size:34px}
 .ui-phone .ahead{padding:12px 36px 8px}
