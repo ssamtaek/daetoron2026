@@ -323,6 +323,8 @@ a.btn{text-decoration:none;display:inline-block}
 .tp-main{background:var(--board-d);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:8px 16px 12px;text-align:center;box-shadow:0 3px 0 var(--ink)}
 .tp-main .tp-lb{font-family:var(--chalk);font-size:20px;color:#f3d9a4}
 .tp-main .tp-tx{font-size:20px;font-weight:900;line-height:1.35}.tp-main em{font-style:normal;color:#ffd38a}
+.ld-lock{text-align:center;font-size:17px;font-weight:800;color:var(--sub);padding:28px 8px;background:var(--cream2);border:2px dashed var(--edge);border-radius:10px;margin:4px 0}
+.ld-p{margin:4px 0 10px;line-height:1.6}.ld-me{margin:0 0 10px;font-size:16px}.ld-list li{margin-bottom:6px;line-height:1.5}.ld-list small{color:var(--sub)}
 .tp-h{font-weight:900;margin:16px 0 6px;color:var(--board-d)}
 .tp-list{margin:0;padding-left:24px;line-height:1.8;font-weight:700}
 .tp-list.add li{color:var(--acc-d)}
@@ -1362,7 +1364,7 @@ async function openIconPicker() {
 document.addEventListener("click", e => { if (e.target.closest("[data-myicon]") && S.pid && S.participants[S.pid]) openIconPicker(); });
 /* ---- 참가자 메뉴(☰): 대토론회 문서 / 주제 / 참가현황 / 이동 ---- */
 let menuLive = null, menuPresUnsub = null;
-const MENU = [["docs", "📄", "교직원 대토론회", "운영 계획 문서 보기·내려받기"], ["topics", "🗂", "주제", "대토론회 주제와 추가 안건"], ["people", "👥", "참가현황", "입장하신 분과 온라인 여부"], ["move", "🧭", "이동", "진행 순서와 장소"]];
+const MENU = [["docs", "📄", "교직원 대토론회", "운영 계획 문서 보기·내려받기"], ["topics", "🗂", "주제", "대토론회 주제와 추가 안건"], ["people", "👥", "참가현황", "입장하신 분과 온라인 여부"], ["leader", "👑", "조장 선정 기준", "모둠 확정 후 공개"], ["move", "🧭", "이동", "진행 순서와 장소"]];
 function stopMenuLive() { menuLive = null; if (menuPresUnsub) { menuPresUnsub(); menuPresUnsub = null; } }
 function closeMenuViews() {
   stopMenuLive();
@@ -1465,6 +1467,21 @@ function openMenuView(k) {
       const cnt = { green: 0, yellow: 0, gray: 0, red: 0 }; ids.forEach(id => cnt[statusOf(id)]++);
       el.innerHTML = `<div class="pp-sum"><span>입장 <b>${ids.length}</b></span><span><i class="dot green"></i>온라인 <b>${cnt.green}</b></span><span><i class="dot red"></i>자리비움 <b>${cnt.red}</b></span><span><i class="dot gray"></i>오프라인 <b>${cnt.yellow + cnt.gray}</b></span></div>
         <div class="pp-grid">${ids.map(id => { const p = S.participants[id], st = statusOf(id); return `<div class="pp ${id === S.pid ? "me" : ""}"><i class="dot ${st === "yellow" ? "gray" : st}"></i><span class="pp-n"><b>${nmHTML(id)}</b><small>${esc(p.dept || "")}</small></span>${id === S.pid ? `<button class="pp-ic" data-myicon="1" title="내 아이콘 달기" aria-label="내 아이콘 달기">${p.icon ? "✎" : "+"}</button>` : ""}</div>`; }).join("")}</div>`; };
+    menuLive();
+  } else if (k === "leader") {
+    const back = viewPop("👑 조장 선정 기준", `<div id="mvLeader"></div>`);
+    menuLive = () => { const el = $("#mvLeader", back); if (!el) return;
+      const g = myGroup(), lid = g ? leaderOf(g) : null;
+      const mine = lid ? `<p class="ld-me">${g}모둠 조장: <b>${nmHTML(lid)}</b>${lid === S.pid ? " (나)" : ""}</p>` : "";
+      el.innerHTML = !S.state.confirmed ? `<p class="ld-lock">🔒 확정 후 열람 가능합니다.</p>`
+        : offline() ? `${mine}<p class="ld-p">오프라인 모드에서는 모둠마다 조장을 무작위로 정했습니다.</p>`
+        : `${mine}<p class="ld-p">입장하실 때 고르신 <b>'가장 좋아하는 숫자'</b>로 아래 순서에 따라 정했습니다.</p>
+          <ol class="tp-list ld-list">
+            <li>숫자의 각 자리를 더한 값의 <b>일의 자리가 가장 작은 분</b><br><small>예: 47 → 4+7=11 → 1</small></li>
+            <li>같으시면, 각 자리를 더한 값이 <b>더 큰 분</b></li>
+            <li>그래도 같으시면, 숫자가 <b>더 작은 분</b></li>
+            <li>그래도 같으시면 <b>무작위</b></li></ol>
+          <p class="muted small" style="margin:8px 0 0">숫자를 고르지 않으신 분은 맨 뒤 순서입니다. 진행자가 조장을 바꾸거나, 조장께서 접속을 끊으시면 다시 정해질 수 있습니다.</p>`; };
     menuLive();
   } else if (k === "move") {
     const back = viewPop("🧭 이동", `<div id="mvMove"></div>`, { readonly: true });
