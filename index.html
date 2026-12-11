@@ -2315,7 +2315,7 @@ function reportText() {
    기기별 화면 자동 설정 (스마트폰 / 태블릿 / 노트북) + 직접 선택
    ===================================================================== */
 const UI_KEY = "dt_ui";
-const UI_NAMES = { phone: "스마트폰", tablet: "태블릿", laptop: "노트북" };
+const UI_NAMES = { phone: "스마트폰", tablet: "태블릿PC", laptop: "노트북" };
 function detectUI() {
   const w = innerWidth, coarse = matchMedia("(pointer: coarse)").matches;
   if (w < 640) return "phone";
@@ -2332,11 +2332,11 @@ function applyUI() {
   // 왼쪽 메뉴 날개: 노트북, 또는 폭이 넉넉한(가로) 태블릿
   const sideOk = eff === "laptop" || (eff === "tablet" && innerWidth >= 900);
   if (h.classList.contains("side-ok") !== sideOk) { h.classList.toggle("side-ok", sideOk); if ($("#pside")) { closeMenuViews(); showSideList(); } }
-  $$("select.ui-sel").forEach(sel => { sel.value = m; sel.options[0].text = `자동(${UI_NAMES[eff]})`; });
+  $$("select.ui-sel").forEach(sel => { sel.value = m; sel.options[0].text = `자동(${UI_NAMES[detectUI()]})`; }); // 자동 괄호: 실제 인식된 기기
   return eff;
 }
 function uiSelectHTML() {
-  const m = uiMode(), eff = document.documentElement.dataset.ui || detectUI();
+  const m = uiMode(), eff = detectUI();
   return `<select class="ui-sel" aria-label="화면 종류">
     <option value="auto" ${m === "auto" ? "selected" : ""}>자동(${UI_NAMES[eff]})</option>
     ${Object.entries(UI_NAMES).map(([k, l]) => `<option value="${k}" ${m === k ? "selected" : ""}>${l}</option>`).join("")}</select>`;
