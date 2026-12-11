@@ -4,13 +4,18 @@
  *  1) 명단·이동교실 시트를 웹앱에 JSON으로 제공 (doGet)
  *  2) Gemini 무료 API로 모둠 의견 AI 정리 (doPost, action=ai)  ※ API 키는 이 스크립트 안에만 보관되어 화면에 노출되지 않습니다.
  *  3) 결과를 새 시트 탭에 저장 (doPost, action=saveResults)
+ *  4) 접속 비밀번호 잠금 (doPost, action=devUnlock / devCheck): 비밀번호가 맞으면 기기별 임시키를 발급해 '기기' 탭에 기록
  *
  * 처음 한 번: 상단 함수 선택에서 setup 을 골라 [실행] → 권한 허용 → '명단', '이동교실' 탭이 만들어집니다.
  * Gemini 키: [프로젝트 설정(톱니바퀴)] > [스크립트 속성] > 속성 GEMINI_API_KEY / 값 = 발급받은 키
+ * 접속 비밀번호: 같은 곳 [스크립트 속성] > 속성 APP_PASSWORD / 값 = 비밀번호. 비워 두면 잠금 없이 열립니다.
+ *   '기기' 탭의 줄을 지우면 그 기기는 다음 접속 때 비밀번호를 다시 물어봅니다.
  */
 
 const ROSTER_SHEET = '명단';      // 열: 부서 | 직급 | 성명 (교과 열은 쓰지 않음)
 const ROOM_SHEET = '이동교실';     // 열: 모둠 | 교실
+const DEVICE_SHEET = '기기';       // 열: 임시키 | 발급 시각 | 마지막 접속 | 기기 정보 (자동 생성)
+const LOCK_MAX_FAILS = 50;         // 10분 동안 비밀번호를 이만큼 틀리면 10분간 입력을 막음
 // 무료로 쓸 수 있는 Gemini 모델 후보(위에서부터 시도). 모델 이름이 바뀌어도 아래 자동 탐색이 대신 찾습니다.
 // 특정 모델을 쓰고 싶으면 스크립트 속성 GEMINI_MODEL 에 모델 이름을 넣으세요.
 const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
@@ -19,7 +24,10 @@ const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'data';
   try {
-    if (action === 'data') return json_(Object.assign({ ok: true }, readData_()));
+    if (action === 'data') {
+      if (appPassword_() && !devFind_(String(e.parameter.dev || ''))) return json_({ ok: false, error: '접근 권한이 없습니다.' });
+      return json_(Object.assign({ ok: true }, readData_()));
+    }
     if (action === 'ping') return json_({ ok: true, time: new Date().toISOString() });
     return json_({ ok: false, error: '알 수 없는 요청: ' + action });
   } catch (err) {
@@ -33,12 +41,52 @@ function doPost(e) {
     const props = PropertiesService.getScriptProperties();
     const token = props.getProperty('AI_TOKEN');
     if (token && body.token !== token) return json_({ ok: false, error: '토큰이 맞지 않습니다.' });
+    if (body.action === 'devCheck') return json_(devCheck_(body));
+    if (body.action === 'devUnlock') return json_(devUnlock_(body));
     if (body.action === 'ai') return json_(ai_(body));
     if (body.action === 'saveResults') return json_(saveResults_(body));
     return json_({ ok: false, error: '알 수 없는 요청' });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
   }
+}
+
+/* ---------------- 접속 비밀번호 잠금 ---------------- */
+function appPassword_() { return String(PropertiesService.getScriptProperties().getProperty('APP_PASSWORD') || '').trim(); }
+function devSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(DEVICE_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(DEVICE_SHEET);
+    sh.getRange(1, 1, 1, 4).setValues([['임시키', '발급 시각', '마지막 접속', '기기 정보']]).setFontWeight('bold').setBackground('#eef2fd');
+    sh.setFrozenRows(1); sh.setColumnWidth(1, 260); sh.setColumnWidth(4, 420);
+  }
+  return sh;
+}
+function devFind_(tok) {
+  if (!tok || tok.length < 20) return 0;
+  const sh = devSheet_(), n = sh.getLastRow(); if (n < 2) return 0;
+  const v = sh.getRange(2, 1, n - 1, 1).getValues();
+  for (let i = 0; i < v.length; i++) if (String(v[i][0]) === tok) return i + 2;
+  return 0;
+}
+function devCheck_(body) {
+  if (!appPassword_()) return { ok: true, nolock: true };
+  const row = devFind_(String(body.dev || ''));
+  if (!row) return { ok: false, invalid: true };
+  devSheet_().getRange(row, 3).setValue(new Date());
+  return { ok: true };
+}
+function devUnlock_(body) {
+  const pw = appPassword_();
+  if (!pw) return { ok: true, nolock: true };
+  const cache = CacheService.getScriptCache(), fails = parseInt(cache.get('lockFails') || '0', 10);
+  if (fails >= LOCK_MAX_FAILS) return { ok: false, blocked: true };
+  if (String(body.pw || '').trim() !== pw) { cache.put('lockFails', String(fails + 1), 600); return { ok: false, wrong: true }; }
+  const tok = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { devSheet_().appendRow([tok, new Date(), new Date(), String(body.ua || '').slice(0, 300)]); } finally { lock.releaseLock(); }
+  return { ok: true, token: tok };
 }
 
 function json_(obj) {

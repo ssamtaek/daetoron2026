@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="locked">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -37,7 +37,8 @@ window.CONFIG = {
   // 2) Apps Script 웹앱 주소 (https://script.google.com/macros/s/..../exec)
   //    비어 있으면 아래 SAMPLE 명단과 데모 AI로 동작합니다.
   sheetApiUrl: "https://script.google.com/macros/s/AKfycbw7B_se44rOkA2WcrQSR9IL6fzQ2GCnQTmG2nnQ-ZiQhCRU2--kv_THSDb7b1eKAX5a/exec",
-  aiToken: "",                     // Apps Script의 AI_TOKEN과 같게(선택). 비워 두면 사용 안 함.
+  aiToken: "",
+  lock: true,                      // 접속 비밀번호 잠금. 비밀번호는 Apps Script 스크립트 속성 APP_PASSWORD 에만 둡니다(여기에 적지 마세요).                     // Apps Script의 AI_TOKEN과 같게(선택). 비워 두면 사용 안 함.
 
   // 3) 행사 구분값: 리허설과 본행사를 나누고 싶으면 값을 바꾸세요(예: "2026-rehearsal").
   eventId: "2026-daetoron",
@@ -281,6 +282,16 @@ body{position:fixed;inset:0;width:100%}
 .ipk-i{aspect-ratio:1;border:1.5px solid var(--line);border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:inherit}
 .ipk-i svg{width:62%;height:62%}
 .ipk-i.on{border-color:var(--ink);background:var(--pri-l);box-shadow:0 0 0 2px var(--ink)}
+html.locked,html.locked body{background:#fff!important}
+html.locked #app,html.locked .credit,html.locked .demo-badge{display:none!important}
+#lock{position:fixed;inset:0;z-index:9990;background:#fff;display:flex;align-items:center;justify-content:center}
+#lock form{display:flex;gap:8px;align-items:center}
+#lock input{width:180px;font-size:22px;letter-spacing:6px;text-align:center;padding:10px 12px;border:1.5px solid #bbb;border-radius:10px;outline:none;background:#fff;color:#222}
+#lock input:focus{border-color:#555}
+#lock button{width:46px;height:46px;border-radius:10px;border:1.5px solid #bbb;background:#fff;color:#555;font-size:20px;padding:0}
+#lock .lk-msg{position:absolute;top:calc(50% + 40px);left:0;right:0;text-align:center;font-size:13px;color:#a33;min-height:1em}
+#lock.shake form{animation:lkShake .35s}
+@keyframes lkShake{0%,100%{transform:none}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .drawer-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .chalk-lb{font-family:var(--chalk);font-size:32px;color:var(--board-d);line-height:1}
 .drawer-it{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:1.5px solid var(--edge);border-radius:10px;padding:13px 14px;box-shadow:2px 2px 0 rgba(0,0,0,.06)}
@@ -874,7 +885,7 @@ async function tryAdmin() {
    ===================================================================== */
 async function sheetGet() {
   if (!C.sheetApiUrl) return null;
-  const res = await fetch(C.sheetApiUrl + "?action=data", { method: "GET" });
+  const res = await fetch(C.sheetApiUrl + "?action=data&dev=" + encodeURIComponent(localStorage.getItem(LOCK_KEY) || ""), { method: "GET" });
   const j = await res.json(); if (!j.ok) throw new Error(j.error || "시트 오류"); return j;
 }
 async function sheetPost(body) {
@@ -2482,7 +2493,53 @@ applyUI();
 /* =====================================================================
    시작
    ===================================================================== */
+/* ---- 접속 비밀번호 잠금: 흰 화면에 입력란만. 비밀번호 확인은 Apps Script(서버)가 하고, 맞으면 기기별 임시키 발급 ----
+   이미 등록된 기기는 임시키로 바로 열림. 서버가 잠시 응답하지 않으면 등록된 기기는 통과(행사 중 먹통 방지). */
+const LOCK_KEY = "dt_devkey";
+async function lockCall(body) {
+  if (!C.sheetApiUrl) { // 데모: 서버 없이 흉내(데모 비밀번호 0000)
+    if (body.action === "devCheck") return localStorage.getItem("dt_demo_dev") && body.dev === localStorage.getItem("dt_demo_dev") ? { ok: true } : { ok: false, invalid: true };
+    if (String(body.pw) !== "0000") return { ok: false, wrong: true };
+    const t = "demo" + Math.random().toString(36).slice(2) + Date.now().toString(36) + "xxxxxxxx"; localStorage.setItem("dt_demo_dev", t); return { ok: true, token: t };
+  }
+  const res = await fetch(C.sheetApiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: C.aiToken, ...body }) });
+  return res.json();
+}
+async function gate() {
+  const h = document.documentElement;
+  if (C.lock === false) { h.classList.remove("locked"); return; }
+  const tok = localStorage.getItem(LOCK_KEY) || "";
+  if (tok && sessionStorage.getItem("dt_unl") === tok) { h.classList.remove("locked"); return; }
+  let r = null; try { r = await lockCall({ action: "devCheck", dev: tok }); } catch (e) { r = null; }
+  if (r && r.ok) { if (tok) sessionStorage.setItem("dt_unl", tok); h.classList.remove("locked"); return; }
+  if (r && !r.invalid && !r.wrong) { h.classList.remove("locked"); return; }      // 서버가 잠금 기능을 모름(예전 Code.gs) → 잠금 없이
+  if (!r && tok) { sessionStorage.setItem("dt_unl", tok); h.classList.remove("locked"); return; } // 서버 응답 없음 + 등록된 기기
+  if (tok) localStorage.removeItem(LOCK_KEY);
+  await new Promise(done => showLock(done));
+  h.classList.remove("locked");
+}
+function showLock(done) {
+  const title = document.title; document.title = "\u200b";
+  const el = document.createElement("div"); el.id = "lock";
+  el.innerHTML = `<form autocomplete="off"><input type="password" inputmode="numeric" maxlength="20" aria-label="비밀번호" autocomplete="off"><button type="submit" aria-label="확인">→</button></form><div class="lk-msg"></div>`;
+  document.body.appendChild(el);
+  const inp = $("input", el), msg = $(".lk-msg", el), btn = $("button", el);
+  setTimeout(() => inp.focus(), 50);
+  $("form", el).onsubmit = async e => {
+    e.preventDefault(); const pw = inp.value.trim(); if (!pw || btn.disabled) return;
+    btn.disabled = true; msg.textContent = "";
+    let r = null; try { r = await lockCall({ action: "devUnlock", pw, ua: navigator.userAgent }); } catch (err) { r = null; }
+    btn.disabled = false;
+    if (r && r.ok) {
+      if (r.token) { localStorage.setItem(LOCK_KEY, r.token); sessionStorage.setItem("dt_unl", r.token); }
+      el.remove(); document.title = title; done(); return;
+    }
+    if (r && r.wrong) { inp.value = ""; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); inp.focus(); return; }
+    msg.textContent = r && r.blocked ? "잠시 후 다시 시도해 주세요." : navigator.onLine === false ? "인터넷에 연결되어 있지 않습니다." : "알 수 없는 오류입니다.";
+  };
+}
 async function boot() {
+  await gate();
   try { await initDB(); }
   catch (e) { app.innerHTML = `<div class="phone"><div class="card" style="margin:20px">⚠️ 서버 연결에 실패했습니다.<br><span class="small muted">${esc(e.message)}</span><br><br><button class="btn" onclick="location.reload()">다시 시도</button></div></div>`; return; }
   if (S.demo) { const b = document.createElement("div"); b.className = "demo-badge"; b.textContent = "데모 모드 (Firebase 미설정)"; document.body.appendChild(b); }
