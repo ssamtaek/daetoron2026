@@ -293,6 +293,10 @@ html.locked #app,html.locked .credit,html.locked .demo-badge{display:none!import
 #lock.shake form{animation:lkShake .35s}
 @keyframes lkShake{0%,100%{transform:none}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 html.offline .op-list{display:none}
+.tgl{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--ink);background:#fff;border-radius:999px;padding:5px 14px 5px 6px;font-weight:800;font-size:14px;cursor:pointer}
+.tgl i{width:34px;height:20px;border-radius:999px;background:#cfccc4;position:relative;transition:background .2s}
+.tgl i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.tgl.on{background:var(--pri-l)}.tgl.on i{background:var(--pri)}.tgl.on i::after{left:16px}
 .drawer-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .chalk-lb{font-family:var(--chalk);font-size:32px;color:var(--board-d);line-height:1}
 .drawer-it{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:1.5px solid var(--edge);border-radius:10px;padding:13px 14px;box-shadow:2px 2px 0 rgba(0,0,0,.06)}
@@ -1204,7 +1208,7 @@ async function join(p) {
   if (phase() === "voting" && !offline()) throw new Error("VOTE_LOCK");
   const pid = p.guest ? "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : hashId([p.dept, p.name, p.rank, p.subject].join("|"));
   const exist = S.participants[pid]; // 서버 재조회 없이 실시간 목록 사용(네트워크가 느려도 멈추지 않게)
-  const rec = { dept: p.dept, name: p.name, rank: p.rank || "", subject: p.subject || "", guest: !!p.guest, away: false, session: DEVICE };
+  const rec = { dept: p.dept, name: p.name, rank: p.rank || "", subject: p.subject || "", guest: !!p.guest, away: false, session: DEVICE, offline: null };
   if (!exist || !exist.joinedAt) rec.joinedAt = TS;
   const upd = {}; for (const k in rec) upd[`participants/${pid}/${k}`] = rec[k];
   let failed = null;
@@ -1958,7 +1962,7 @@ function renderAdmin(force) {
   }
   const ph = phase();
   $("#aPhase").innerHTML = PHASES.map(([k, l]) => `<span data-ph="${k}" class="${k === ph ? "on" : ""}" style="cursor:pointer">${l}</span>`).join("");
-  $("#aCount").textContent = `참석 ${Object.keys(S.participants).length}명`;
+  $("#aCount").textContent = `참석 ${Object.keys(S.participants).filter(id => !notJoined(id)).length}명`;
   const main = { lobby: "▶ 대토론회 시작 (제비뽑기)", grouping: "✔ 모둠 확정", discussion: "🗳 투표 시작", voting: "■ 투표 마감", results: "🏆 결과 발표 화면" }[ph];
   $("#aMain").textContent = main;
   $$(".anav button").forEach(b => b.classList.toggle("on", b.dataset.at === S.atab));
@@ -2054,16 +2058,30 @@ async function setPhaseManual(p) {
 }
 
 /* ---- 참석자 ---- */
+// 미참여자: 시트 명단 중 입장 기록이 없는 분(오프라인 모드에서 편성만 된 분 포함)
+const notJoined = id => { const p = S.participants[id]; return !p || (p.offline && p.session === false); };
 function aPeople(body) {
-  const ids = Object.keys(S.participants).sort(byJoin);
+  const ids = Object.keys(S.participants).filter(id => !notJoined(id)).sort(byJoin);
+  const absent = S.roster.filter(p => notJoined(rosterPid(p)));
+  const showAbs = sessionStorage.getItem("dt_absent") === "1";
   const cnt = { green: 0, yellow: 0, gray: 0, red: 0 }; ids.forEach(id => cnt[statusOf(id)]++);
-  body.innerHTML = `<h2>참석자 현황 <span class="muted small">(입장 순서)</span></h2>
+  const head = `<div class="row" style="align-items:center;margin-bottom:10px"><h2 style="margin:0">${showAbs ? "미참여자" : "참석자 현황"} <span class="muted small">${showAbs ? "(시트 명단 순서)" : "(입장 순서)"}</span></h2><span class="grow"></span>
+    <button class="tgl ${showAbs ? "on" : ""}" id="absTog" role="switch" aria-checked="${showAbs}"><i></i>미참여자 보기 <b>${absent.length}명</b></button></div>`;
+  if (showAbs) {
+    body.innerHTML = head + `<table class="tb"><thead><tr><th>번호</th><th>소속 · 성명</th><th>모둠</th></tr></thead><tbody>
+      ${absent.map((p, i) => { const id = rosterPid(p); return `<tr><td class="rank">${i + 1}</td><td><b>${esc(display(p))}</b></td><td>${S.assign[id] ? S.assign[id] + "모둠" : "-"}</td></tr>`; }).join("") || `<tr><td colspan="3" class="muted" style="text-align:center;padding:30px">모든 분이 입장하셨습니다.</td></tr>`}
+      </tbody></table>`;
+    $("#absTog").onclick = () => { sessionStorage.setItem("dt_absent", ""); renderAdmin(); };
+    body.onclick = null; return;
+  }
+  body.innerHTML = head + `
     <div class="stat"><div class="s">전체<b>${ids.length}</b></div>${Object.entries(STATUS_LABEL).map(([k, l]) => `<div class="s"><i class="dot ${k}"></i> ${l}<b>${cnt[k]}</b></div>`).join("")}</div>
     <table class="tb"><thead><tr><th>순위</th><th>상태</th><th>소속 · 성명</th><th>모둠</th><th>입장 시각</th><th></th></tr></thead><tbody>
     ${ids.map((id, i) => { const p = S.participants[id], st = statusOf(id); return `<tr><td class="rank">${i + 1}</td><td><i class="dot ${st}" title="${STATUS_LABEL[st]}"></i> <span class="small muted">${STATUS_LABEL[st]}</span></td>
       <td><b>${esc(display(p))}${picon(id)}</b>${p.guest ? ' <span class="pill warn">기타</span>' : ""}${p.test ? ' <span class="pill">테스트</span>' : ""}</td><td>${S.assign[id] ? S.assign[id] + "모둠" : "-"}</td><td>${fmtTime(p.joinedAt)}</td>
       <td><button class="btn ghost sm" data-del="${id}">삭제</button></td></tr>`; }).join("") || `<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">아직 입장한 사람이 없습니다.</td></tr>`}
     </tbody></table>`;
+  $("#absTog").onclick = () => { sessionStorage.setItem("dt_absent", "1"); renderAdmin(); };
   body.onclick = async e => {
     const b = e.target.closest("[data-del]"); if (!b) return; const p = S.participants[b.dataset.del];
     if (await confirmBox("참석자 삭제", `<b>${esc(display(p))}</b>을(를) 참석자 목록에서 삭제합니다. (잘못 입장한 경우)`, "삭제", "danger"))
