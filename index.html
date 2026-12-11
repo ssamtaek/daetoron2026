@@ -613,6 +613,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .rwing .rw-sec{padding-bottom:8px;border-bottom:1px dashed var(--line)}
 .rwing .rw-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rwing .rw-grid .btn{padding-left:4px;padding-right:4px}
 .rwing .rw-st{line-height:1.5}
+.rwing .rw-stop{width:100%}.rwing .rw-stop:disabled{opacity:.45}
 .rwing .rw-log{flex:1;min-height:60px;overflow-y:auto;font-size:12px;line-height:1.55;background:var(--cream2);border:1.5px solid var(--edge);border-radius:8px;padding:6px 8px}
 .rwing select{font-size:13px}
 .ui-tablet .rwing{margin-right:-14px;flex-basis:250px}
@@ -2785,16 +2786,23 @@ const pickOne = a => a[Math.floor(Math.random() * a.length)];
 const bots = () => Object.keys(S.participants).filter(id => S.participants[id] && S.participants[id].test && S.participants[id].session !== false).sort(byJoin);
 const botNick = id => { const p = S.participants[id] || {}; return (p.nick || (p.anon ? "익명의 " + p.anon : "익명")).slice(0, 12); };
 const botRole = id => { const p = S.participants[id] || {}; const r = rankLabel(p.rank); return isHead(p) ? r : `${p.dept || ""} ${r}`.trim(); };
-const rhWait = ms => sleep(ms / RH.speed);
+const RH_STOP = "RH_STOP";
+const rhCheck = () => { if (RH.abort) throw new Error(RH_STOP); };
+const rhWait = async ms => { const end = Date.now() + ms / RH.speed; rhCheck(); while (Date.now() < end) { await sleep(Math.min(200, end - Date.now())); rhCheck(); } };
 function rhLog(t) { RH.log.unshift({ t, at: Date.now() }); RH.log = RH.log.slice(0, 40); paintRh(); }
 let rhQ = Promise.resolve();
 function rhAI(prompt, fallback) {
   const run = async () => {
-    if (!C.sheetApiUrl) { await sleep(500); RH.calls++; paintRh(); return fallback(); }
-    const wait = RH.lastAI + RH_GAP - Date.now(); if (wait > 0) await sleep(wait);
+    rhCheck();
+    if (!C.sheetApiUrl) { await sleep(500); rhCheck(); RH.calls++; paintRh(); return fallback(); }
+    while (RH.lastAI + RH_GAP > Date.now()) { await sleep(Math.min(200, RH.lastAI + RH_GAP - Date.now())); rhCheck(); }
     RH.lastAI = Date.now(); RH.calls++; paintRh();
+    let raw;
+    try { raw = await callAI(prompt, true); } catch (e) { raw = null; RH.err = String(e && e.message || e).slice(0, 120); }
+    rhCheck();
     try {
-      const t = String(await callAI(prompt, true) || "").replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
+      if (raw === null) throw new Error(RH.err);
+      const t = String(raw || "").replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
       const j = JSON.parse(t); RH.err = ""; return j;
     } catch (e) { RH.fails++; RH.err = String(e && e.message || e).slice(0, 120); rhLog("⚠ AI 응답 실패: 예시 문장으로 대신했습니다"); return fallback(); }
     finally { RH.lastAI = Date.now(); }
@@ -2972,9 +2980,9 @@ async function rhVote(count) {
 }
 async function rhRun(label, fn) {
   if (RH.busy) { toast(`'${RH.busy}' 진행 중입니다.`); return; }
-  RH.busy = label; paintRh();
-  try { await fn(); } catch (e) { rhLog("⚠ " + label + " 중 오류"); console.warn(e); }
-  finally { RH.busy = ""; paintRh(); }
+  RH.busy = label; RH.abort = false; paintRh();
+  try { await fn(); } catch (e) { if (e && e.message === RH_STOP) rhLog(`■ ${label} 중지`); else { rhLog("⚠ " + label + " 중 오류"); console.warn(e); } }
+  finally { RH.busy = ""; RH.abort = false; paintRh(); }
 }
 // 자동 진행: 단계에 맞는 행동을 한 번에 하나씩
 async function rhAutoStep() {
@@ -2995,6 +3003,10 @@ async function rhAutoStep() {
   }
   if (ph === "voting" && bots().some(id => !S.votes[id])) return rhRun("투표", () => rhVote(4));
 }
+function rhStop() {
+  if (RH.auto) rhSetAuto(false);
+  if (RH.busy) { RH.abort = true; paintRh(); }
+}
 function rhSetAuto(on) {
   RH.auto = on; sessionStorage.setItem("dt_rh_auto", on ? "1" : "");
   clearInterval(RH.timer); RH.timer = null;
@@ -3011,6 +3023,7 @@ function rhWingHTML() {
       <button class="btn sm sec" data-rh="chat">💬 채팅</button><button class="btn sm sec" data-rh="don">🎁 후원</button><button class="btn sm sec" data-rh="words">☁️ 한마디</button>
       <button class="btn sm sec" data-rh="op">✍️ 개인 의견</button><button class="btn sm sec" data-rh="draft">📝 결과물</button><button class="btn sm sec" data-rh="submit">📤 제출</button>
       <button class="btn sm sec" data-rh="vote">🗳 투표</button></div>
+    <button class="btn sm danger rw-stop" id="rwStop">■ 중지</button>
     <div class="rw-st small" id="rwSt"></div>
     <div class="rw-log" id="rwLog"></div></div>`;
 }
@@ -3023,6 +3036,7 @@ function paintRh() {
     $("#rwAdd").onclick = () => rhRun("입장", () => rhAddBots(Math.max(1, Math.min(80, +$("#rwN").value || 20))));
     $("#rwDel").onclick = async () => { if (!(await confirmBox("가상 참가자 내보내기", "가상 참가자와 그분들이 쓴 채팅·한마디·의견·결과물·투표를 모두 지웁니다.", "지우기", "danger"))) return; rhRun("정리", async () => { const n = await rhClear(); rhLog(`🧹 가상 참가자 ${n}명과 기록 삭제`); }); };
     $("#rwAuto").onclick = () => rhSetAuto(!RH.auto);
+    $("#rwStop").onclick = rhStop;
     $("#rwSpd").value = String(RH.speed); $("#rwSpd").onchange = e => { RH.speed = +e.target.value || 1; sessionStorage.setItem("dt_rh_speed", RH.speed); };
     $$("[data-rh]", w).forEach(b => b.onclick = () => {
       const k = b.dataset.rh, nb = bots().length;
@@ -3037,7 +3051,8 @@ function paintRh() {
   const a = $("#rwAuto"); a.textContent = RH.auto ? "⏸ 자동 진행 끄기" : "▶ 자동 진행"; a.classList.toggle("acc", RH.auto);
   $$("[data-rh]", w).forEach(b => b.disabled = !!RH.busy || !nb);
   $("#rwAdd").disabled = $("#rwDel").disabled = !!RH.busy;
-  $("#rwSt").innerHTML = `${RH.busy ? `<span class="spin"></span> ${esc(RH.busy)} 중…` : "대기 중"} · AI 호출 ${RH.calls}회${RH.fails ? ` · 실패 ${RH.fails}회` : ""}${C.sheetApiUrl ? "" : " (데모: 예시 문장)"}${RH.err ? `<br><span style="color:var(--away)">${esc(RH.err)}</span>` : ""}`;
+  { const sb = $("#rwStop"); sb.disabled = !(RH.busy || RH.auto) || RH.abort; sb.textContent = RH.abort ? "중지하는 중…" : "■ 중지"; }
+  $("#rwSt").innerHTML = `${RH.busy ? `<span class="spin"></span> ${esc(RH.busy)} ${RH.abort ? "중지하는 중" : "중"}…` : "대기 중"} · AI 호출 ${RH.calls}회${RH.fails ? ` · 실패 ${RH.fails}회` : ""}${C.sheetApiUrl ? "" : " (데모: 예시 문장)"}${RH.err ? `<br><span style="color:var(--away)">${esc(RH.err)}</span>` : ""}`;
   const lg = RH.log.map(l => `<div><span class="muted">${new Date(l.at).toTimeString().slice(0, 8)}</span> ${esc(l.t)}</div>`).join("");
   const el = $("#rwLog"); if (el.innerHTML !== lg) el.innerHTML = lg;
 }
@@ -3049,7 +3064,7 @@ async function rhToggle() {
   const n = Object.values(S.participants).filter(p => p && p.test).length;
   const v = await modal({ title: "리허설 모드 끄기", html: n ? `가상 참가자 ${n}명과 그분들이 쓴 기록(채팅·한마디·의견·결과물·투표)도 지우시겠습니까?` : "리허설 모드를 끕니다.", buttons: n ? [{ label: "취소", value: 0, cls: "ghost" }, { label: "끄기만", value: 1, cls: "sec" }, { label: "끄고 기록 지우기", value: 2, cls: "danger" }] : [{ label: "취소", value: 0, cls: "ghost" }, { label: "끄기", value: 1 }] });
   if (!v) return;
-  if (RH.auto) rhSetAuto(false);
+  rhStop();
   if (v === 2) { const k = await rhClear(); toast(`리허설 기록을 지웠습니다(가상 참가자 ${k}명).`); }
   await DB.set("state/rehearsal", null); if (v !== 2) toast("리허설 모드를 껐습니다.");
 }
