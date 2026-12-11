@@ -1136,8 +1136,8 @@ function renderEntry() {
     const dup = pid && S.participants[pid];
     body = `<div class="card"><div class="step">3단계 · 확인</div><h3>본인이 맞으신가요?</h3>
       <div class="confirm-name">${esc(display(p))}</div>
-      ${(phase() === "voting" && !offline()) ? `<p class="pill bad" style="display:block;text-align:center;padding:8px;line-height:1.5">투표 중에는 새로 접속하실 수 없습니다.<br>투표가 끝난 뒤 다시 시도해 주세요.</p>` : dup && dup.session ? `<p class="pill warn" style="display:block;text-align:center;padding:8px;line-height:1.5">다른 기기에서 접속 중인 성함입니다.<br>입장하시면 그 기기는 자동으로 로그아웃됩니다.</p>` : ""}
-      <button class="btn big" id="eJoin" ${(phase() === "voting" && !offline()) ? "disabled" : ""}>입장완료</button>
+      ${voteBlocked(p) ? `<p class="pill bad" style="display:block;text-align:center;padding:8px;line-height:1.5">투표 중에는 처음 접속하실 수 없습니다.<br>투표가 끝난 뒤 다시 시도해 주세요.</p>` : dup && dup.session ? `<p class="pill warn" style="display:block;text-align:center;padding:8px;line-height:1.5">다른 기기에서 접속 중인 성함입니다.<br>입장하시면 그 기기는 자동으로 로그아웃됩니다.</p>` : ""}
+      <button class="btn big" id="eJoin" ${voteBlocked(p) ? "disabled" : ""}>입장완료</button>
       <p class="pill bad hidden" id="joinErr" style="display:block;margin-top:10px;padding:8px;line-height:1.5"></p>
       <div style="text-align:center;margin-top:8px"><button class="link" data-back="1">← 다시 선택</button></div></div>`;
   }
@@ -1158,7 +1158,7 @@ function renderEntry() {
       t.disabled = true; t.textContent = "입장 중…";
       await join(S.entry.person).catch(err => {
         t.disabled = false; t.textContent = "입장완료";
-        const box = $("#joinErr"); if (box) { box.classList.remove("hidden"); box.textContent = String(err && err.message) === "VOTE_LOCK" ? "투표 중에는 새로 접속하실 수 없습니다. 투표가 끝난 뒤 다시 시도해 주세요." : "입장하지 못했습니다. " + errText(err) + " 다시 눌러 주세요."; }
+        const box = $("#joinErr"); if (box) { box.classList.remove("hidden"); box.textContent = String(err && err.message) === "VOTE_LOCK" ? "투표 중에는 처음 접속하실 수 없습니다. 투표가 끝난 뒤 다시 시도해 주세요." : "입장하지 못했습니다. " + errText(err) + " 다시 눌러 주세요."; }
       });
     }
   };
@@ -1199,7 +1199,9 @@ function errText(e) {
 // 같은 이름으로 다른 기기가 로그인하면 session 이 바뀌고, 기존 기기는 이를 보고 스스로 로그아웃합니다.
 // 로그아웃(접속 끊기)은 session 만 지우므로 의견·투표·숫자·모둠 배정은 계정에 그대로 남습니다.
 const DEVICE = (() => { try { let d = localStorage.getItem("dt_dev"); if (!d) { d = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem("dt_dev", d); } return d; } catch (e) { return "d" + Math.random().toString(36).slice(2, 10); } })();
-// 투표 중에는 새 접속(재접속 포함)을 막습니다(중복 투표 방지). 단계가 바뀌면 확인 화면을 다시 그립니다.
+// 투표 중(온라인 모드)에는 한 번도 접속한 적 없는 분과 '기타(직접 입력)' 접속만 막습니다.
+// 접속 이력이 있는 분은 다른 기기·접속 끊기 후에도 다시 로그인 가능(같은 이름은 기존 기기를 내보내므로 중복 투표 없음).
+const voteBlocked = p => !!p && phase() === "voting" && !offline() && (!!p.guest || notJoined(rosterPid(p)));
 let entryVoteLock = null;
 // 입장 화면 이름 카드: 이미 입장한 분은 상태에 따라 테두리가 은은하게 빛남(접속 중 초록, 잠시 끊김·자리비움 노랑)
 const rosterPid = p => hashId([p.dept, p.name, p.rank, p.subject].join("|"));
@@ -1225,14 +1227,14 @@ function patchNameBtns() {
   });
 }
 setInterval(() => { if ($(".namebtn[data-np]")) patchNameBtns(); }, 10000);
-function patchEntry() { patchNameBtns(); const v = phase() === "voting" && !offline(); if (entryVoteLock !== null && entryVoteLock !== v && S.entry.step === 3) renderEntry(); entryVoteLock = v; }
+function patchEntry() { patchNameBtns(); const v = voteBlocked(S.entry.person); if (entryVoteLock !== null && entryVoteLock !== v && S.entry.step === 3) renderEntry(); entryVoteLock = v; }
 function kickedOut() {
   S.pid = null; phoneKey = ""; try { localStorage.removeItem(LS_PID); } catch (e) { }
   S.entry = { step: 1 }; renderEntry();
   modal({ title: "로그아웃되었습니다", html: "다른 기기에서 같은 성함으로 접속하셔서 이 기기는 로그아웃되었습니다.<br>작성하신 내용은 그대로 남아 있습니다." });
 }
 async function join(p) {
-  if (phase() === "voting" && !offline()) throw new Error("VOTE_LOCK");
+  if (voteBlocked(p)) throw new Error("VOTE_LOCK");
   const pid = p.guest ? "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : hashId([p.dept, p.name, p.rank, p.subject].join("|"));
   const exist = S.participants[pid]; // 서버 재조회 없이 실시간 목록 사용(네트워크가 느려도 멈추지 않게)
   const rec = { dept: p.dept, name: p.name, rank: p.rank || "", subject: p.subject || "", guest: !!p.guest, away: false, session: DEVICE, offline: null };
