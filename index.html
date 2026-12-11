@@ -92,7 +92,8 @@ window.CONFIG = {
       "Claude (Anthropic) · Claude Code",
       "GitHub · GitHub Pages",
       "Firebase Realtime Database",
-      "Firebase Authentication (익명 로그인)",
+      "Firebase Authentication (익명·구글 로그인)",
+      "Firebase Local Emulator Suite · Playwright (보안 규칙·화면 시험)",
       "Google Sheets",
       "Google Apps Script",
       "Google Gemini API (Google AI Studio)",
@@ -836,7 +837,7 @@ class FireDB {
   onOffset(cb) { this.m.onValue(this.m.ref(this.db, ".info/serverTimeOffset"), s => cb(s.val() || 0)); }
   presence(pid) {
     const pr = this.r("presence/" + pid);
-    this.onConnected(c => { if (c) this.m.onDisconnect(pr).set({ online: false, at: TS }).then(() => this.m.set(pr, { online: true, at: TS })); });
+    this.onConnected(c => { if (c) this.m.onDisconnect(pr).set({ online: false, at: TS }).then(() => this.m.set(pr, { online: true, at: TS })).catch(e => console.warn(e)); });   // 다른 기기로 넘어간 성함이면 규칙에 막힘(오류 띠 없이 무시)
   }
 }
 class MockDB {
@@ -881,7 +882,8 @@ class MockDB {
     addEventListener("pageshow", go);
   }
 }
-let DB;
+let DB, AUTH = null, AUTHM = null;   // Firebase 인증(익명: 참가자, 구글: 관리자)
+const myUid = () => (AUTH && AUTH.currentUser ? AUTH.currentUser.uid : null);
 async function initDB() {
   const fb = C.firebase || {};
   if (!fb.apiKey) { DB = new MockDB("dt_mock_" + C.eventId); S.demo = true; return; }
@@ -889,7 +891,9 @@ async function initDB() {
   const [appm, dbm, authm] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-database.js"), C.useAnonymousAuth ? import(base + "firebase-auth.js") : null]);
   const fapp = appm.initializeApp(fb);
   if (authm) {
-    try { await authm.signInAnonymously(authm.getAuth(fapp)); }
+    AUTHM = authm; AUTH = authm.getAuth(fapp);
+    // 관리자 기기에 남아 있는 구글 로그인은 그대로 쓰고, 로그인 기록이 없을 때만 익명 로그인
+    try { await AUTH.authStateReady(); if (!AUTH.currentUser) await authm.signInAnonymously(AUTH); }
     catch (e) { throw new Error("Firebase 익명 로그인 실패: Authentication에서 '익명' 로그인을 사용 설정했는지 확인하세요. (" + e.code + ")"); }
   }
   DB = new FireDB(dbm.getDatabase(fapp), dbm, "events/" + C.eventId);
@@ -967,9 +971,25 @@ async function tryAdmin() {
     const v = await modal({ title: "관리자 확인", html: "비밀번호를 입력하세요.", input: { type: "password" }, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "확인", value: true }] });
     if (v === false) return; if (v !== C.admin.pin) { toast("비밀번호가 맞지 않습니다."); return; }
   }
+  if (!(await adminSignIn(true))) return;
   S.admin = true; sessionStorage.setItem("dt_admin_" + C.eventId, "1");
   startAdminSubs(); renderAdmin(true);
-  if (!S.roster.length || S.rosterSource !== "db") syncRosterFromSheet(true);
+  syncRosterFromSheet(true);
+}
+
+// 관리자 확인: 보안 규칙의 admins/{uid} 에 등록된 구글 계정인지. popup=true 이면 필요할 때 구글 로그인 창을 띄움
+async function isAdminUid() { const u = myUid(); return !!u && (await DB.m.get(DB.m.ref(DB.db, "admins/" + u)).catch(() => null))?.val() === true; }
+async function adminSignIn(popup) {
+  if (S.demo || !AUTH) return true;
+  const u = AUTH.currentUser;
+  if (u && !u.isAnonymous && await isAdminUid()) return true;
+  if (!popup) return false;
+  try { await AUTHM.signInWithPopup(AUTH, new AUTHM.GoogleAuthProvider()); }
+  catch (e) { toast(/popup-closed|cancelled-popup/.test(e.code || "") ? "구글 로그인을 취소했습니다." : "구글 로그인에 실패했습니다. " + errText(e), 4000); return false; }   // 실패·취소 때는 기존 익명 로그인이 그대로 남음
+  if (await isAdminUid()) return true;
+  await modal({ title: "관리자로 등록되지 않은 계정", html: `Firebase 콘솔 > Realtime Database 에서 <b>admins/${esc(myUid())}</b> 값을 <b>true</b> 로 추가한 뒤 다시 시도하세요.` });
+  await AUTHM.signOut(AUTH).catch(() => { }); location.reload();   // 다시 익명으로 시작
+  return false;
 }
 
 /* =====================================================================
@@ -989,11 +1009,22 @@ async function sheetPost(body) {
   const j = await res.json(); if (!j.ok) throw new Error(j.error || "Apps Script 오류"); return j;
 }
 const normRoster = arr => (Array.isArray(arr) ? arr : Object.values(arr || {})).filter(p => p && p.name).map(p => ({ subject: "", dept: String(p.dept || "").trim(), rank: String(p.rank || "").trim(), name: String(p.name || "").trim() }));
+// 명단은 Firebase에 두지 않습니다. 비밀번호를 통과한 기기만 Apps Script에서 받아 이 화면 메모리에만 둡니다.
 async function loadRoster() {
-  const r = await DB.get("roster");
-  if (r && normRoster(r).length) { S.roster = normRoster(r); S.rosterSource = "db"; return; }
-  try { const d = await sheetGet(); if (d) { S.roster = normRoster(d.roster); S.rosterSource = "sheet"; return; } } catch (e) { console.warn(e); }
-  S.roster = SAMPLE_ROSTER; S.rosterSource = "sample";
+  if (!C.sheetApiUrl) { S.roster = SAMPLE_ROSTER; S.rosterSource = "sample"; return; }
+  for (let i = 0; i < 4; i++) {   // 동시 접속이 몰려 Apps Script가 잠시 응답하지 못하면 1-3초 간격으로 다시 시도
+    try { const d = await sheetGet(); S.roster = normRoster(d.roster); S.rosterSource = "sheet"; return; }
+    catch (e) { console.warn(e); if (/접근 권한/.test(e.message || "")) break; }
+    if (i < 3) await sleep(1000 * (i + 1));
+  }
+  S.roster = []; S.rosterSource = "none";   // 오프라인 모드(비밀번호 생략)는 아래 rosterFromParts 로 이름 목록을 만듦
+}
+// 오프라인 모드: 진행자가 편성하며 만든 참가자 기록(시트 명단 전체)으로 입장 화면 이름 목록을 만듦
+function rosterFromParts() {
+  if (S.rosterSource !== "none" && S.rosterSource !== "parts") return;
+  const list = Object.values(S.participants || {}).filter(q => q && q.name && !q.guest && !q.test).map(q => ({ subject: "", dept: q.dept || "", rank: q.rank || "", name: q.name }));
+  const before = JSON.stringify(S.roster); S.roster = list; S.rosterSource = list.length ? "parts" : "none";
+  if (before !== JSON.stringify(list) && !S.admin && !S.pid && S.entry.step === 1 && $(".entry")) renderEntry();
 }
 let syncBusy = false;
 async function syncRosterFromSheet(silent) {
@@ -1001,8 +1032,8 @@ async function syncRosterFromSheet(silent) {
     let roster, rooms = {};
     if (C.sheetApiUrl) { const d = await sheetGet(); roster = normRoster(d.roster); (d.rooms || []).forEach(x => { if (x.group) rooms["g" + x.group] = x.room; }); }
     else { roster = SAMPLE_ROSTER; for (let i = 1; i <= 12; i++) rooms["g" + i] = `${Math.ceil(i / 4)}학년 ${((i - 1) % 4) + 1}반 (샘플)`; }
-    await DB.update({ roster, rooms });
-    S.roster = roster; S.rosterSource = "db";
+    await DB.update({ rooms, roster: null });   // 예전에 Firebase에 복사해 둔 명단이 있으면 지움
+    S.roster = roster; S.rosterSource = C.sheetApiUrl ? "sheet" : "sample";
     if (!silent) toast(`명단 ${roster.length}명, 교실 ${Object.keys(rooms).length}개를 불러왔습니다.`);
     if (S.admin) renderAdmin();
   } catch (e) { toast("시트 불러오기 실패: " + e.message, 4000); }
@@ -1032,6 +1063,7 @@ function subscribeMine() {
   myVoteUnsub = DB.on("votes/" + S.pid, v => { S.myVote = v; onData("myVote"); });
 }
 function onData(kind) {
+  if (kind === "participants") rosterFromParts();
   if (kind === "state") { syncCats(); document.documentElement.classList.toggle("offline", offline()); refreshConn(); }
   if (menuLive && (kind === "participants" || kind === "presence" || kind === "state" || kind === "assign" || kind === "rooms")) menuLive();
   if (S.admin) { adminOnData(kind); return; }
@@ -1224,7 +1256,8 @@ function renderEntry() {
   if (E.step === 1) {
     body = `<div class="card"><div class="step">1단계</div><h3>소속 부서를 선택해 주세요</h3>
       <div class="grid2">${depts().map(d => `<button class="choice" data-dept="${esc(d)}">${esc(d)}</button>`).join("")}
-      <button class="choice etc" data-etc="1">기타(직접 입력)</button></div></div>`;
+      <button class="choice etc" data-etc="1">기타(직접 입력)</button></div>
+      ${S.rosterSource === "none" && !offline() ? `<p class="pill warn" style="display:block;text-align:center;padding:8px;margin-top:12px">명단을 불러오지 못했습니다. <button class="link" data-reroster="1">다시 시도</button></p>` : ""}</div>`;
   } else if (E.step === 2) {
     const list = S.roster.filter(p => p.dept === E.dept);
     const reBtn = `<button class="btn acc btn-redept" data-back="1">← 부서 다시 선택</button>`;
@@ -1254,6 +1287,7 @@ function renderEntry() {
     <p class="pill warn hidden" id="netWarn" style="display:block;text-align:center;padding:8px;line-height:1.5">서버에 연결되지 않고 있습니다. 알 수 없는 오류입니다.</p></div>${panelFoot()}</div>`;
   app.onclick = async e => {
     const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.reroster) { t.disabled = true; await loadRoster(); rosterFromParts(); renderEntry(); return; }
     if (t.dataset.dept) { S.entry = { step: 2, dept: t.dataset.dept }; renderEntry(); scrollInnerTop(); }
     else if (t.dataset.etc) { if (S.entry.step === 1 && adArmed()) { adClicks = 0; adTyped = ""; tryAdmin(); return; } S.entry = { step: "etc", dept: S.entry.dept }; renderEntry(); }
     else if (t.dataset.back) { S.entry = { step: 1 }; renderEntry(); }
@@ -1346,6 +1380,7 @@ async function join(p) {
   const pid = p.guest ? "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : hashId([p.dept, p.name, p.rank, p.subject].join("|"));
   const exist = S.participants[pid]; // 서버 재조회 없이 실시간 목록 사용(네트워크가 느려도 멈추지 않게)
   const rec = { dept: p.dept, name: p.name, rank: p.rank || "", subject: p.subject || "", guest: !!p.guest, away: false, session: DEVICE, offline: null };
+  if (myUid()) rec.uid = myUid();   // 보안 규칙: 이 uid 의 기기만 이 분의 의견·투표 등을 쓸 수 있음
   if (!exist || !exist.joinedAt) rec.joinedAt = TS;
   const upd = {}; for (const k in rec) upd[`participants/${pid}/${k}`] = rec[k];
   let failed = null;
@@ -1375,6 +1410,7 @@ function renderPhone() {
     if (!$(".entry")) renderEntry(); else patchEntry(); return;
   }
   if (me.session && me.session !== DEVICE) { kickedOut(); return; }
+  if (myUid() && me.session === DEVICE && me.uid !== myUid()) DB.set(`participants/${S.pid}/uid`, myUid()).then(() => { subscribeMine(); DB.presence(S.pid); }).catch(e => console.warn(e));
   if (favOf(S.pid) === null && !offline()) { phoneKey = ""; if (!$(".favpick")) renderFavPick(); else patchFavPick(); return; }
   const ph = phase(), g = myGroup();
   if (!S.tab || S.tabPhase !== ph || (offline() && S.tab === "mine")) { S.tab = defaultTab(ph); S.tabPhase = ph; }
@@ -2716,7 +2752,7 @@ function aSettings(body) {
     <div class="card"><h3>📢 참가자 화면 공지</h3><textarea class="inp" id="sNotice" style="min-height:60px">${esc(S.state.notice || "")}</textarea>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="sNoticeGo">공지 표시</button><button class="btn ghost sm" id="sNoticeClear">공지 지우기</button></div>
       ${S.state.notice && S.state.noticeAt ? `<p class="small muted" style="margin:8px 0 0">게시 중 · ${fmtNoticeAt(S.state.noticeAt)}</p>` : ""}</div>
-    <div class="card"><h3>📋 명단·이동교실</h3><p class="small muted" style="margin:0 0 8px">현재 명단 ${S.roster.length}명 · 출처: ${{ db: "Firebase에 저장된 시트 명단", sheet: "Google 시트", sample: "샘플 명단" }[S.rosterSource] || "-"} · 교실 ${Object.keys(S.rooms).length}개 ${C.sheetApiUrl ? "" : "<b>(sheetApiUrl 미설정: 샘플 사용)</b>"}</p>
+    <div class="card"><h3>📋 명단·이동교실</h3><p class="small muted" style="margin:0 0 8px">현재 명단 ${S.roster.length}명 · 출처: ${{ sheet: "Google 시트(Firebase에 저장 안 함)", sample: "샘플 명단", parts: "참가자 기록", none: "불러오지 못함" }[S.rosterSource] || "-"} · 교실 ${Object.keys(S.rooms).length}개 ${C.sheetApiUrl ? "" : "<b>(sheetApiUrl 미설정: 샘플 사용)</b>"}</p>
       <button class="btn sm" id="sSync" ${syncBusy ? "disabled" : ""}>${syncBusy ? `<span class="spin spin-w"></span> 불러오는 중…` : "시트에서 명단·교실 다시 불러오기"}</button></div>
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sRank">투표 순위 엑셀(CSV)</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
 </div>
@@ -3207,7 +3243,10 @@ async function boot() {
   { const cr = document.createElement("div"); cr.className = "credit"; cr.innerHTML = `<span>created by ${esc(C.credits.by)}</span>`; document.body.appendChild(cr); }
   await loadRoster();
   subscribeCommon();
-  if (sessionStorage.getItem("dt_admin_" + C.eventId)) { S.admin = true; startAdminSubs(); renderAdmin(true); return; }
+  if (sessionStorage.getItem("dt_admin_" + C.eventId)) {
+    if (await adminSignIn(false)) { S.admin = true; startAdminSubs(); renderAdmin(true); return; }
+    sessionStorage.removeItem("dt_admin_" + C.eventId);
+  }
   const pid = localStorage.getItem(LS_PID);
   if (pid) { S.pid = pid; DB.presence(pid); subscribeMine(); }
   else renderEntry();
