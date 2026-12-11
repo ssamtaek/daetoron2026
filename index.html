@@ -2556,6 +2556,9 @@ async function lockCall(body) {
 async function gate() {
   const h = document.documentElement;
   if (C.lock === false) { h.classList.remove("locked"); return; }
+  // 오프라인 모드가 켜져 있으면 비밀번호 없이 열림
+  let off = false; try { off = !!(await DB.get("state/offline")); } catch (e) { }
+  if (off) { h.classList.remove("locked"); return; }
   const tok = localStorage.getItem(LOCK_KEY) || "";
   if (tok && sessionStorage.getItem("dt_unl") === tok) { h.classList.remove("locked"); return; }
   let r = null; try { r = await lockCall({ action: "devCheck", dev: tok }); } catch (e) { r = null; }
@@ -2563,7 +2566,12 @@ async function gate() {
   if (r && !r.invalid && !r.wrong) { h.classList.remove("locked"); return; }      // 서버가 잠금 기능을 모름(예전 Code.gs) → 잠금 없이
   if (!r && tok) { sessionStorage.setItem("dt_unl", tok); h.classList.remove("locked"); return; } // 서버 응답 없음 + 등록된 기기
   if (tok) localStorage.removeItem(LOCK_KEY);
-  await new Promise(done => showLock(done));
+  await new Promise(done => {
+    let fin = false, unsub = null;
+    const finish = () => { if (fin) return; fin = true; if (unsub) unsub(); const el = $("#lock"); if (el) el.remove(); document.title = C.title; done(); };
+    showLock(finish);
+    unsub = DB.on("state/offline", v => { if (v) finish(); });   // 잠금 화면에서 기다리는 중 오프라인 모드가 켜지면 바로 열림
+  });
   h.classList.remove("locked");
 }
 function showLock(done) {
@@ -2587,9 +2595,9 @@ function showLock(done) {
   };
 }
 async function boot() {
-  await gate();
   try { await initDB(); }
-  catch (e) { app.innerHTML = `<div class="phone"><div class="card" style="margin:20px">⚠️ 서버 연결에 실패했습니다.<br><span class="small muted">${esc(e.message)}</span><br><br><button class="btn" onclick="location.reload()">다시 시도</button></div></div>`; return; }
+  catch (e) { document.documentElement.classList.remove("locked"); app.innerHTML = `<div class="phone"><div class="card" style="margin:20px">⚠️ 서버 연결에 실패했습니다.<br><span class="small muted">${esc(e.message)}</span><br><br><button class="btn" onclick="location.reload()">다시 시도</button></div></div>`; return; }
+  await gate();
   if (S.demo) { const b = document.createElement("div"); b.className = "demo-badge"; b.textContent = "데모 모드 (Firebase 미설정)"; document.body.appendChild(b); }
   { const cr = document.createElement("div"); cr.className = "credit"; cr.innerHTML = `<span>created by ${esc(C.credits.by)}</span>`; document.body.appendChild(cr); }
   await loadRoster();
