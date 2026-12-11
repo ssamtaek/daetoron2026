@@ -654,10 +654,11 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .drum{margin:14px auto 18px;width:min(640px,92%);height:110px;border-radius:999px;background:var(--cream2);color:var(--board-d);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;text-align:center}
 .drum.hit{animation:hit .3s}
 @keyframes hit{50%{transform:scale(1.05);background:#fff3c4}}
-.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;flex:1;align-content:start}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;flex:1;align-content:start}
 .dbox{border:2px dashed rgba(255,255,255,.45);border-radius:10px;padding:10px;min-height:120px}
 .dbox h4{margin:0 0 6px;font-size:30px;font-family:var(--chalk);font-weight:400;color:#ffe9a8}
-.dbox .nm{display:inline-block;background:var(--cream);color:var(--ink);border-radius:999px;padding:4px 10px;margin:3px;font-size:15px;font-weight:800;animation:pop .35s}
+.dbox .nm .dpt{font-style:normal;display:inline-block;color:#fff;font-size:.78em;font-weight:800;border-radius:6px;padding:1px 5px;margin-right:4px;vertical-align:1px}
+.dbox .nm{white-space:nowrap;max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis;vertical-align:top;display:inline-block;background:var(--cream);color:var(--ink);border-radius:999px;padding:4px 9px;margin:3px;font-size:clamp(12px,.9vw,15px);font-weight:800;animation:pop .35s}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
 
 /* modal & toast */
@@ -754,7 +755,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const app = $("#app");
 // 이름 표시 규칙(2026-12-11): 직급에 교장/교감/부장이 들어 있으면 교장선생님/교감선생님/부장님,
 // 그 외는 모두 '선생님'. 원래 직급이 선생님(교사)이 아닌 다른 말이면 괄호로 덧붙임: 선생님(주무관). 교과는 표시하지 않음.
-function rankLabel(rank) {
+// 괄호 직급("선생님(주무관)")은 본인만 보는 곳(내 화면 위쪽 이름)과 관리자가 내려받는 결과 파일에만. 여럿이 보는 화면은 rankLabel(괄호 없음)
+function rankFull(rank) {
   const r = String(rank || "").trim();
   if (r.includes("교장")) return "교장선생님";
   if (r.includes("교감")) return "교감선생님";
@@ -763,8 +765,9 @@ function rankLabel(rank) {
 }
 const isHead = p => { const r = String((p || {}).rank || ""); return r.includes("교장") || r.includes("교감"); };
 // 교장·교감은 부서 없이 "이름 교장선생님", 나머지는 "부서 이름 직급"
-// 입장(성함 고르기·확인) 화면용: 괄호 직급 없이 교장선생님/교감선생님/부장님/선생님만
-const rankShort = rank => rankLabel(rank).replace(/\(.*\)$/, "");
+const rankLabel = rank => rankFull(rank).replace(/\(.*\)$/, "");
+const rankShort = rankLabel;
+const displayFull = p => p ? (isHead(p) ? [p.name, rankFull(p.rank)] : [p.dept, p.name, rankFull(p.rank)]).filter(Boolean).join(" ") : "";
 const displayShort = p => p ? (isHead(p) ? [p.name, rankShort(p.rank)] : [p.dept, p.name, rankShort(p.rank)]).filter(Boolean).join(" ") : "";
 const display = p => p ? (isHead(p) ? [p.name, rankLabel(p.rank)] : [p.dept, p.name, rankLabel(p.rank)]).filter(Boolean).join(" ") : "";
 const shortName = p => p ? `${p.name} ${rankLabel(p.rank)}` : "";
@@ -1368,7 +1371,7 @@ function buildPhone() {
   const me = S.participants[S.pid], ph = phase(), g = myGroup();
   app.onclick = null;
   app.innerHTML = `<div class="phone">${topDeco(true)}<div class="pwrap"><nav class="pside" id="pside"></nav><div class="pmain">
-    <header class="mebar"><button class="hamb" id="menuBtn" aria-label="메뉴"><i></i><i></i><i></i></button><button class="sidebtn" id="sideBtn" aria-label="메뉴 펼치기" title="메뉴 펼치기">${PANEL_ICON}</button><div class="me"><div class="me-name">${esc(display(me))}${picon(S.pid)}</div><div class="me-sub" id="meSub"></div></div>
+    <header class="mebar"><button class="hamb" id="menuBtn" aria-label="메뉴"><i></i><i></i><i></i></button><button class="sidebtn" id="sideBtn" aria-label="메뉴 펼치기" title="메뉴 펼치기">${PANEL_ICON}</button><div class="me"><div class="me-name">${esc(displayFull(me))}${picon(S.pid)}</div><div class="me-sub" id="meSub"></div></div>
       <div class="me-right"><span class="conn"></span><button class="btn-away" id="awayBtn"></button></div></header>
     <div class="notice hidden" id="notice"></div>
     <main id="pbody" class="scroller"></main></div></div>
@@ -1622,7 +1625,7 @@ function patchPhone() {
   const me = S.participants[S.pid]; if (!me) return;
   checkLeaderNotice();
   const g = myGroup();
-  const mn = $(".me-name"); if (mn) { const h = esc(display(me)) + picon(S.pid); if (mn.innerHTML !== h) mn.innerHTML = h; }
+  const mn = $(".me-name"); if (mn) { const h = esc(displayFull(me)) + picon(S.pid); if (mn.innerHTML !== h) mn.innerHTML = h; }
   const sub = $("#meSub"); if (sub) sub.textContent = g ? `${g}모둠 · ${roomOf(g)}` : "입장 완료";
   const ab = $("#awayBtn"); if (ab) { ab.textContent = me.away ? "자리비움 해제" : "자리비움"; ab.classList.toggle("on", !!me.away); }
   const nt = $("#notice"); if (nt) { nt.innerHTML = S.state.notice ? noticeInner() : ""; nt.classList.toggle("hidden", !S.state.notice); }
@@ -2437,6 +2440,8 @@ function autoPlaceNew() {
   un.forEach(id => { let mi = 0; sizes.forEach((s, i) => { if (s < sizes[mi]) mi = i; }); sizes[mi]++; upd["assign/" + id] = mi + 1; });
   DB.update(upd);
 }
+const DEPT_COLORS = ["#2f6f9f", "#b5543c", "#3d8a55", "#8a5bb0", "#c08a1e", "#1f8a8a", "#c0477a", "#5a6b7d", "#7a6a2f", "#4a5fc1", "#a0522d", "#2e7d6b"];
+function deptColor(d) { const list = [...new Set(S.roster.map(r => r.dept).filter(Boolean))]; let i = list.indexOf(d); if (i < 0) { i = 0; for (const ch of String(d)) i = (i * 31 + ch.codePointAt(0)) >>> 0; } return DEPT_COLORS[i % DEPT_COLORS.length]; }
 function playDraw(groups) {
   const ov = document.createElement("div"); ov.className = "draw";
   ov.innerHTML = `<h1>🎲 모둠 제비뽑기</h1><div class="drum" id="drum">두구두구…</div>
@@ -2450,7 +2455,9 @@ function playDraw(groups) {
   const per = Math.max(110, Math.min(600, 14000 / Math.max(1, order.length)));
   let skip = false, i = 0;
   const drum = $("#drum", ov);
-  const place = (gi, id) => { const p = who(id); if (!p) return; const s = document.createElement("span"); s.className = "nm"; s.textContent = shortName(p); $("#db" + gi, ov).appendChild(s); };
+  // 이름 칩: 부서는 색 배지(교장·교감은 부서 없음), 직급은 괄호 없이 교장선생님/교감선생님/부장님/선생님
+  const place = (gi, id) => { const p = who(id); if (!p) return; const s = document.createElement("span"); s.className = "nm";
+    s.innerHTML = `${p.dept && !isHead(p) ? `<i class="dpt" style="background:${deptColor(p.dept)}">${esc(p.dept)}</i>` : ""}${esc(p.name)} ${esc(rankShort(p.rank))}`; $("#db" + gi, ov).appendChild(s); };
   const finish = () => { drum.textContent = "🎉 편성 완료!"; $("#dSkip", ov).classList.add("hidden"); $("#dDone", ov).classList.remove("hidden"); };
   $("#dSkip", ov).onclick = () => { skip = true; for (; i < order.length; i++) place(...order[i]); finish(); };
   $("#dDone", ov).onclick = () => ov.remove();
@@ -2459,9 +2466,9 @@ function playDraw(groups) {
     for (; i < order.length && !skip; i++) {
       const [gi, id] = order[i]; const p = who(id);
       const spins = Math.max(2, Math.floor(per / 45));
-      for (let s = 0; s < spins && !skip; s++) { const r = allNames[Math.floor(Math.random() * allNames.length)]; drum.textContent = shortName(r); await sleep(35); }
+      for (let s = 0; s < spins && !skip; s++) { const r = allNames[Math.floor(Math.random() * allNames.length)]; drum.textContent = `${r.name} ${rankShort(r.rank)}`; await sleep(35); }
       if (skip) break;
-      drum.textContent = `${shortName(p)} → ${gi + 1}모둠`; drum.classList.remove("hit"); void drum.offsetWidth; drum.classList.add("hit");
+      drum.textContent = `${p.name} ${rankShort(p.rank)} → ${gi + 1}모둠`; drum.classList.remove("hit"); void drum.offsetWidth; drum.classList.add("hit");
       place(gi, id); await sleep(per * 0.55);
     }
     if (!skip) finish();
@@ -2771,7 +2778,7 @@ function download(name, text, type) { const a = document.createElement("a"); a.h
 function resultRows() {
   const rows = [["구분", "모둠", "교실", "부서", "성명", "직급", "항목", "내용"]];
   const ids = Object.keys(S.participants).sort((a, b) => (+S.assign[a] || 999) - (+S.assign[b] || 999) || byJoin(a, b));
-  ids.forEach(id => { const p = S.participants[id], o = S.opinions[id] || {}, g = S.assign[id] || ""; CATS.forEach(c => { if ((o[c.key] || "").trim()) rows.push(["개인 의견", g, g ? roomOf(g) : "", p.dept, p.name, rankLabel(p.rank), c.label, o[c.key]]); }); });
+  ids.forEach(id => { const p = S.participants[id], o = S.opinions[id] || {}, g = S.assign[id] || ""; CATS.forEach(c => { if ((o[c.key] || "").trim()) rows.push(["개인 의견", g, g ? roomOf(g) : "", p.dept, p.name, rankFull(p.rank), c.label, o[c.key]]); }); });
   for (let g = 1; g <= groupCount(); g++) { const d = S.drafts["g" + g] || {}; CATS.forEach(c => { if ((d[c.key] || "").trim()) rows.push(["모둠 결과물(작성본)", g, roomOf(g), "", "", "", c.label, d[c.key]]); }); }
   sharedGroups().forEach(g => { const s = S.shared["g" + g]; if (s.img) rows.push(["전체 결과물(캔바 캡처)", g, roomOf(g), "", s.by || "", "", "이미지", "설정 탭 '캔바 캡처 모두 내려받기'로 받으실 수 있습니다."]); CATS.forEach(c => { if ((s[c.key] || "").trim()) rows.push(["전체 결과물(제출본)", g, roomOf(g), "", s.by || "", "", c.label, s[c.key]]); }); });
   tally().forEach(x => rows.push(["투표 결과", x.g, roomOf(x.g), "", "", "", `${x.rank}위`, `${x.score}점 (1등 ${x.n1}, 2등 ${x.n2}, 3등 ${x.n3})`]));
