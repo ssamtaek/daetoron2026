@@ -551,6 +551,14 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .gcol::before{content:"";position:absolute;left:0;top:0;bottom:0;width:22px;background:var(--strip) radial-gradient(circle at 11px 14px,var(--cream) 0 2.4px,#5f5a4e 2.5px 3.5px,transparent 3.7px) 0 0/22px 30px repeat-y;border-right:1.5px solid var(--edge)}
 .gcol.over{outline:3px solid var(--acc)}
 .gcol.bin{background:#fffaf0;border:2px dashed var(--acc)}
+.pk-cnt{margin:0 0 10px;font-size:15px}
+.pk-h{margin:12px 0 6px;font-size:14px;color:var(--board-d)}.pk-h span{color:var(--sub);font-weight:700}
+.pk-wrap{display:flex;flex-wrap:wrap;gap:6px;max-height:32vh;overflow-y:auto;padding:2px}
+.pk{border:1.5px solid var(--edge);background:#fff;color:var(--sub);border-radius:999px;padding:6px 11px;font-size:13.5px;display:inline-flex;gap:4px;align-items:baseline;cursor:pointer}
+.pk b{color:var(--ink)}.pk small{font-size:11px;color:var(--sub);margin-left:2px}
+.pk.on{background:var(--pri);border-color:var(--pri);color:#fff}.pk.on b,.pk.on small{color:#fff}
+.gcol.absent{background:#f4f3ef;border:2px dashed #a9a69a}
+.gcol.absent .pchip{opacity:.85}
 /* 오른쪽 날개: 화면 오른쪽 끝에 붙은 계단식 자리(이름·안내 없음). 모둠 편성 탭에서만 */
 .gwing{flex:0 0 200px;margin-right:-28px;border:3px solid var(--ink);border-right:0;border-radius:18px 0 0 18px;box-shadow:0 10px 30px rgba(0,0,0,.25);overflow:hidden;display:flex}
 .gwing.hidden{display:none}
@@ -2080,7 +2088,40 @@ async function setPhaseManual(p) {
 /* ---- 참석자 ---- */
 // 참석 기준: 한 번이라도 로그인했으면 참석. 한 번도 안 했거나(오프라인 모드에서 편성만 된 분 포함)
 // '접속 끊기'로 나간 분(session=false, 잘못 들어간 것으로 봄)은 미참석. 창을 닫거나 화면을 끈 것은 참석 유지.
-const notJoined = id => { const p = S.participants[id]; return !p || p.session === false; };
+// 2026-12-11 변경: '접속 끊기'로 나간 분도 접속 이력이 있으면 참석(LOGOUT_ABSENT=false). 오프라인 편성으로만 만든 기록(offline:true)은 미참석
+const LOGOUT_ABSENT = false;
+const notJoined = id => { const p = S.participants[id]; return !p || !!p.offline || (LOGOUT_ABSENT && p.session === false); };
+// 편성 후보: 시트 명단 + 명단에 없는 입장자. 오른쪽 날개로 뺀 분은 제외
+function drawPool() {
+  const m = new Map();
+  S.roster.forEach(r => { const id = rosterPid(r); m.set(id, { dept: r.dept, name: r.name, rank: r.rank || "" }); });
+  Object.entries(S.participants).forEach(([id, q]) => { if (!m.has(id)) m.set(id, q); });
+  for (const id of [...m.keys()]) if (excluded(id)) m.delete(id);
+  return m;
+}
+// 입장 기록이 없는 분을 편성에 넣을 때 만드는 기록(접속 이력 없음 = offline:true)
+function recUpd(id, q) {
+  if (S.participants[id] || !q) return {};
+  const b = `participants/${id}/`;
+  return { [b + "dept"]: q.dept, [b + "name"]: q.name, [b + "rank"]: q.rank || "", [b + "subject"]: "", [b + "guest"]: false, [b + "away"]: false, [b + "session"]: false, [b + "offline"]: true, [b + "joinedAt"]: TS };
+}
+// 제비뽑기 전 명단 확인: 기본 선택은 접속 이력이 있는 분(오프라인 모드는 시트 명단 전체), 이름을 눌러 넣고 빼기
+function pickPeople(again) {
+  const pool = drawPool(), ids = [...pool.keys()];
+  const sel = new Set(ids.filter(id => offline() || !notJoined(id)));
+  const inn = ids.filter(id => !notJoined(id)).sort(byJoin), out = ids.filter(id => notJoined(id));
+  const chip = id => { const q = pool.get(id); return `<button type="button" class="pk ${sel.has(id) ? "on" : ""}" data-pk="${id}"><b>${esc(q.name)}</b> ${esc(rankLabel(q.rank))}<small>${esc(q.dept || "")}</small></button>`; };
+  const pr = modal({ title: again ? "다시 뽑기 · 명단 확인" : "제비뽑기 · 명단 확인", wide: true,
+    html: `${again ? `<p class="small" style="margin:0 0 8px;color:var(--away)">현재 모둠 편성을 지우고 새로 뽑습니다.</p>` : ""}<p class="pk-cnt" id="pkCnt"></p>
+      <h4 class="pk-h">접속 이력 있음 <span>${inn.length}명</span></h4><div class="pk-wrap">${inn.map(chip).join("") || `<span class="muted small">없음</span>`}</div>
+      <h4 class="pk-h">미참여 <span>${out.length}명</span></h4><div class="pk-wrap">${out.map(chip).join("") || `<span class="muted small">없음</span>`}</div>`,
+    buttons: [{ label: "취소", cls: "ghost", value: false }, { label: again ? "다시 뽑기" : "제비뽑기 시작", cls: again ? "danger" : "acc", value: true }] });
+  const box = [...document.querySelectorAll(".mback")].pop();
+  const cnt = () => { const n = sel.size, g = groupCountFor(Math.max(n, 1)); $("#pkCnt", box).innerHTML = n >= 2 ? `<b>${n}명</b> → <b>${g}개 모둠</b>(모둠당 ${Math.floor(n / g)}-${Math.ceil(n / g)}명)` : `<b>${n}명</b> 선택됨`; };
+  box.addEventListener("click", e => { const b = e.target.closest("[data-pk]"); if (!b) return; const id = b.dataset.pk; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle("on", sel.has(id)); cnt(); });
+  cnt();
+  return pr.then(ok => ok ? { ids: [...sel], pool } : null);
+}
 function aPeople(body) {
   const ids = Object.keys(S.participants).filter(id => !notJoined(id)).sort(byJoin);
   const absent = S.roster.filter(p => notJoined(rosterPid(p)));
@@ -2196,31 +2237,15 @@ function makeGroups(ids, g, extra = {}) {
   return G.map(x => x.m);
 }
 async function startEvent() {
-  if (offline()) return startEventOffline();
-  const ids = Object.keys(S.participants).filter(id => !notJoined(id) && !excluded(id));
-  if (ids.length < 2) { toast("입장한 참석자가 너무 적습니다."); return; }
-  const g = groupCountFor(ids.length);
-  if (phase() !== "lobby" || Object.keys(S.assign).length) {
-    if (!(await confirmBox("다시 뽑기", "현재 모둠 편성을 지우고 새로 제비뽑기를 합니다.", "다시 뽑기", "danger"))) return;
-  } else if (!(await confirmBox("대토론회 시작", `입장완료한 <b>${ids.length}명</b>을 <b>${g}개 모둠</b>(모둠당 ${Math.floor(ids.length / g)}-${Math.ceil(ids.length / g)}명)으로 제비뽑기합니다.<br>워드클라우드 입력은 닫힙니다.`, "제비뽑기 시작", "acc"))) return;
-  const groups = makeGroups(ids, g);
-  const assign = {}; groups.forEach((m, i) => m.forEach(id => assign[id] = i + 1));
-  await DB.update({ "state/phase": "grouping", "state/confirmed": false, "state/groupCount": g, assign });
-  S.atab = "groups"; renderAdmin(); playDraw(groups);
-}
-// 오프라인 모드: 입장 여부와 관계없이 시트 명단 전체로 제비뽑기. 아직 입장 기록이 없는 분은 '접속 끊김' 상태로 기록만 만듦
-async function startEventOffline() {
-  const people = S.roster.map(p => ({ p, id: rosterPid(p) })).filter(x => !excluded(x.id));
-  if (people.length < 2) { toast("시트 명단이 너무 적습니다. 설정에서 명단을 불러와 주세요."); return; }
-  const ids = people.map(x => x.id), g = groupCountFor(ids.length);
   const again = phase() !== "lobby" || Object.keys(S.assign).length;
-  if (!(await confirmBox(again ? "다시 뽑기" : "대토론회 시작 (오프라인 모드)", `${again ? "현재 모둠 편성을 지우고 " : ""}시트 명단 <b>${ids.length}명</b> 전체를 <b>${g}개 모둠</b>(모둠당 ${Math.floor(ids.length / g)}-${Math.ceil(ids.length / g)}명)으로 제비뽑기합니다.<br>입장하지 않은 분도 포함됩니다.`, again ? "다시 뽑기" : "제비뽑기 시작", again ? "danger" : "acc"))) return;
-  const upd = {};
-  people.forEach(({ p, id }) => { if (!S.participants[id]) Object.assign(upd, { [`participants/${id}/dept`]: p.dept, [`participants/${id}/name`]: p.name, [`participants/${id}/rank`]: p.rank || "", [`participants/${id}/subject`]: "", [`participants/${id}/guest`]: false, [`participants/${id}/away`]: false, [`participants/${id}/session`]: false, [`participants/${id}/offline`]: true, [`participants/${id}/joinedAt`]: TS }); });
-  const extra = {}; people.forEach(({ p, id }) => extra[id] = p);
+  const r = await pickPeople(again); if (!r) return;
+  const ids = r.ids; if (ids.length < 2) { toast("2명 이상 선택해 주세요."); return; }
+  const g = groupCountFor(ids.length), upd = {}, extra = {};
+  ids.forEach(id => { extra[id] = r.pool.get(id); Object.assign(upd, recUpd(id, extra[id])); });
   const groups = makeGroups(ids, g, extra);
   const assign = {}; groups.forEach((m, i) => m.forEach(id => assign[id] = i + 1));
   Object.assign(upd, { "state/phase": "grouping", "state/confirmed": false, "state/groupCount": g, assign });
+  S.drawInfo = extra;
   await DB.update(upd);
   S.atab = "groups"; renderAdmin(); playDraw(groups);
 }
@@ -2240,18 +2265,19 @@ function playDraw(groups) {
   document.body.appendChild(ov);
   const order = []; const maxLen = Math.max(...groups.map(m => m.length));
   for (let r = 0; r < maxLen; r++) groups.forEach((m, gi) => { if (m[r]) order.push([gi, m[r]]); });
-  const allNames = order.map(([, id]) => S.participants[id]).filter(Boolean);
+  const who = id => S.participants[id] || (S.drawInfo || {})[id];
+  const allNames = order.map(([, id]) => who(id)).filter(Boolean);
   const per = Math.max(110, Math.min(600, 14000 / Math.max(1, order.length)));
   let skip = false, i = 0;
   const drum = $("#drum", ov);
-  const place = (gi, id) => { const p = S.participants[id]; if (!p) return; const s = document.createElement("span"); s.className = "nm"; s.textContent = shortName(p); $("#db" + gi, ov).appendChild(s); };
+  const place = (gi, id) => { const p = who(id); if (!p) return; const s = document.createElement("span"); s.className = "nm"; s.textContent = shortName(p); $("#db" + gi, ov).appendChild(s); };
   const finish = () => { drum.textContent = "🎉 편성 완료!"; $("#dSkip", ov).classList.add("hidden"); $("#dDone", ov).classList.remove("hidden"); };
   $("#dSkip", ov).onclick = () => { skip = true; for (; i < order.length; i++) place(...order[i]); finish(); };
   $("#dDone", ov).onclick = () => ov.remove();
   (async () => {
     await sleep(700);
     for (; i < order.length && !skip; i++) {
-      const [gi, id] = order[i]; const p = S.participants[id];
+      const [gi, id] = order[i]; const p = who(id);
       const spins = Math.max(2, Math.floor(per / 45));
       for (let s = 0; s < spins && !skip; s++) { const r = allNames[Math.floor(Math.random() * allNames.length)]; drum.textContent = shortName(r); await sleep(35); }
       if (skip) break;
@@ -2274,10 +2300,14 @@ function aGroups(body) {
       <button class="btn acc big" style="max-width:360px" id="gStart">▶ 대토론회 시작 (제비뽑기)</button></div>`;
     $("#gStart").onclick = startEvent; return;
   }
-  const un = Object.keys(S.participants).filter(id => (!S.assign[id] || +S.assign[id] > g) && !excluded(id)).sort(byJoin);
+  const un = Object.keys(S.participants).filter(id => (!S.assign[id] || +S.assign[id] > g) && !excluded(id) && !notJoined(id)).sort(byJoin);
+  const pool = drawPool(), absOpen = sessionStorage.getItem("dt_gabs") === "1";
+  const abs = [...pool.keys()].filter(id => notJoined(id) && (!S.assign[id] || +S.assign[id] > g));
   const aud = Object.keys(S.state.excluded || {}).filter(id => S.participants[id]).sort(byJoin);
   const col = (n, ids) => {
-    if (n === -1) return `<div class="gcol aud" data-g="-1"><div class="gb">${ids.map(id => { const p = S.participants[id]; return `<div class="pchip ${S.sel === id ? "sel" : ""}" draggable="true" data-pid="${id}"><i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${esc(rankLabel(p.rank))}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("")}</div></div>`;
+    if (n === -2) return `<div class="gcol absent" data-g="-2"><div class="gh" data-g="-2"><span>미접속자 <span class="pill">${ids.length}명</span></span></div>
+      <div class="gb">${ids.map(id => { const q = pool.get(id); return `<div class="pchip ${S.sel === id ? "sel" : ""}" draggable="true" data-pid="${id}"><i class="dot gray"></i><span><b>${esc(q.name)}</b> ${esc(rankLabel(q.rank))}</span><span class="pd">${esc(q.dept || "")}</span></div>`; }).join("")}</div></div>`;
+    if (n === -1) return `<div class="gcol aud" data-g="-1"><div class="gb">${ids.map(id => { const p = S.participants[id] || {}; return `<div class="pchip ${S.sel === id ? "sel" : ""}" draggable="true" data-pid="${id}"><i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${esc(rankLabel(p.rank))}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("")}</div></div>`;
     const isBin = n === 0; const sz = ids.length; const bad = !isBin && (sz < C.group.min || sz > C.group.max);
     return `<div class="gcol ${isBin ? "bin" : ""}" data-g="${n}"><div class="gh" data-g="${n}"><span>${isBin ? "미배정" : n + "모둠"} <span class="pill ${bad ? "bad" : ""}">${sz}명</span></span>${isBin ? "" : `<span class="room">${esc(roomOf(n))}</span>`}</div>
       <div class="gb">${ids.map(id => { const p = S.participants[id]; const lead = !isBin && S.state.confirmed && leaderOf(n) === id; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${lead ? "lead" : ""}" draggable="true" data-pid="${id}">${!isBin && S.state.confirmed ? `<button class="lbtn ${lead ? "on" : ""}" data-lead="${id}" data-lg="${n}" title="${lead ? "조장" : "조장으로 지정"}">👑</button>` : ""}<i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${esc(rankLabel(p.rank))}${favOf(id) !== null ? ` <span class="favtag" title="좋아하는 숫자">#${favOf(id)}</span>` : ""}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
@@ -2286,14 +2316,15 @@ function aGroups(body) {
   body.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
       <h2 style="margin:0">모둠 편성 ${S.state.confirmed ? '<span class="pill ok">확정됨</span>' : '<span class="pill warn">조정 중 (참가자 화면엔 아직 비공개)</span>'}</h2>
       <div class="row"><button class="btn ghost sm" id="gAdd">＋ 모둠 추가</button><button class="btn ghost sm" id="gDelLast">－ 마지막 모둠 삭제</button>
-      <button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed ? `<button class="btn ghost sm" id="gLeadRand">👑 조장 다시 정하기</button>` : ""}${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
+      <button class="btn ${absOpen ? "sec" : "ghost"} sm" id="gAbs">미접속자 ${abs.length}명</button><button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed ? `<button class="btn ghost sm" id="gLeadRand">👑 조장 다시 정하기</button>` : ""}${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
     <p class="muted small" style="margin:0 0 12px">${S.state.confirmed ? "👑 표시가 조장입니다(모둠 결과물 제출·회수 담당). 다른 사람의 👑를 누르면 조장이 바뀝니다. " : ""}이름을 끌어다 다른 모둠에 놓으세요. (또는 이름을 눌러 선택한 뒤 모둠 제목을 누르기) · 모둠당 ${C.group.min}-${C.group.max}명 범위를 벗어나면 빨간색으로 표시됩니다. ${S.state.confirmed ? "확정 후 새로 입장한 사람은 <b>미배정</b>에 나타나니 직접 배치해 주세요." : "확정 전 새로 입장한 사람은 인원이 적은 모둠에 자동 배치됩니다."}</p>
-    <div class="board">${un.length || S.state.confirmed ? col(0, un) : ""}${Array.from({ length: g }, (_, i) => col(i + 1, membersOf(i + 1))).join("")}</div>`;
+    <div class="board">${absOpen ? col(-2, abs) : ""}${un.length || S.state.confirmed ? col(0, un) : ""}${Array.from({ length: g }, (_, i) => col(i + 1, membersOf(i + 1))).join("")}</div>`;
   const wing = $("#gWing"); wing.innerHTML = col(-1, aud); wing.classList.remove("hidden");
   const scope = sel => [...$$(sel, body), ...$$(sel, wing)];
   const move = async (pid, n) => {
     S.sel = null;
-    const upd = { ["assign/" + pid]: n > 0 ? n : null, ["state/excluded/" + pid]: n === -1 ? true : null };
+    if (n === -2) n = 0; // 미접속자 칸에 놓으면 배정 해제
+    const upd = { ["assign/" + pid]: n > 0 ? n : null, ["state/excluded/" + pid]: n === -1 ? true : null, ...(n > 0 || n === -1 ? recUpd(pid, pool.get(pid)) : {}) };
     // 조장이 오른쪽 날개로 가면 남은 모둠원 중에서 조장을 새로 정함(접속 중인 분 우선)
     const og = +S.assign[pid];
     if (n === -1 && og && S.state.confirmed && leaderOf(og) === pid) {
@@ -2322,6 +2353,7 @@ function aGroups(body) {
     const upd = { "state/groupCount": g - 1 }; m.forEach(id => upd["assign/" + id] = null); await DB.update(upd);
   };
   $("#gRedraw").onclick = startEvent;
+  $("#gAbs").onclick = () => { sessionStorage.setItem("dt_gabs", absOpen ? "0" : "1"); renderAdmin(); };
   if ($("#gConfirm")) $("#gConfirm").onclick = confirmGroups;
   if ($("#gUnconfirm")) $("#gUnconfirm").onclick = async () => { if (await confirmBox("확정 해제", "참가자 화면에서 모둠 정보가 숨겨지고 '편성 중'으로 돌아갑니다.", "해제")) await DB.update({ "state/confirmed": false, "state/phase": "grouping" }); };
 }
