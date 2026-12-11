@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="2026학년도 교직원 대토론회">
-<meta property="og:description" content="AI시대 교육과 학생주도성 신장 · 2026. 12. 16.(수) 14:30">
+<meta property="og:description" content="AI시대 학생의 주도성과 자율성 신장 · 2026. 12. 16.(수) 14:20">
 <meta property="og:image" content="https://ssamtaek.github.io/daetoron2026/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="675">
@@ -44,9 +44,9 @@ window.CONFIG = {
 
   // 4) 화면 문구
   title: "2026학년도 교직원 대토론회",
-  theme: "AI시대 교육과 학생주도성 신장",
-  themeEm: [["AI시대", "sky"], "교육", "학생주도성"],   // 주제에서 강조할 낱말: "낱말"은 노란색, ["낱말", "sky"]는 하늘색 (비우면 강조 없음)
-  meta: "2026. 12. 16.(수) 14:30 · 1층 시청각실",
+  theme: "AI시대 학생의 주도성과 자율성 신장",
+  themeEm: [["AI시대", "sky"], "주도성", "자율성"],   // 주제에서 강조할 낱말: "낱말"은 노란색, ["낱말", "sky"]는 하늘색 (비우면 강조 없음)
+  meta: "2026. 12. 16.(수) 14:20 · 1층 시청각실",
 
   // 5) 관리자 모드 진입 방법 2가지
   //    ① PC: 맨 위 제목 배지("2026학년도 교직원 대토론회")를 clicks번 클릭 → 키보드로 word 입력(한/영 무관)
@@ -68,7 +68,7 @@ window.CONFIG = {
     { key: "c1", label: "수업·평가" },
     { key: "c2", label: "AI·에듀테크" },
     { key: "c3", label: "인성·생활" },
-    { key: "c4", label: "기타 안건" }
+    { key: "c4", label: "기타 토의(급식지도)" }
   ],
 
   // 7-1) 참가자 화면 왼쪽 위 메뉴(☰)
@@ -79,10 +79,10 @@ window.CONFIG = {
   ],
   eventDate: "2026-12-16",
   schedule: [
-    { time: "14:30-14:35", title: "교장선생님 인사말", who: "교장선생님", place: "1층 시청각실" },
-    { time: "14:35-14:45", title: "학교평가 결과 보고서에 대한 내용 분석", who: "교육연구부장", place: "1층 시청각실" },
-    { time: "14:45-15:30", title: "교육공동체별 논의 안건 제안 및 협의", who: "각 모둠", place: "모둠" },
-    { time: "15:40-16:30", title: "기타 토의 및 마무리", who: "교육연구부장", place: "1층 시청각실" }
+    { time: "14:20-14:35", title: "전체 모임(OT): 교장선생님 인사말 · 모둠 편성", who: "교장선생님", place: "1층 시청각실" },
+    { time: "14:35-14:45", title: "전체 모임(OT): 학교평가 결과 보고서 내용 분석", who: "교육연구부장", place: "1층 시청각실" },
+    { time: "14:45-15:30", title: "모둠 토의: 교육공동체별 논의 안건 제안 및 협의", who: "각 모둠", place: "모둠" },
+    { time: "15:40-16:30", title: "전체 토의: 모둠 결과 발표 · 최우수 현장 투표 · 기타 토의(급식지도 관련 논의)", who: "교육연구부장", place: "1층 시청각실" }
   ],
 
   // 7-2) 제작 정보: 모든 화면 맨 아래 갈색 띠에 "created by ..." 표시, 제목 배지 3번 누르면 팝업에 tools 전체 표시
@@ -192,7 +192,7 @@ body{position:fixed;inset:0;width:100%}
 .hero .theme{display:inline-flex;flex-direction:column;align-items:center;max-width:100%;background:var(--board-d);background-image:radial-gradient(ellipse at 20% 0%,rgba(255,255,255,.10),transparent 60%);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:6px 28px 12px;box-shadow:0 4px 0 var(--ink),inset 0 0 0 4px rgba(255,255,255,.07);position:relative}
 .hero .theme-lb{font-family:var(--chalk);font-size:22px;line-height:1.1;color:#f3d9a4;letter-spacing:1px}
 .hero .theme-lb::before,.hero .theme-lb::after{content:"";display:inline-block;width:26px;height:2px;background:rgba(243,217,164,.6);vertical-align:middle;margin:0 8px;border-radius:2px}
-.hero .theme-tx{font-size:24px;font-weight:900;letter-spacing:-.5px;line-height:1.3;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.hero .theme-tx{text-wrap:balance;font-size:24px;font-weight:900;letter-spacing:-.5px;line-height:1.3;text-shadow:0 1px 0 rgba(0,0,0,.25)}
 .hero .theme-tx em{font-style:normal;color:#ffd38a}.hero .theme-tx em.sky,.tp-main em.sky{color:#8fd8ff}
 .hero .meta{font-size:14px;color:var(--sub);margin-top:12px;font-weight:600}
 .entry{padding:16px 16px 16px;position:relative;width:100%;display:flex;flex-direction:column}
@@ -1676,7 +1676,7 @@ function patchShared() {
 /* ---- 투표 ---- */
 function buildVote(tb) {
   tb.innerHTML = `<div class="vote-wrap"><div class="card"><h3>🗳 마음에 드는 모둠에 뱃지를 주세요</h3>
-    <p class="muted small" style="margin:0 0 12px">1등 3점 · 2등 2점 · 3등 1점. 우리 모둠에는 줄 수 없고, 서로 다른 모둠을 골라야 합니다. 마감 전까지 수정할 수 있습니다.</p>
+    <p class="muted small" style="margin:0 0 12px">1등 3점 · 2등 2점 · 3등 1점. <b>최우수 모둠</b>에는 교장선생님께서 금일봉을 전달하실 예정입니다. 우리 모둠에는 줄 수 없고, 서로 다른 모둠을 골라야 합니다. 마감 전까지 수정할 수 있습니다.</p>
     ${[["r1", "🥇", "1등 (3점)"], ["r2", "🥈", "2등 (2점)"], ["r3", "🥉", "3등 (1점)"]].map(([k, m, l]) => `<div class="vote-slot"><span class="medal">${m}</span><div class="grow"><div class="small muted">${l}</div><select class="inp" data-v="${k}"></select></div></div>`).join("")}
     <div id="voteSt" class="small" style="margin:6px 0 10px"></div><button class="btn big" id="voteGo">투표 제출</button></div>
     <div><h3 class="vh" style="margin:18px 4px 10px">전체 결과물 읽어 보기</h3><div id="sharedList"></div></div></div>`;
