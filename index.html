@@ -436,6 +436,8 @@ textarea.lead-only{background:#f7f5ee;cursor:not-allowed}
 .ai-out{margin-top:10px;border:1.5px dashed var(--pri);background:#f3f7f2;border-radius:8px;padding:12px}
 .ai-out .ai-text{white-space:pre-wrap;line-height:1.65;font-size:14.5px;margin-bottom:10px}
 .spin{display:inline-block;width:16px;height:16px;border:2.5px solid rgba(0,0,0,.15);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
+.spin.spin-w{border-color:rgba(255,255,255,.35);border-top-color:#fff}
+#sSync:disabled{opacity:.75;cursor:progress}
 @keyframes sp{to{transform:rotate(360deg)}}
 .shared-card .cat{margin-top:10px}
 .shared-card .cat b{display:block;color:var(--pri-d);font-size:14px;margin-bottom:3px}
@@ -866,6 +868,7 @@ async function loadRoster() {
   try { const d = await sheetGet(); if (d) { S.roster = normRoster(d.roster); S.rosterSource = "sheet"; return; } } catch (e) { console.warn(e); }
   S.roster = SAMPLE_ROSTER; S.rosterSource = "sample";
 }
+let syncBusy = false;
 async function syncRosterFromSheet(silent) {
   try {
     let roster, rooms = {};
@@ -2245,7 +2248,7 @@ function aSettings(body) {
       <div class="row" style="margin-top:8px"><button class="btn sm" id="sNoticeGo">공지 표시</button><button class="btn ghost sm" id="sNoticeClear">공지 지우기</button></div>
       ${S.state.notice && S.state.noticeAt ? `<p class="small muted" style="margin:8px 0 0">게시 중 · ${fmtNoticeAt(S.state.noticeAt)}</p>` : ""}</div>
     <div class="card"><h3>📋 명단·이동교실</h3><p class="small muted" style="margin:0 0 8px">현재 명단 ${S.roster.length}명 · 출처: ${{ db: "Firebase에 저장된 시트 명단", sheet: "Google 시트", sample: "샘플 명단" }[S.rosterSource] || "-"} · 교실 ${Object.keys(S.rooms).length}개 ${C.sheetApiUrl ? "" : "<b>(sheetApiUrl 미설정: 샘플 사용)</b>"}</p>
-      <button class="btn sm" id="sSync">시트에서 명단·교실 다시 불러오기</button></div>
+      <button class="btn sm" id="sSync" ${syncBusy ? "disabled" : ""}>${syncBusy ? `<span class="spin spin-w"></span> 불러오는 중…` : "시트에서 명단·교실 다시 불러오기"}</button></div>
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
 </div>
     <div class="card"><h3>🧪 리허설 도구</h3><div class="row"><button class="btn sm sec" id="sTest">테스트 참가자 20명 추가</button><button class="btn sm ghost" id="sTestDel">테스트 참가자 삭제</button></div></div>
@@ -2254,7 +2257,10 @@ function aSettings(body) {
     <p class="small muted">모드: ${S.demo ? "<b>데모 모드</b> (Firebase 미설정, 이 브라우저 안에서만 동작)" : "Firebase 연결"} · 행사 구분값: ${esc(C.eventId)}</p>`;
   $("#sNoticeGo").onclick = async () => { const v = $("#sNotice").value.trim(); await DB.update({ "state/notice": v || null, "state/noticeAt": v ? TS : null }); toast("공지를 표시했습니다."); renderAdmin(); };
   $("#sNoticeClear").onclick = async () => { await DB.update({ "state/notice": null, "state/noticeAt": null }); $("#sNotice").value = ""; toast("공지를 지웠습니다."); renderAdmin(); };
-  $("#sSync").onclick = () => syncRosterFromSheet(false);
+  $("#sSync").onclick = async () => {
+    if (syncBusy) return; syncBusy = true; renderAdmin();
+    try { await syncRosterFromSheet(false); } finally { syncBusy = false; if (S.admin) renderAdmin(); }
+  };
   $("#sCsv").onclick = () => download(`대토론회_결과_${stamp()}.csv`, "﻿" + resultRows().map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
   $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
   $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows(), print: printData() }); toast(j.printSheet ? `시트 '${j.sheet}'(원자료)와 '${j.printSheet}'(인쇄용) 탭에 저장했습니다.` : `시트 '${j.sheet}' 탭에 저장했습니다.`, 4000); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
