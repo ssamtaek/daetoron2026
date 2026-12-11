@@ -290,6 +290,7 @@ html.locked #app,html.locked .credit,html.locked .demo-badge{display:none!import
 #lock input:focus{border-color:#555}
 #lock button{width:46px;height:46px;border-radius:10px;border:1.5px solid #bbb;background:#fff;color:#555;font-size:20px;padding:0}
 #lock .lk-msg{position:absolute;top:calc(50% + 40px);left:0;right:0;text-align:center;font-size:13px;color:#a33;min-height:1em}
+#lock .lk-tit{position:absolute;bottom:calc(50% + 40px);left:0;right:0;text-align:center;font-size:16px;color:#555}
 #lock.shake form{animation:lkShake .35s}
 @keyframes lkShake{0%,100%{transform:none}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 html.offline .op-list{display:none}
@@ -2578,7 +2579,7 @@ async function gate() {
 function showLock(done) {
   const title = document.title; document.title = "\u200b";
   const el = document.createElement("div"); el.id = "lock";
-  el.innerHTML = `<form autocomplete="off"><input type="password" inputmode="numeric" maxlength="20" aria-label="비밀번호" autocomplete="off"><button type="submit" aria-label="확인">→</button></form><div class="lk-msg"></div>`;
+  el.innerHTML = `<div class="lk-tit">비밀번호를 입력해 주세요.</div><form autocomplete="off"><input type="password" inputmode="numeric" maxlength="20" aria-label="비밀번호" autocomplete="off"><button type="submit" aria-label="확인">→</button></form><div class="lk-msg"></div>`;
   document.body.appendChild(el);
   const inp = $("input", el), msg = $(".lk-msg", el), btn = $("button", el);
   setTimeout(() => inp.focus(), 50);
