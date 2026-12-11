@@ -313,6 +313,11 @@ a.btn{text-decoration:none;display:inline-block}
 .hello-with i{font-style:normal;background:var(--cream2);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .credit{position:fixed;left:0;right:0;bottom:16px;text-align:center;font-size:11px;font-weight:600;letter-spacing:.3px;color:rgba(255,248,228,.72);pointer-events:none;z-index:9000;white-space:nowrap}
 .credit span{pointer-events:auto;cursor:default;padding:6px 10px;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.pres-sw{display:inline-flex;align-items:center;gap:6px;border:2px solid rgba(255,255,255,.7);background:transparent;color:#fff;border-radius:999px;padding:4px 12px 4px 4px;font-weight:800;font-size:13px;cursor:pointer}
+.pres-sw .pres-k{min-width:34px;text-align:center;border-radius:999px;padding:2px 6px;background:rgba(255,255,255,.18);font-size:11px}
+.pres-sw.on{background:#f4c542;color:#2a2a27;border-color:#f4c542}.pres-sw.on .pres-k{background:#2a2a27;color:#f4c542}
+.pres-hint{font-size:13px;font-weight:800;color:#2a2a27;background:#fdf3c4;border:2px solid #f4c542;border-radius:999px;padding:4px 12px}
+html.pres-on .dock-zone,html.pres-on .anav.dock{display:none}
 .exit-btn{background:#c0392b!important;color:#fff!important;border-color:#7a1d14!important;display:inline-flex;align-items:center;gap:5px}.exit-btn:hover{background:#a93226!important}
 .spot{position:fixed;inset:0;z-index:9500;pointer-events:none;opacity:0;transition:opacity .3s ease}.spot.on{opacity:1}
 .lobby-hd{display:flex;align-items:center;gap:10px;margin:0 0 10px}
@@ -1909,7 +1914,7 @@ function renderAdmin(force) {
   if (!adminBuilt || force) {
     adminBuilt = true; app.onclick = null;
     app.innerHTML = `<div class="admin"><div class="ahead"><span class="ttl">Admin</span><div class="phase" id="aPhase"></div>
-      <span class="grow"></span><span class="conn"></span><span id="aCount" class="small"></span><label class="small">화면 ${uiSelectHTML()}</label><button class="btn sm ghost" id="aQR" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.7)">QR 크게 보기</button><button class="btn sm acc" id="aMain"></button>
+      <span class="grow"></span><span class="conn"></span><span id="aCount" class="small"></span><label class="small">화면 ${uiSelectHTML()}</label><span id="presHint" class="pres-hint hidden"></span><button class="pres-sw" id="presSw" title="프리젠터 모드: NEXT(우클릭)=다음, PREV(좌클릭)=이전"><span class="pres-k"></span><span class="pres-l">프리젠터</span></button><button class="btn sm ghost" id="aQR" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.7)">QR 크게 보기</button><button class="btn sm acc" id="aMain"></button>
       <button class="btn sm exit-btn" id="aExit" title="관리자 화면 나가기"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>나가기</button></div>
       <div class="arow"><div class="apanel"><div class="atab-pill"><span id="dockCur"></span></div><section class="abody" id="abody"></section></div>
       <aside class="qrside hidden" id="qrSide"><button class="qr-x" id="qrX" aria-label="QR 닫기">✕</button><div class="qr-lb">QR로 입장하세요</div>
@@ -1925,6 +1930,7 @@ function renderAdmin(force) {
     $("#dockZone").onclick = () => setDock(!dock.classList.contains("open"));
     dock.onmouseleave = e => { if (!inDock(e)) setDock(false); };
     $("#abody").addEventListener("pointerdown", () => setDock(false));
+    $("#presSw").onclick = () => setPres(!presOn());
     $("#aQR").onclick = () => setQR(!S.qrOn);
     $("#qrX").onclick = () => setQR(false);
     setQR(sessionStorage.getItem("dt_qr") === "1");
@@ -1941,9 +1947,70 @@ function renderAdmin(force) {
   $("#aMain").textContent = main;
   $$(".anav button").forEach(b => b.classList.toggle("on", b.dataset.at === S.atab));
   $("#dockCur").textContent = (ATABS.find(([k]) => k === S.atab) || [, ""])[1];
+  paintPres();
   const body = $("#abody"); body.onclick = null;
   ({ people: aPeople, cloud: aCloud, groups: aGroups, live: aLive, shared: aShared, vote: aVote, topics: aTopics, settings: aSettings })[S.atab](body);
 }
+/* ---- 프리젠터 모드(SP-300 등): 마우스 없이 NEXT/PREV 두 버튼으로 진행 ----
+   NEXT = 우클릭·PageDown·→·↓·Space·Enter, PREV = 좌클릭·PageUp·←·↑
+   확인창이 떠 있으면 NEXT=확인, PREV=취소. 단계(phase)가 바뀌는 동작은 항상 확인창을 거침.
+   PREV는 같은 단계 안의 화면만 되돌림(진행 단계를 거꾸로 돌리지 않음). 초기화·삭제는 연결하지 않음. */
+const PRES_VIEWS = { lobby: ["cloud"], grouping: ["groups"], discussion: ["live", "shared"], voting: ["vote"], results: ["vote"] };
+const presOn = () => sessionStorage.getItem("dt_pres") === "1";
+function setPres(on) { sessionStorage.setItem("dt_pres", on ? "1" : ""); document.documentElement.classList.toggle("pres-on", on); if (on) { const v = PRES_VIEWS[phase()] || []; if (v.length && !v.includes(S.atab)) S.atab = v[0]; } renderAdmin(); toast(on ? "프리젠터 모드를 켰습니다. NEXT=다음, PREV=이전" : "프리젠터 모드를 껐습니다.", 2200); }
+const tabName = k => (ATABS.find(x => x[0] === k) || [, k])[1];
+function presNextLabel() {
+  const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
+  if (ph === "results") return S.atab !== "vote" ? "투표·결과" : S.reveal < 3 ? ["3등 공개", "2등 공개", "1등 공개"][S.reveal] : "끝";
+  if (i >= 0 && i < v.length - 1) return tabName(v[i + 1]);
+  if (i < 0 && v.length) return tabName(v[0]);
+  return { lobby: "제비뽑기 시작", grouping: "모둠 확정", discussion: "투표 시작", voting: "투표 마감" }[ph] || "";
+}
+function paintPres() {
+  const on = presOn(), sw = $("#presSw"), h = $("#presHint"); if (!sw) return;
+  document.documentElement.classList.toggle("pres-on", on);
+  sw.classList.toggle("on", on); $(".pres-k", sw).textContent = on ? "ON" : "OFF";
+  h.classList.toggle("hidden", !on); if (on) h.textContent = `NEXT ▶ ${presNextLabel()}`;
+}
+async function presNext() {
+  const mb = [...$$(".mback")].pop();
+  if (mb) { const bs = $$(".mbtns button", mb); if (bs.length) bs[bs.length - 1].click(); else { const d = $("#dDone", mb), k = $("#dSkip", mb); if (d && !d.classList.contains("hidden")) d.click(); else if (k) k.click(); } return; }
+  const ov = $("#dDone") || $("#dSkip"); if (ov) { const d = $("#dDone"); if (d && !d.classList.contains("hidden")) d.click(); else if ($("#dSkip")) $("#dSkip").click(); return; }
+  const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
+  if (ph === "results") { if (S.atab !== "vote") { S.atab = "vote"; renderAdmin(); } else if (S.reveal < 3) { S.reveal++; renderAdmin(); if (S.reveal === 3) confetti(); } return; }
+  if (i < 0 && v.length) { S.atab = v[0]; renderAdmin(); return; }
+  if (i < v.length - 1) { S.atab = v[i + 1]; renderAdmin(); return; }
+  await mainAction();
+  const np = phase(); if (np !== ph) { const nv = PRES_VIEWS[np] || []; if (nv.length && !nv.includes(S.atab)) S.atab = nv[0]; if (np === "results") S.reveal = 0; renderAdmin(); }
+}
+function presPrev() {
+  const mb = [...$$(".mback")].pop();
+  if (mb) { const bs = $$(".mbtns button", mb); if (bs.length > 1) bs[0].click(); return; }
+  if ($("#dSkip") || $("#dDone")) return;
+  const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
+  if (ph === "results" && S.atab === "vote" && S.reveal > 0) { S.reveal--; renderAdmin(); return; }
+  if (i > 0) { S.atab = v[i - 1]; renderAdmin(); return; }
+  if (i < 0 && v.length) { S.atab = v[0]; renderAdmin(); return; }
+  toast("이전 진행 단계로 되돌리려면 위쪽 단계 이름을 눌러 주세요.", 2200);
+}
+let presLock = 0;
+const presGo = fn => { const t = Date.now(); if (t - presLock < 250) return; presLock = t; fn(); };
+document.addEventListener("contextmenu", e => { if (!S.admin || !presOn()) return; e.preventDefault(); presGo(presNext); }, true);
+["mousedown", "mouseup", "click"].forEach(type => document.addEventListener(type, e => {
+  if (!S.admin || !presOn() || !e.isTrusted || e.button !== 0) return;
+  if (e.target.closest && e.target.closest("#presSw")) return;   // 스위치는 마우스로 끌 수 있게
+  e.preventDefault(); e.stopPropagation();
+  if (type === "mousedown") presGo(presPrev);
+}, true));
+document.addEventListener("keydown", e => {
+  if (!S.admin || !presOn()) return;
+  const k = e.key;
+  if (k === "F5" || (k === "r" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); return; }
+  if (e.target.matches && e.target.matches("input,textarea,select,[contenteditable]")) return;
+  if (["PageDown", "ArrowRight", "ArrowDown", " ", "Enter"].includes(k)) { e.preventDefault(); presGo(presNext); }
+  else if (["PageUp", "ArrowLeft", "ArrowUp"].includes(k)) { e.preventDefault(); presGo(presPrev); }
+  else if (k === "Escape" || k === "b" || k === "B" || k === ".") e.preventDefault();
+}, true);
 function joinUrl() { return C.joinUrl || location.href.split("#")[0].split("?")[0]; }
 function setQR(on) {
   S.qrOn = on; sessionStorage.setItem("dt_qr", on ? "1" : "");
