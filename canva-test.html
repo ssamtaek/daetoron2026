@@ -4,110 +4,181 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>캔바 화이트보드 연계 테스트</title>
+<title>캔바 화이트보드 연계 샘플</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f4f1e8;color:#2a2a27}
-  header{background:#3e5c4d;color:#fff;padding:14px 20px}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#3e5c4d;color:#2a2a27}
+  header{color:#fff;padding:14px 20px 4px;max-width:1200px;margin:0 auto}
   header h1{margin:0;font-size:20px}
   header p{margin:4px 0 0;font-size:13px;opacity:.85}
-  main{max-width:1200px;margin:0 auto;padding:18px}
-  .card{background:#fff;border:2px solid #2a2a27;border-radius:12px;padding:16px;margin-bottom:16px}
-  .card h2{margin:0 0 10px;font-size:17px}
-  textarea,input[type=text]{width:100%;font-size:16px;padding:10px;border:1.5px solid #8e897a;border-radius:8px;font-family:inherit}
-  textarea{height:70px;resize:vertical}
+  main{max-width:1200px;margin:0 auto;padding:12px 18px 40px}
+  .card{background:#fdfbf3;border:3px solid #2a2a27;border-radius:12px;padding:16px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .lb{display:block;font-size:13px;font-weight:700;margin:10px 0 4px;color:#2f4a3e}
+  textarea,input[type=text]{width:100%;font-size:16px;padding:10px;border:1.5px solid #8e897a;border-radius:8px;font-family:inherit;background:#fff}
+  textarea{height:64px;resize:vertical}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-  button,.btn{font-size:15px;font-weight:700;padding:9px 16px;border-radius:999px;border:2px solid #2a2a27;background:#fffdf5;cursor:pointer;text-decoration:none;color:#2a2a27}
-  button.pri{background:#2f5544;color:#fff}
-  .tabs{display:flex;gap:6px;margin:10px 0}
-  .tabs button.on{background:#2f5544;color:#fff}
-  .frame{position:relative;width:100%;height:70vh;min-height:420px;border:2px dashed #8e897a;border-radius:10px;background:#faf8f2;overflow:hidden}
+  button,.btn{font-size:15px;font-weight:700;padding:9px 16px;border-radius:999px;border:2px solid #2a2a27;background:#fffdf5;cursor:pointer;text-decoration:none;color:#2a2a27;display:inline-flex;align-items:center;gap:6px}
+  button:disabled{opacity:.4;cursor:default}
+  .pri{background:#2f5544;color:#fff}
+  .acc{background:#c27436;color:#fff}
+  .warn{font-size:13px;color:#a33;margin-top:6px;line-height:1.5}
+  .ok{font-size:13px;color:#2f8f4e;margin-top:6px}
+  .pill{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;background:#efeadb;color:#6b6a62}
+  .pill.done{background:#dff3e5;color:#2f8f4e}
+  .frame{position:relative;width:100%;height:62vh;min-height:380px;border:2px solid #2a2a27;border-radius:10px;background:#fff;overflow:hidden}
   .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-  .frame .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8e897a;font-size:15px;text-align:center;padding:20px}
-  .url{font-size:12px;color:#6b6a62;word-break:break-all;margin-top:6px}
-  .drop{border:2px dashed #c27436;border-radius:10px;padding:22px;text-align:center;color:#a35f2a;background:#fffaf0}
-  .drop.over{background:#ffeccc}
-  .preview img{max-width:100%;border:2px solid #2a2a27;border-radius:8px;margin-top:10px}
+  .frame .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8e897a;font-size:15px;text-align:center;padding:20px;line-height:1.6}
+  .frame .spin{position:absolute;right:12px;top:12px;font-size:12px;background:#2a2a27;color:#fff;border-radius:999px;padding:4px 10px;display:none}
+  .frame.loading .spin{display:block}
   .muted{color:#6b6a62;font-size:13px}
+  .drop{border:2px dashed #c27436;border-radius:10px;padding:20px;text-align:center;color:#a35f2a;background:#fffaf0;line-height:1.7}
+  .drop.over{background:#ffeccc}
+  .thumb{max-width:100%;max-height:300px;border:2px solid #2a2a27;border-radius:8px;margin-top:10px;display:block}
+  .sub{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+  .sub img{max-width:360px;width:100%;border:2px solid #2a2a27;border-radius:8px;cursor:zoom-in}
+  .stage{position:fixed;inset:0;z-index:100;background:#1e2b24;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+  .stage.on{display:flex}
+  .stage h3{color:#fff;margin:0 0 14px;font-size:28px}
+  .stage img{max-width:96vw;max-height:84vh;background:#fff;border:4px solid #fff;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .stage .x{position:absolute;right:18px;top:14px;background:#fff}
+  details summary{cursor:pointer;font-weight:800}
+  ol.how{margin:8px 0 0;padding-left:20px;line-height:1.7;font-size:14px}
 </style>
 </head>
 <body>
 <header>
-  <h1>캔바 화이트보드 연계 테스트</h1>
-  <p>시험용 페이지입니다. 입력하신 내용은 어디에도 저장되지 않으며, 대토론회 앱과도 연결되어 있지 않습니다.</p>
+  <h1>캔바 화이트보드 연계 샘플</h1>
+  <p>시험용 페이지입니다. 대토론회 앱과 연결되어 있지 않고, 입력하신 주소는 이 기기 브라우저에만 기억됩니다.</p>
 </header>
 <main>
   <div class="card">
-    <h2>1. 캔바 링크 또는 임베드 코드 붙여넣기</h2>
-    <textarea id="src" placeholder="예) https://www.canva.com/design/DAxxxx/xxxx/edit  또는  <iframe ... src=&quot;https://www.canva.com/design/.../view?embed&quot;>"></textarea>
-    <div class="row"><button class="pri" id="go">불러오기</button><span class="muted" id="msg"></span></div>
+    <details id="setupBox" open>
+      <summary>⚙️ 준비(관리자): 모둠 보드 주소 넣기</summary>
+      <label class="lb">① 편집 링크: 캔바 공유 → '링크가 있는 모든 사용자 · 편집 가능' → 링크 복사</label>
+      <input type="text" id="editUrl" placeholder="https://canva.link/... 또는 https://www.canva.com/design/.../edit">
+      <label class="lb">② 임베드 코드: 캔바 공유 → 더보기 → 삽입 → 'HTML 임베드 코드' 복사</label>
+      <textarea id="embedSrc" placeholder="<div ...><iframe loading=&quot;lazy&quot; ... src=&quot;https://www.canva.com/design/.../view?embed&quot; ...></iframe></div>"></textarea>
+      <div id="embedMsg"></div>
+      <div class="row"><button class="pri" id="apply">적용</button></div>
+    </details>
   </div>
 
   <div class="card">
-    <h2>2. 모둠 화면 안에 띄워 보기</h2>
-    <div class="tabs">
-      <button data-m="embed" class="on">보기 전용(임베드)</button>
-      <button data-m="raw">붙여넣은 주소 그대로(편집 시도)</button>
+    <h2>📋 1모둠 화이트보드 <span class="pill">샘플</span></h2>
+    <div class="row" style="margin-top:0;margin-bottom:10px">
+      <a class="btn acc" id="editBtn" target="_blank" rel="noopener" href="#">✏️ 캔바에서 편집하기 ↗</a>
+      <button id="reload">🔄 새로고침</button>
+      <span class="muted" id="reloadAt"></span>
     </div>
-    <div class="frame" id="frame"><div class="empty">위에 링크를 붙여넣고 '불러오기'를 눌러 주세요.</div></div>
-    <div class="url" id="furl"></div>
-    <div class="row"><a class="btn" id="open" target="_blank" rel="noopener" href="#" style="display:none">캔바를 새 창으로 열어 편집하기 ↗</a></div>
-    <p class="muted">화면이 비어 있거나 '연결을 거부했습니다'로 나오면, 캔바가 그 주소를 다른 사이트 안에 띄우지 못하게 막은 것입니다.</p>
+    <div class="frame" id="frame"><div class="empty">위 '준비'에서 임베드 코드를 넣고 '적용'을 눌러 주세요.</div><span class="spin">불러오는 중…</span></div>
+    <p class="muted">편집은 '캔바에서 편집하기'로 연 새 창에서 해 주세요. 이 화면은 보기용이라 최신 모습이 늦게 보일 수 있습니다. 그럴 때는 '새로고침'을 눌러 주세요.</p>
   </div>
 
   <div class="card">
-    <h2>3. 캡처 이미지 제출 미리보기</h2>
-    <div class="drop" id="drop">여기에 캡처 이미지를 끌어다 놓거나, <b>Ctrl+V</b>로 붙여넣거나,<br><label style="text-decoration:underline;cursor:pointer">파일 선택(휴대폰은 사진·카메라)<input type="file" id="file" accept="image/*" hidden></label>을 눌러 주세요.</div>
-    <div class="preview" id="pv"></div>
-    <p class="muted" id="pinfo"></p>
+    <h2>📤 조장님 최종 제출 <span class="pill" id="subState">아직 제출하지 않으셨습니다</span></h2>
+    <div class="drop" id="drop">캔바 화면을 캡처해서 여기에 끌어다 놓거나 <b>Ctrl+V</b>로 붙여 넣어 주세요.<br>
+      <label style="text-decoration:underline;cursor:pointer">파일 선택(휴대폰은 사진·카메라)<input type="file" id="file" accept="image/*" hidden></label></div>
+    <img class="thumb" id="thumb" hidden alt="캡처 미리보기">
+    <div class="row"><button class="pri" id="submit" disabled>제출하기</button><button id="clear" disabled>다시 고르기</button></div>
+    <div class="sub" id="subBox" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>사용 방법</summary>
+      <ol class="how">
+        <li>캔바에서 모둠별 화이트보드를 만들고, 공유 설정을 '링크가 있는 모든 사용자 · 편집 가능'으로 바꿉니다.</li>
+        <li>'준비'의 ①에는 공유 링크를, ②에는 '삽입 → HTML 임베드 코드'를 붙여 넣고 '적용'을 누릅니다.</li>
+        <li>토의 중에는 '캔바에서 편집하기'로 새 창을 열어 함께 편집합니다.</li>
+        <li>앱 화면의 보드는 확인용입니다. 늦게 보이면 '새로고침'을 누릅니다.</li>
+        <li>토의가 끝나면 조장님이 캔바 화면을 캡처해 올리고 '제출하기'를 누릅니다. 제출본을 누르면 발표 화면처럼 크게 보입니다.</li>
+      </ol>
+    </details>
   </div>
 </main>
+
+<div class="stage" id="stage"><button class="x" id="stageX">✕ 닫기</button><h3>1모둠 결과물</h3><img id="stageImg" alt="제출한 캡처"></div>
+
 <script>
 const $ = s => document.querySelector(s);
-let base = "", raw = "", mode = "embed";
-function parse(t) {
-  t = t.trim();
-  const m = t.match(/src=["']([^"']+)["']/i); if (m) t = m[1];
-  const u = t.match(/https?:\/\/[^\s"'<>]+/); if (!u) return null;
-  let url; try { url = new URL(u[0].replace(/&amp;/g, "&")); } catch (e) { return null; }
-  if (!/(^|\.)canva\.(com|link|site|cn)$/.test(url.hostname)) return { raw: url.href, embed: url.href, canva: false };
+const LS = "dt_canva_test";
+let embedUrl = "", editUrl = "", picked = null;
+
+// 임베드 코드에서 iframe 주소를 꺼냄. canva.link·편집 링크는 앱 안에서 막히므로 안내
+function parseEmbed(t) {
+  t = (t || "").trim(); if (!t) return { err: "" };
+  const m = t.match(/src=["']([^"']+)["']/i);
+  let u = m ? m[1] : (t.match(/https?:\/\/[^\s"'<>]+/) || [])[0];
+  if (!u) return { err: "주소를 찾지 못했습니다. 캔바 '삽입 → HTML 임베드 코드'를 그대로 붙여 넣어 주세요." };
+  u = u.replace(/&amp;/g, "&");
+  let url; try { url = new URL(u); } catch (e) { return { err: "주소 형식이 올바르지 않습니다." }; }
+  if (/canva\.link$/.test(url.hostname)) return { err: "공유 링크(canva.link)는 앱 화면 안에 띄울 수 없습니다. 캔바 공유 → 더보기 → 삽입 → 'HTML 임베드 코드'를 붙여 넣어 주세요. (이 링크는 ①칸에 넣으시면 됩니다.)" };
   const d = url.pathname.match(/\/design\/([^/]+)\/([^/]+)/);
-  const embed = d ? `https://www.canva.com/design/${d[1]}/${d[2]}/view?embed` : url.href;
-  return { raw: url.href, embed, canva: true, short: !d };
+  if (/(^|\.)canva\.com$/.test(url.hostname) && d) {
+    if (!url.searchParams.has("embed")) return { url: `https://www.canva.com/design/${d[1]}/${d[2]}/view?embed`, note: "편집 링크를 보기용 임베드 주소로 바꿔 띄웁니다. 보이지 않으면 '삽입 → HTML 임베드 코드'를 붙여 넣어 주세요." };
+    return { url: url.href };
+  }
+  return { url: url.href, note: "캔바 주소가 아닙니다. 그대로 띄워 봅니다." };
 }
-function show() {
-  const f = $("#frame"), src = mode === "embed" ? base : raw;
-  if (!src) return;
-  f.innerHTML = `<iframe src="${src.replace(/"/g, "&quot;")}" allow="fullscreen; clipboard-read; clipboard-write" allowfullscreen loading="lazy"></iframe>`;
-  $("#furl").textContent = "띄운 주소: " + src;
+function showEmbedMsg(r) {
+  const el = $("#embedMsg");
+  el.className = r.err ? "warn" : "ok";
+  el.textContent = r.err || r.note || (r.url ? "임베드 주소를 인식했습니다." : "");
 }
-$("#go").onclick = () => {
-  const r = parse($("#src").value);
-  if (!r) { $("#msg").textContent = "주소를 찾지 못했습니다."; return; }
-  base = r.embed; raw = r.raw;
-  $("#msg").textContent = r.canva ? (r.short ? "짧은 주소입니다. 공유 → 링크 복사로 받은 긴 주소면 더 확실합니다." : "캔바 주소를 인식했습니다.") : "캔바 주소가 아니지만 그대로 띄워 봅니다.";
-  const o = $("#open"); o.href = raw; o.style.display = "";
-  show();
+function loadFrame() {
+  const f = $("#frame");
+  if (!embedUrl) { f.innerHTML = `<div class="empty">위 '준비'에서 임베드 코드를 넣고 '적용'을 눌러 주세요.</div><span class="spin">불러오는 중…</span>`; return; }
+  f.classList.add("loading");
+  const src = embedUrl;  // iframe을 새로 만들어 처음부터 다시 불러오기(캔바 주소는 그대로)
+  f.innerHTML = `<iframe src="${src.replace(/"/g, "&quot;")}" allow="fullscreen" allowfullscreen></iframe><span class="spin">불러오는 중…</span>`;
+  $("iframe", f).onload = () => { f.classList.remove("loading"); const d = new Date(); $("#reloadAt").textContent = `마지막 새로고침 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`; };
+}
+function setEdit() {
+  const b = $("#editBtn"), ok = /^https?:\/\//.test(editUrl);
+  b.href = ok ? editUrl : "#"; b.style.opacity = ok ? 1 : .4; b.style.pointerEvents = ok ? "" : "none";
+}
+$("#apply").onclick = () => {
+  const r = parseEmbed($("#embedSrc").value); showEmbedMsg(r);
+  editUrl = $("#editUrl").value.trim();
+  if (!editUrl && r.url) editUrl = r.url.replace(/\/view\?embed.*$/, "/view");
+  embedUrl = r.url || "";
+  try { localStorage.setItem(LS, JSON.stringify({ edit: $("#editUrl").value.trim(), embed: $("#embedSrc").value })); } catch (e) { }
+  setEdit(); loadFrame();
+  if (embedUrl) $("#setupBox").open = false;
 };
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
-  mode = b.dataset.m; document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); show();
-});
-function preview(file) {
+$("#embedSrc").addEventListener("input", () => showEmbedMsg(parseEmbed($("#embedSrc").value)));
+$("#reload").onclick = loadFrame;
+// 저장해 둔 주소 불러오기
+try { const s = JSON.parse(localStorage.getItem(LS) || "null"); if (s) { $("#editUrl").value = s.edit || ""; $("#embedSrc").value = s.embed || ""; $("#apply").click(); } } catch (e) { }
+setEdit();
+
+// 캡처 제출
+function pick(file) {
   if (!file || !file.type.startsWith("image/")) return;
   const r = new FileReader();
-  r.onload = () => {
-    const img = new Image();
-    img.onload = () => { $("#pinfo").textContent = `원본 ${img.naturalWidth}×${img.naturalHeight}px, ${(file.size / 1024).toFixed(0)}KB`; };
-    img.src = r.result; $("#pv").innerHTML = ""; $("#pv").appendChild(img);
-  };
+  r.onload = () => { picked = r.result; const t = $("#thumb"); t.src = picked; t.hidden = false; $("#submit").disabled = false; $("#clear").disabled = false; };
   r.readAsDataURL(file);
 }
-$("#file").onchange = e => preview(e.target.files[0]);
+$("#file").onchange = e => pick(e.target.files[0]);
 const drop = $("#drop");
 drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); preview(e.dataTransfer.files[0]); };
-document.addEventListener("paste", e => { const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith("image/")); if (it) preview(it.getAsFile()); });
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); pick(e.dataTransfer.files[0]); };
+document.addEventListener("paste", e => { const it = [...((e.clipboardData || {}).items || [])].find(i => i.type.startsWith("image/")); if (it) pick(it.getAsFile()); });
+$("#clear").onclick = () => { picked = null; $("#thumb").hidden = true; $("#submit").disabled = true; $("#clear").disabled = true; $("#file").value = ""; };
+$("#submit").onclick = () => {
+  if (!picked) return;
+  const d = new Date(), at = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  $("#subBox").innerHTML = `<img src="${picked}" id="subImg" alt="제출한 캡처" title="누르면 크게 보기"><div><b>제출 완료</b> · ${at}<br><span class="muted">이미지를 누르면 발표 화면처럼 크게 보입니다.</span><div class="row"><button class="acc" id="present">🖥 발표 화면으로 크게 보기</button></div></div>`;
+  $("#subState").textContent = `제출 완료 · ${at}`; $("#subState").classList.add("done");
+  $("#stageImg").src = picked;
+  $("#subImg").onclick = $("#present").onclick = () => $("#stage").classList.add("on");
+  $("#clear").click();
+};
+const closeStage = () => $("#stage").classList.remove("on");
+$("#stageX").onclick = closeStage; $("#stage").onclick = e => { if (e.target.id === "stage") closeStage(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeStage(); });
 </script>
 </body>
 </html>
