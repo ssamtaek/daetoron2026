@@ -2058,8 +2058,9 @@ async function setPhaseManual(p) {
 }
 
 /* ---- 참석자 ---- */
-// 미참여자: 시트 명단 중 입장 기록이 없는 분(오프라인 모드에서 편성만 된 분 포함)
-const notJoined = id => { const p = S.participants[id]; return !p || (p.offline && p.session === false); };
+// 참석 기준: 한 번이라도 로그인했으면 참석. 한 번도 안 했거나(오프라인 모드에서 편성만 된 분 포함)
+// '접속 끊기'로 나간 분(session=false, 잘못 들어간 것으로 봄)은 미참석. 창을 닫거나 화면을 끈 것은 참석 유지.
+const notJoined = id => { const p = S.participants[id]; return !p || p.session === false; };
 function aPeople(body) {
   const ids = Object.keys(S.participants).filter(id => !notJoined(id)).sort(byJoin);
   const absent = S.roster.filter(p => notJoined(rosterPid(p)));
@@ -2176,7 +2177,7 @@ function makeGroups(ids, g, extra = {}) {
 }
 async function startEvent() {
   if (offline()) return startEventOffline();
-  const ids = Object.keys(S.participants);
+  const ids = Object.keys(S.participants).filter(id => !notJoined(id));
   if (ids.length < 2) { toast("입장한 참석자가 너무 적습니다."); return; }
   const g = groupCountFor(ids.length);
   if (phase() !== "lobby" || Object.keys(S.assign).length) {
@@ -2205,7 +2206,7 @@ async function startEventOffline() {
 }
 function autoPlaceNew() {
   const g = groupCount(); if (!g) return;
-  const un = Object.keys(S.participants).filter(id => !S.assign[id]); if (!un.length) return;
+  const un = Object.keys(S.participants).filter(id => !S.assign[id] && !notJoined(id)); if (!un.length) return;
   const sizes = Array.from({ length: g }, (_, i) => membersOf(i + 1).length);
   const upd = {};
   un.forEach(id => { let mi = 0; sizes.forEach((s, i) => { if (s < sizes[mi]) mi = i; }); sizes[mi]++; upd["assign/" + id] = mi + 1; });
