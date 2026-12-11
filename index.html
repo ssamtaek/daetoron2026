@@ -1055,18 +1055,18 @@ function depts() { const d = []; S.roster.forEach(p => { if (p.dept && !d.includ
 function renderEntry() {
   const E = S.entry; let body = "";
   if (E.step === 1) {
-    body = `<div class="card"><div class="step">1단계</div><h3>소속 부서를 선택하세요</h3>
+    body = `<div class="card"><div class="step">1단계</div><h3>소속 부서를 선택해 주세요</h3>
       <div class="grid2">${depts().map(d => `<button class="choice" data-dept="${esc(d)}">${esc(d)}</button>`).join("")}
       <button class="choice etc" data-etc="1">기타(직접 입력)</button></div></div>`;
   } else if (E.step === 2) {
     const list = S.roster.filter(p => p.dept === E.dept);
     const reBtn = `<button class="btn acc btn-redept" data-back="1">← 부서 다시 선택</button>`;
-    body = `<div class="card"><div class="step">2단계 · ${esc(E.dept)}</div><h3>이름을 선택하세요</h3>
+    body = `<div class="card"><div class="step">2단계 · ${esc(E.dept)}</div><h3>성함을 선택해 주세요</h3>
       ${reBtn}
       <div class="namegrid">${list.map(p => `<button class="namebtn" data-pi="${S.roster.indexOf(p)}"><b>${esc(p.name)}</b><span class="nm-sub">${esc(rankLabel(p.rank))}</span></button>`).join("")}</div>
-      <div style="text-align:center;margin-top:8px"><button class="link" data-etc="1">명단에 이름이 없어요</button></div></div>`;
+      <div style="text-align:center;margin-top:8px"><button class="link" data-etc="1">명단에 성함이 없으신가요?</button></div></div>`;
   } else if (E.step === "etc") {
-    body = `<div class="card"><div class="step">직접 입력</div><h3>소속과 이름을 입력하세요</h3>
+    body = `<div class="card"><div class="step">직접 입력</div><h3>소속과 성함을 입력해 주세요</h3>
       <label class="lb">부서</label><input class="inp" id="eDept" value="${esc(E.dept || "")}" placeholder="예: 교육연구부">
       <label class="lb">성명 *</label><input class="inp" id="eName" placeholder="예: 홍길동">
       <label class="lb">직급</label><input class="inp" id="eRank" placeholder="예: 선생님, 부장님, 주무관">
@@ -1077,7 +1077,7 @@ function renderEntry() {
     const dup = pid && S.participants[pid];
     body = `<div class="card"><div class="step">3단계 · 확인</div><h3>본인이 맞으신가요?</h3>
       <div class="confirm-name">${esc(display(p))}</div>
-      ${phase() === "voting" ? `<p class="pill bad" style="display:block;text-align:center;padding:8px;line-height:1.5">투표 중에는 새로 접속할 수 없습니다.<br>투표가 끝난 뒤 다시 시도해 주세요.</p>` : dup && dup.session ? `<p class="pill warn" style="display:block;text-align:center;padding:8px;line-height:1.5">다른 기기에서 접속 중인 이름입니다.<br>입장하면 그 기기는 자동으로 로그아웃됩니다.</p>` : ""}
+      ${phase() === "voting" ? `<p class="pill bad" style="display:block;text-align:center;padding:8px;line-height:1.5">투표 중에는 새로 접속하실 수 없습니다.<br>투표가 끝난 뒤 다시 시도해 주세요.</p>` : dup && dup.session ? `<p class="pill warn" style="display:block;text-align:center;padding:8px;line-height:1.5">다른 기기에서 접속 중인 성함입니다.<br>입장하시면 그 기기는 자동으로 로그아웃됩니다.</p>` : ""}
       <button class="btn big" id="eJoin" ${phase() === "voting" ? "disabled" : ""}>입장완료</button>
       <p class="pill bad hidden" id="joinErr" style="display:block;margin-top:10px;padding:8px;line-height:1.5"></p>
       <div style="text-align:center;margin-top:8px"><button class="link" data-back="1">← 다시 선택</button></div></div>`;
@@ -1093,32 +1093,32 @@ function renderEntry() {
     else if (t.dataset.pi) { S.entry = { step: 3, dept: S.entry.dept, person: { ...S.roster[+t.dataset.pi] } }; renderEntry(); scrollInnerTop(); }
     else if (t.id === "eNext") {
       const p = { dept: $("#eDept").value.trim() || "기타", name: $("#eName").value.trim(), rank: $("#eRank").value.trim(), subject: "", guest: true };
-      if (!p.name) { toast("성명을 입력하세요."); return; }
+      if (!p.name) { toast("성함을 입력해 주세요."); return; }
       S.entry = { step: 3, person: p }; renderEntry();
     } else if (t.id === "eJoin") {
       t.disabled = true; t.textContent = "입장 중…";
       await join(S.entry.person).catch(err => {
         t.disabled = false; t.textContent = "입장완료";
-        const box = $("#joinErr"); if (box) { box.classList.remove("hidden"); box.textContent = String(err && err.message) === "VOTE_LOCK" ? "투표 중에는 새로 접속할 수 없습니다. 투표가 끝난 뒤 다시 시도해 주세요." : "입장하지 못했습니다. " + errText(err) + " 다시 눌러 보세요."; }
+        const box = $("#joinErr"); if (box) { box.classList.remove("hidden"); box.textContent = String(err && err.message) === "VOTE_LOCK" ? "투표 중에는 새로 접속하실 수 없습니다. 투표가 끝난 뒤 다시 시도해 주세요." : "입장하지 못했습니다. " + errText(err) + " 다시 눌러 주세요."; }
       });
     }
   };
 }
-// 입장 직후 '내가 가장 좋아하는 숫자는?' (0-99, 중복 불가, 실시간 회색). 고른 숫자는 favNums/{n}=pid 로 선점.
+// 입장 직후 '가장 좋아하시는 숫자는 무엇인가요?' (0-99, 중복 불가, 실시간 회색). 고른 숫자는 favNums/{n}=pid 로 선점.
 function renderFavPick() {
   const me = S.participants[S.pid] || {};
   app.onclick = null;
-  app.innerHTML = `<div class="phone">${topDeco()}${heroHTML()}<div class="entry scroller"><div class="card favpick"><div class="step">마지막 단계</div><h3>내가 가장 좋아하는 숫자는?</h3>
-    <div class="numgrid">${Array.from({ length: 100 }, (_, n) => `<button class="numbtn" data-fav="${n}">${n}</button>`).join("")}</div></div></div>${panelFoot(`<button class="link small" id="favBack" style="padding:0;color:var(--ink);font-weight:800">다른 이름으로 다시 입장</button>`)}</div>`;
+  app.innerHTML = `<div class="phone">${topDeco()}${heroHTML()}<div class="entry scroller"><div class="card favpick"><div class="step">마지막 단계</div><h3>가장 좋아하시는 숫자는 무엇인가요?</h3>
+    <div class="numgrid">${Array.from({ length: 100 }, (_, n) => `<button class="numbtn" data-fav="${n}">${n}</button>`).join("")}</div></div></div>${panelFoot(`<button class="link small" id="favBack" style="padding:0;color:var(--ink);font-weight:800">다른 성함으로 다시 입장</button>`)}</div>`;
   $("#favBack").onclick = () => { localStorage.removeItem(LS_PID); location.reload(); };
   $(".numgrid").onclick = async e => {
     const b = e.target.closest("[data-fav]"); if (!b || b.disabled) return;
     const n = +b.dataset.fav;
-    if (!(await confirmBox("좋아하는 숫자", `<div style="text-align:center;font-size:44px;font-weight:900;color:var(--board-d);margin:6px 0">${n}</div><div style="text-align:center">이 숫자로 정할까요? 정한 뒤에는 바꿀 수 없습니다.</div>`, "정하기", "acc"))) return;
+    if (!(await confirmBox("좋아하는 숫자", `<div style="text-align:center;font-size:44px;font-weight:900;color:var(--board-d);margin:6px 0">${n}</div><div style="text-align:center">이 숫자로 정하시겠어요? 정하신 뒤에는 바꾸실 수 없습니다.</div>`, "정하기", "acc"))) return;
     if (favOf(S.pid) !== null) return;
     try {
       const ok = await DB.claim("favNums/" + n, S.pid);
-      if (!ok && (S.favNums || {})[n] !== S.pid) { toast("이미 선택된 숫자입니다. 다른 숫자를 골라 주세요.", 2800); patchFavPick(); return; }
+      if (!ok && (S.favNums || {})[n] !== S.pid) { toast("다른 분이 먼저 고르신 숫자입니다. 다른 숫자를 골라 주세요.", 2800); patchFavPick(); return; }
       await DB.set(`participants/${S.pid}/fav`, n);
     } catch (err) { toast(errText(err), 3000); }
   };
@@ -1133,7 +1133,7 @@ function errText(e) {
   console.warn(e);
   const raw = String((e && (e.code || e.message)) || e || "");
   if (navigator.onLine === false) return "인터넷에 연결되어 있지 않습니다.";
-  if (/PERMISSION_DENIED|permission.denied/i.test(raw)) return "접속 권한이 없습니다. 진행자에게 알려 주세요.";
+  if (/PERMISSION_DENIED|permission.denied/i.test(raw)) return "접속 권한이 없습니다. 진행자에게 말씀해 주세요.";
   return "알 수 없는 오류입니다.";
 }
 // 로그인 세션: 기기마다 고유 값(DEVICE)을 participants/{pid}/session 에 적습니다.
@@ -1146,7 +1146,7 @@ function patchEntry() { const v = phase() === "voting"; if (entryVoteLock !== nu
 function kickedOut() {
   S.pid = null; phoneKey = ""; try { localStorage.removeItem(LS_PID); } catch (e) { }
   S.entry = { step: 1 }; renderEntry();
-  modal({ title: "로그아웃되었습니다", html: "다른 기기에서 같은 이름으로 접속해 이 기기는 로그아웃되었습니다.<br>작성한 내용은 그대로 남아 있습니다." });
+  modal({ title: "로그아웃되었습니다", html: "다른 기기에서 같은 성함으로 접속하셔서 이 기기는 로그아웃되었습니다.<br>작성하신 내용은 그대로 남아 있습니다." });
 }
 async function join(p) {
   if (phase() === "voting") throw new Error("VOTE_LOCK");
@@ -1194,7 +1194,7 @@ function buildPhone() {
       <div class="me-right"><span class="conn"></span><button class="btn-away" id="awayBtn"></button></div></header>
     <div class="notice hidden" id="notice"></div>
     <main id="pbody" class="scroller"></main></div></div>
-    ${panelFoot(`<button class="link small" id="switchUser" style="padding:0;color:var(--ink);font-weight:800">다른 이름으로 다시 입장</button>`)}</div>`;
+    ${panelFoot(`<button class="link small" id="switchUser" style="padding:0;color:var(--ink);font-weight:800">다른 성함으로 다시 입장</button>`)}</div>`;
   refreshConn();
   $("#menuBtn").onclick = openMenu;
   $("#sideBtn").onclick = () => setSide(false);
@@ -1207,7 +1207,7 @@ function buildPhone() {
   };
   { const v = sideView; showSideList(); if (v && sideHost()) openMenuView(v); }
   $("#awayBtn").onclick = () => DB.set(`participants/${S.pid}/away`, !S.participants[S.pid].away);
-  $("#switchUser").onclick = async () => { if (await confirmBox("다시 입장", "이 기기에서 입장 정보를 지우고 처음 화면으로 돌아갑니다. (작성한 내용은 남아 있습니다)", "처음으로")) { localStorage.removeItem(LS_PID); location.reload(); } };
+  $("#switchUser").onclick = async () => { if (await confirmBox("다시 입장", "이 기기에서 입장 정보를 지우고 처음 화면으로 돌아갑니다. (작성하신 내용은 남아 있습니다)", "처음으로")) { localStorage.removeItem(LS_PID); location.reload(); } };
   const body = $("#pbody");
   if (ph === "lobby") buildLobby(body);
   else if (ph === "grouping") body.innerHTML = `<div class="card big-center"><div class="emo">🎲</div><h2>모둠 편성 중입니다</h2></div>`;
@@ -1268,7 +1268,7 @@ async function openIconPicker() {
 document.addEventListener("click", e => { if (e.target.closest("[data-myicon]") && S.pid && S.participants[S.pid]) openIconPicker(); });
 /* ---- 참가자 메뉴(☰): 대토론회 문서 / 주제 / 참가현황 / 이동 ---- */
 let menuLive = null, menuPresUnsub = null;
-const MENU = [["docs", "📄", "교직원 대토론회", "운영 계획 문서 보기·내려받기"], ["topics", "🗂", "주제", "대토론회 주제와 추가 안건"], ["people", "👥", "참가현황", "입장한 분과 온라인 여부"], ["move", "🧭", "이동", "진행 순서와 장소"]];
+const MENU = [["docs", "📄", "교직원 대토론회", "운영 계획 문서 보기·내려받기"], ["topics", "🗂", "주제", "대토론회 주제와 추가 안건"], ["people", "👥", "참가현황", "입장하신 분과 온라인 여부"], ["move", "🧭", "이동", "진행 순서와 장소"]];
 function stopMenuLive() { menuLive = null; if (menuPresUnsub) { menuPresUnsub(); menuPresUnsub = null; } }
 function closeMenuViews() {
   stopMenuLive();
@@ -1291,7 +1291,7 @@ function leaveUpdate(pid) {
 async function leaveSelf() {
   const g = myGroup(), wasLead = !!g && leaderOf(g) === S.pid;
   if (sideHost()) showSideList();
-  const ok = await confirmBox("접속 끊기", `로그아웃하고 첫 화면으로 나갑니다.<br><br>· 작성한 의견과 모둠 배정은 그대로 남습니다.<br>· <b>좋아하는 숫자</b>는 반납되어, 다시 접속하면 새로 골라야 합니다.${wasLead ? "<br>· 지금 <b>조장</b>이므로, 나가면 모둠원 중 한 명이 무작위로 조장이 됩니다." : ""}`, "접속 끊기", "danger");
+  const ok = await confirmBox("접속 끊기", `로그아웃하고 첫 화면으로 나가시겠습니까?<br><br>· 작성하신 의견과 모둠 배정은 그대로 남습니다.<br>· <b>좋아하는 숫자</b>는 반납되어, 다시 접속하시면 새로 고르셔야 합니다.${wasLead ? "<br>· 지금 <b>조장</b>이시므로, 나가시면 모둠원 중 한 분이 무작위로 조장이 됩니다." : ""}`, "접속 끊기", "danger");
   if (!ok) return;
   const me = S.participants[S.pid] || {}, upd = { [`participants/${S.pid}/session`]: false, [`participants/${S.pid}/fav`]: null, [`participants/${S.pid}/icon`]: null, [`presence/${S.pid}`]: { online: false, at: TS } };
   if (Number.isInteger(me.fav) && (S.favNums || {})[me.fav] === S.pid) upd["favNums/" + me.fav] = null;
@@ -1423,7 +1423,7 @@ function checkLeaderNotice() {
   localStorage.setItem(key, String(n.at));
   if (now() - n.at > 120000) return;
   const nm = n.id && S.participants[n.id] ? S.participants[n.id].name : "";
-  modal({ title: "👑 조장 변경", html: `조장의 접속이 끊겼으므로 무작위로 배정됩니다.<br><br>${nm ? `새 조장: <b>${esc(nm)}${picon(n.id)}</b>${n.id === S.pid ? " (나)" : ""}` : "남은 모둠원이 없어 진행자가 조장을 정합니다."}` });
+  modal({ title: "👑 조장 변경", html: `조장님의 접속이 끊겼으므로 무작위로 배정됩니다.<br><br>${nm ? `새 조장: <b>${esc(nm)}${picon(n.id)}</b>${n.id === S.pid ? " (나)" : ""}` : "남은 모둠원이 없어 진행자가 조장을 정합니다."}` });
 }
 function patchPhone() {
   const me = S.participants[S.pid]; if (!me) return;
@@ -1493,7 +1493,7 @@ function buildLobby(body) {
   const m = lobbyMode();
   body.innerHTML = `<div class="card"><h3 style="margin:0">✅ 입장이 완료되었습니다</h3></div>
     <div class="lobby-hd">${modeToggleHTML(m, "lobTog")}${m === "chat" ? `<span class="pill" id="myBal"></span>` : ""}</div>
-    ${m === "cloud" ? `<div class="card"><div class="row"><input class="inp grow" id="wIn" maxlength="30" autocomplete="off" placeholder="아무 말이나 해보세요! 👏" style="flex:1"><button class="btn" id="wGo">보내기</button></div></div>
+    ${m === "cloud" ? `<div class="card"><div class="row"><input class="inp grow" id="wIn" maxlength="30" autocomplete="off" placeholder="자유롭게 한마디 남겨 주세요! 👏" style="flex:1"><button class="btn" id="wGo">보내기</button></div></div>
     <div class="card"><div class="cloud" id="pCloud" style="height:280px"></div></div>` : `<div class="card chat-card"><div class="chatlog" id="pChat"></div>
       <div class="chat-in"><button class="nick-chip" id="nickBtn" title="닉네임 바꾸기"></button><input class="inp" id="cIn" maxlength="${C.chat.maxLen}" autocomplete="off" placeholder="채팅 입력"><button class="btn" id="cGo">보내기</button><button class="btn acc don-btn" id="donBtn" title="후원">🎁</button></div></div>`}`;
   $("#lobTog").onclick = () => { localStorage.setItem(LOBBY_KEY, m === "cloud" ? "chat" : "cloud"); buildLobby(body); patchLobby(); };
@@ -1512,8 +1512,8 @@ function buildLobby(body) {
     };
     $("#cGo").onclick = send; $("#cIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) send(); });
     $("#nickBtn").onclick = async () => {
-      const v = await modal({ title: "닉네임", html: `채팅에 보일 이름입니다. 비우면 기본 닉네임(${esc(anonNick())})으로 돌아갑니다. (최대 12자)`, input: { placeholder: anonNick() }, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "저장", value: true }] });
-      if (v === false) return; await DB.set(`participants/${S.pid}/nick`, String(v).trim().slice(0, 12) || null); toast("닉네임을 바꿨습니다.");
+      const v = await modal({ title: "닉네임", html: `채팅에 보일 이름입니다. 비워 두시면 기본 닉네임(${esc(anonNick())})으로 돌아갑니다. (최대 12자)`, input: { placeholder: anonNick() }, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "저장", value: true }] });
+      if (v === false) return; await DB.set(`participants/${S.pid}/nick`, String(v).trim().slice(0, 12) || null); toast("닉네임을 바꾸었습니다.");
     };
     $("#donBtn").onclick = openDonate;
     ensureAnon();
@@ -1554,7 +1554,7 @@ async function openDonate() {
       const spent = (+((S.participants[S.pid] || {}).spent) || 0) + amt;
       await DB.set(`participants/${S.pid}/spent`, spent);
       await DB.push("chat", { pid: S.pid, nick: myNick().slice(0, 12), t: msg, amt, at: TS });
-      toast(`${fmtAmt(amt)} 후원했습니다!`);
+      toast(`${fmtAmt(amt)} 후원하셨습니다!`);
     }
     back.remove();
   };
@@ -1569,10 +1569,10 @@ function patchLobby() {
 /* ---- 내 의견 ---- */
 const saveMine = {};
 function buildMine(tb, readonly) {
-  tb.innerHTML = (readonly ? `<p class="muted small" style="margin:0 0 10px">투표 중에는 읽기만 가능합니다.</p>` : "") + `<div class="cgrid">` +
+  tb.innerHTML = (readonly ? `<p class="muted small" style="margin:0 0 10px">투표 중에는 읽기만 하실 수 있습니다.</p>` : "") + `<div class="cgrid">` +
     CATS.map((c, i) => `<div class="card"><div class="cat-label"><span class="no">${i + 1}</span>${esc(c.label)}</div>
       <textarea class="inp" data-mine="${c.key}" ${readonly ? "readonly" : ""}></textarea><div class="save-st" id="st-${c.key}"></div></div>`).join("") + `</div>
-    ${readonly ? "" : `<div class="final-note">📌 <b>여기는 내 의견을 적는 곳입니다.</b> 최종 결과물은 여기서 제출하지 않고, <b>조장</b>이 <b>'모둠 결과물'</b> 탭에서 모둠원 의견을 모아 작성·제출합니다.</div>`}`;
+    ${readonly ? "" : `<div class="final-note">📌 <b>이곳은 개인 의견을 적으시는 곳입니다.</b> 최종 결과물은 여기서 제출하지 않으며, <b>조장님</b>께서 <b>'모둠 결과물'</b> 탭에서 모둠원 의견을 모아 작성·제출하십니다.</div>`}`;
   $$("textarea[data-mine]", tb).forEach(ta => {
     const k = ta.dataset.mine;
     ta.value = ((S.opinions[S.pid] || {})[k]) || ""; setTimeout(() => autosize(ta), 0);
@@ -1607,7 +1607,7 @@ function buildGroup(tb, g) {
       <button class="btn sec" id="aiAll" style="width:100%">✨ 모둠 전체 AI 피드백 (${CATS.length}개 항목)</button></div><div class="cgrid">` +
     CATS.map((c, i) => `<div class="card"><div class="cat-label"><span class="no">${i + 1}</span>${esc(c.label)}</div>
       <details class="op-list" id="ops-${c.key}"><summary>모둠원 의견 보기</summary><div class="op-body"></div></details>
-      <textarea class="inp ${isLead ? "" : "lead-only"}" data-draft="${c.key}" ${ro ? "readonly" : ""} ${isLead ? "" : `placeholder="조장이 작성하면 여기에 보입니다"`}></textarea><div class="save-st" id="dst-${c.key}"></div>
+      <textarea class="inp ${isLead ? "" : "lead-only"}" data-draft="${c.key}" ${ro ? "readonly" : ""} ${isLead ? "" : `placeholder="조장님이 작성하시면 여기에 보입니다"`}></textarea><div class="save-st" id="dst-${c.key}"></div>
       <div class="row" style="margin-top:8px"><button class="btn sec sm" data-ai="${c.key}">✨ AI 피드백</button></div>
       <div class="ai-out hidden" id="ai-${c.key}"><div class="ai-text"></div><div class="row">
         <button class="btn ghost sm" data-ins="close" data-k="${c.key}">닫기</button></div></div>
@@ -1632,11 +1632,11 @@ function buildGroup(tb, g) {
     const oc = e.target.closest("[data-opcopy],[data-opimp]");
     if (oc) {
       const k = oc.dataset.opcopy || oc.dataset.opimp, it = ($(`#ops-${k} .op-body`)._items || [])[+oc.dataset.i]; if (!it) return;
-      if (oc.dataset.opcopy) { copyText(it.t).then(ok => toast(ok ? "복사했습니다." : "알 수 없는 오류입니다.")); return; }
+      if (oc.dataset.opcopy) { copyText(it.t).then(ok => toast(ok ? "복사되었습니다." : "알 수 없는 오류입니다.")); return; }
       const ta = $(`textarea[data-draft="${k}"]`); if (!ta || ta.readOnly) return;
       ta.value = ta.value ? ta.value.replace(/\s+$/, "") + "\n" + it.t : it.t;
       ta.dispatchEvent(new Event("input")); ta.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      toast(`${it.p.name} 님 의견을 결과물 맨 뒤에 붙였습니다.`); return;
+      toast(`${it.p.name} 님의 의견을 결과물 맨 뒤에 붙였습니다.`); return;
     }
     const ins = e.target.closest("[data-ins]");
     if (ins) { $("#ai-" + ins.dataset.k).classList.add("hidden"); return; }
@@ -1649,7 +1649,7 @@ let leadPopT = 0;
 function leadOnlyPop(ta) {
   if (Date.now() - leadPopT < 600) return; leadPopT = Date.now();
   $$(".lead-pop").forEach(x => x.remove());
-  const el = document.createElement("div"); el.className = "lead-pop"; el.textContent = "👑 조장만 수정 가능합니다.";
+  const el = document.createElement("div"); el.className = "lead-pop"; el.textContent = "👑 조장님만 수정하실 수 있습니다.";
   document.body.appendChild(el);
   const r = ta.getBoundingClientRect(); el.style.top = Math.max(70, Math.min(innerHeight - 80, r.top + Math.min(r.height, 120) / 2 - 22)) + "px";
   setTimeout(() => el.classList.add("out"), 1300); setTimeout(() => el.remove(), 1700);
@@ -1690,14 +1690,14 @@ function patchGroup(g) {
   });
   const sh = S.shared["g" + g]; const st = $("#shareSt");
   const lid = leaderOf(g), isLead = lid === S.pid, open = phase() === "discussion", lock = !!S.state.withdrawLock;
-  if (st) st.innerHTML = `<span class="pill">👑 조장 ${lid ? nmHTML(lid) : "미정"}</span> ` + (sh ? `<span class="pill ok">제출 완료 · ${fmtTime(sh.at)}</span>` : `<span class="pill warn">아직 제출하지 않았습니다</span>`);
+  if (st) st.innerHTML = `<span class="pill">👑 조장 ${lid ? nmHTML(lid) : "미정"}</span> ` + (sh ? `<span class="pill ok">제출 완료 · ${fmtTime(sh.at)}</span>` : `<span class="pill warn">아직 제출하지 않으셨습니다</span>`);
   const act = $("#shareAct");
   if (act) {
     let h;
-    if (!isLead) h = `<button class="btn big" disabled>${sh ? "제출되었습니다" : "조장만 제출할 수 있습니다"}</button>`;
+    if (!isLead) h = `<button class="btn big" disabled>${sh ? "제출되었습니다" : "조장님만 제출하실 수 있습니다"}</button>`;
     else if (!open) h = `<button class="btn big" disabled>${sh ? "제출 확정 (회수 불가)" : "제출 기간이 끝났습니다"}</button>`;
     else if (!sh) h = `<button class="btn big acc" id="shareBtn">📤 모둠 결과물 제출</button>`;
-    else if (lock) h = `<button class="btn big" disabled>제출됨 · 지금은 회수할 수 없습니다</button>`;
+    else if (lock) h = `<button class="btn big" disabled>제출됨 · 지금은 회수하실 수 없습니다</button>`;
     else h = `<button class="btn big danger" id="withdrawBtn">회수 (제출 취소)</button>`;
     if (act._h !== h) { act._h = h; act.innerHTML = h; }
   }
@@ -1729,7 +1729,7 @@ async function runAI(g, k, btn) {
   if (S.aiBusy[k]) return;
   const cat = CATS.find(c => c.key === k);
   const ops = opinionsText(g, k), draft = ($(`textarea[data-draft="${k}"]`) || {}).value || "";
-  if (!ops.length && !draft.trim()) { toast("피드백할 내용이 아직 없습니다. 의견이나 결과물을 먼저 써 주세요."); return; }
+  if (!ops.length && !draft.trim()) { toast("피드백할 내용이 아직 없습니다. 의견이나 결과물을 먼저 작성해 주세요."); return; }
   S.aiBusy[k] = true; const old = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> 읽는 중…`; btn.disabled = true;
   try {
     const text = await callAI(buildPrompt(cat, ops, draft), false, { cat, ops, draft });
@@ -1740,7 +1740,7 @@ async function runAI(g, k, btn) {
 async function runAIAll(g, btn) {
   const d = S.drafts["g" + g] || {};
   const parts = CATS.map(c => ({ c, ops: opinionsText(g, c.key), draft: d[c.key] || "" }));
-  if (!parts.some(p => p.ops.length || p.draft.trim())) { toast("피드백할 내용이 아직 없습니다. 의견이나 결과물을 먼저 써 주세요."); return; }
+  if (!parts.some(p => p.ops.length || p.draft.trim())) { toast("피드백할 내용이 아직 없습니다. 의견이나 결과물을 먼저 작성해 주세요."); return; }
   const prompt = `당신은 고등학교 교직원 대토론회에서 모둠의 토의 기록을 돕는 조력자입니다.
 대토론회 주제: ${C.theme}
 아래는 한 모둠의 항목별 개인 의견과 현재 정리본입니다.
@@ -1779,19 +1779,19 @@ function demoAI(json, d) {
   return fb(d.ops, d.draft) || "(데모) 피드백할 내용이 없습니다.";
 }
 async function withdrawGroup(g) {
-  if (leaderOf(g) !== S.pid) { toast("조장만 회수할 수 있습니다."); return; }
-  if (phase() !== "discussion" || S.state.withdrawLock) { toast("지금은 회수할 수 없습니다."); return; }
-  if (!(await confirmBox("회수", `${g}모둠 결과물 제출을 취소합니다. 전체 공유 칸에서 빠지고, 모둠 결과물 작성 내용은 그대로 남습니다.`, "회수하기", "danger"))) return;
-  if (phase() !== "discussion" || S.state.withdrawLock) { toast("지금은 회수할 수 없습니다."); return; }
-  await DB.remove(`shared/g${g}`); toast("제출을 회수했습니다.");
+  if (leaderOf(g) !== S.pid) { toast("조장님만 회수하실 수 있습니다."); return; }
+  if (phase() !== "discussion" || S.state.withdrawLock) { toast("지금은 회수하실 수 없습니다."); return; }
+  if (!(await confirmBox("회수", `${g}모둠 결과물 제출을 취소하시겠습니까? 전체 공유 칸에서 빠지고, 모둠 결과물 작성 내용은 그대로 남습니다.`, "회수하기", "danger"))) return;
+  if (phase() !== "discussion" || S.state.withdrawLock) { toast("지금은 회수하실 수 없습니다."); return; }
+  await DB.remove(`shared/g${g}`); toast("제출이 회수되었습니다.");
 }
 async function shareGroup(g) {
-  if (leaderOf(g) !== S.pid) { toast("조장만 제출할 수 있습니다."); return; }
+  if (leaderOf(g) !== S.pid) { toast("조장님만 제출하실 수 있습니다."); return; }
   if (phase() !== "discussion") { toast("제출 기간이 끝났습니다."); return; }
   const d = {}; CATS.forEach(c => { const ta = $(`textarea[data-draft="${c.key}"]`); d[c.key] = (ta ? ta.value : (S.drafts["g" + g] || {})[c.key] || "").trim(); });
   if (!CATS.some(c => d[c.key])) { toast("모둠 결과물을 먼저 작성해 주세요."); return; }
   const empty = CATS.filter(c => !d[c.key]).map(c => c.label);
-  const ok = await confirmBox("의견공유", `${g}모둠 결과물을 전체 공유 칸으로 제출합니다.${empty.length ? `<br><br><span class="pill warn">비어 있는 항목: ${esc(empty.join(", "))}</span>` : ""}`, "제출하기", "acc");
+  const ok = await confirmBox("의견공유", `${g}모둠 결과물을 전체 공유 칸으로 제출하시겠습니까?${empty.length ? `<br><br><span class="pill warn">비어 있는 항목: ${esc(empty.join(", "))}</span>` : ""}`, "제출하기", "acc");
   if (!ok) return;
   await DB.set(`shared/g${g}`, { ...d, at: TS, by: S.participants[S.pid].name });
   toast("전체 공유 칸으로 제출되었습니다.");
@@ -1812,7 +1812,7 @@ function patchShared() {
 
 /* ---- 투표 ---- */
 function buildVote(tb) {
-  tb.innerHTML = `<div class="vote-wrap"><div class="card"><h3>🗳 마음에 드는 모둠에 뱃지를 주세요</h3>
+  tb.innerHTML = `<div class="vote-wrap"><div class="card"><h3>🗳 마음에 드시는 모둠에 뱃지를 주세요</h3>
     <p class="muted small" style="margin:0 0 12px">1등 3점 · 2등 2점 · 3등 1점 · <b>최우수 모둠</b>에는 교장선생님께서 금일봉을 전달하실 예정입니다.</p>
     ${[["r1", "🥇", "1등 (3점)"], ["r2", "🥈", "2등 (2점)"], ["r3", "🥉", "3등 (1점)"]].map(([k, m, l]) => `<div class="vote-slot"><span class="medal">${m}</span><div class="grow"><div class="small muted">${l}</div><select class="inp" data-v="${k}"></select></div></div>`).join("")}
     <div id="voteSt" class="small" style="margin:6px 0 10px"></div><button class="btn big" id="voteGo">투표 제출</button></div>
@@ -1827,14 +1827,14 @@ function fillVoteOptions(keep) {
   const cur = {}; sels.forEach(s => cur[s.dataset.v] = keep ? s.value : String((S.myVote || {})[s.dataset.v] || ""));
   sels.forEach(s => {
     const others = sels.filter(o => o !== s).map(o => cur[o.dataset.v]);
-    s.innerHTML = `<option value="">선택하세요</option>` + gs.map(g => `<option value="${g}" ${others.includes(String(g)) ? "disabled" : ""}>${g}모둠${others.includes(String(g)) ? " (선택됨)" : ""}</option>`).join("");
+    s.innerHTML = `<option value="">선택해 주세요</option>` + gs.map(g => `<option value="${g}" ${others.includes(String(g)) ? "disabled" : ""}>${g}모둠${others.includes(String(g)) ? " (선택됨)" : ""}</option>`).join("");
     s.value = gs.includes(+cur[s.dataset.v]) ? cur[s.dataset.v] : "";
   });
 }
 function patchVote() {
   const key = sharedGroups().join(",") + "|" + JSON.stringify(S.myVote || {}) + "|" + myGroup();
   if (key !== voteOptsKey) { voteOptsKey = key; fillVoteOptions(false); }
-  const st = $("#voteSt"); if (st) st.innerHTML = S.myVote ? `<span class="pill ok">투표 제출 완료 · ${fmtTime(S.myVote.at)} (수정 후 다시 제출 가능)</span>` : `<span class="pill warn">아직 투표하지 않았습니다</span>`;
+  const st = $("#voteSt"); if (st) st.innerHTML = S.myVote ? `<span class="pill ok">투표 제출 완료 · ${fmtTime(S.myVote.at)} (수정 후 다시 제출 가능)</span>` : `<span class="pill warn">아직 투표하지 않으셨습니다</span>`;
   patchShared();
 }
 async function submitVote() {
@@ -1845,7 +1845,7 @@ async function submitVote() {
   if (!need) { toast("아직 투표할 모둠 결과물이 없습니다."); return; }
   if (chosen.length < need) { toast(`뱃지 ${need}개를 모두 골라 주세요.`); return; }
   if (new Set(chosen).size !== chosen.length) { toast("서로 다른 모둠을 골라 주세요."); return; }
-  if (chosen.includes(own)) { toast("우리 모둠에는 투표할 수 없습니다."); return; }
+  if (chosen.includes(own)) { toast("우리 모둠에는 투표하실 수 없습니다."); return; }
   if (phase() !== "voting") { toast("투표가 마감되었습니다."); return; }
   await DB.set("votes/" + S.pid, { r1: v.r1, r2: v.r2, r3: v.r3, at: TS });
   toast("투표가 제출되었습니다. 감사합니다!");
