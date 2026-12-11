@@ -325,6 +325,30 @@ a.btn{text-decoration:none;display:inline-block}
 .tp-main .tp-tx{font-size:20px;font-weight:900;line-height:1.35}.tp-main em{font-style:normal;color:#ffd38a}
 .ld-lock{text-align:center;font-size:17px;font-weight:800;color:var(--sub);padding:28px 8px;background:var(--cream2);border:2px dashed var(--edge);border-radius:10px;margin:4px 0}
 .ld-p{margin:4px 0 10px;line-height:1.6}.ld-me{margin:0 0 10px;font-size:16px}.ld-list li{margin-bottom:6px;line-height:1.5}.ld-list small{color:var(--sub)}
+.rv-stage{min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;position:relative}
+.rv-card{display:none;text-align:center;background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);padding:26px 40px 30px;min-width:min(560px,90%);max-width:900px}
+.rv-card.show{display:block}.rv-card.pop{animation:rvPop .7s cubic-bezier(.2,1.6,.4,1)}
+.rv-rank{font-size:30px;font-weight:900;color:var(--acc-d)}.rv-g{font-size:84px;font-weight:900;line-height:1.05;color:var(--board-d);letter-spacing:-2px}
+.rv-sc{display:inline-block;margin:8px 0 14px;font-size:30px;font-weight:900;background:#ffd84d;border:3px solid var(--ink);border-radius:999px;padding:2px 22px}
+.rv-mem{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.rv-m{font-size:21px;font-weight:800;background:var(--cream2);border-radius:999px;padding:5px 14px}
+.rv-cg{margin-top:16px;font-size:30px;font-weight:900}
+@keyframes rvPop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+.gift{position:relative;width:220px;height:220px}
+.gift-box{position:absolute;left:10px;right:10px;bottom:0;height:150px;background:#d9483b;border:4px solid var(--ink);border-radius:10px;box-shadow:inset -14px 0 0 rgba(0,0,0,.12)}
+.gift-box i,.gift-lid i{position:absolute;left:50%;top:0;bottom:0;width:30px;margin-left:-15px;background:#ffd84d;border-left:3px solid var(--ink);border-right:3px solid var(--ink)}
+.gift-lid{position:absolute;left:0;right:0;top:34px;height:52px;background:#e85a4c;border:4px solid var(--ink);border-radius:10px;z-index:2;transform-origin:20% 100%}
+.gift-lid::before,.gift-lid::after{content:"";position:absolute;top:-40px;width:56px;height:44px;border:6px solid #ffd84d;border-radius:50% 50% 10% 50%;outline:0}
+.gift-lid::before{left:50%;margin-left:-58px;transform:rotate(-20deg)}.gift-lid::after{left:50%;margin-left:2px;transform:scaleX(-1) rotate(-20deg)}
+.gift-burst{position:absolute;left:50%;top:55%;width:10px;height:10px;margin:-5px;border-radius:50%;opacity:0;background:repeating-conic-gradient(rgba(255,216,77,.9) 0 10deg,transparent 10deg 30deg)}
+.gift.idle{animation:gBob 2.4s ease-in-out infinite}
+@keyframes gBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.gift.shake{animation:gShake 1.5s ease-in}
+@keyframes gShake{0%,100%{transform:rotate(0)}10%{transform:rotate(-4deg)}20%{transform:rotate(4deg)}30%{transform:rotate(-6deg)}40%{transform:rotate(6deg)}50%{transform:rotate(-8deg) scale(1.03)}60%{transform:rotate(8deg) scale(1.05)}70%{transform:rotate(-10deg) scale(1.07)}80%{transform:rotate(10deg) scale(1.09)}90%{transform:rotate(-6deg) scale(1.1)}}
+.gift.open .gift-lid{transition:transform .6s cubic-bezier(.3,1.4,.5,1),opacity .6s .3s;transform:translate(-60px,-170px) rotate(-38deg);opacity:0}
+.gift.open .gift-box{transition:transform .5s .25s,opacity .5s .25s;transform:scale(.6) translateY(40px);opacity:0}
+.gift.open .gift-burst{animation:gBurst 1s ease-out forwards}
+@keyframes gBurst{0%{opacity:1;width:10px;height:10px;margin:-5px}100%{opacity:0;width:900px;height:900px;margin:-450px;transform:rotate(60deg)}}
+.gift.open{position:absolute;top:50%;margin-top:-160px}
 .tp-h{font-weight:900;margin:16px 0 6px;color:var(--board-d)}
 .tp-list{margin:0;padding-left:24px;line-height:1.8;font-weight:700}
 .tp-list.add li{color:var(--acc-d)}
@@ -2035,7 +2059,7 @@ function setPres(on) { sessionStorage.setItem("dt_pres", on ? "1" : ""); documen
 const tabName = k => (ATABS.find(x => x[0] === k) || [, k])[1];
 function presNextLabel() {
   const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
-  if (ph === "results") return S.atab !== "vote" ? "투표·결과" : S.reveal < 3 ? ["3등 공개", "2등 공개", "1등 공개"][S.reveal] : "끝";
+  if (ph === "results") return S.atab !== "vote" ? "투표·결과" : revealNextLabel();
   if (i >= 0 && i < v.length - 1) return tabName(v[i + 1]);
   if (i < 0 && v.length) return tabName(v[0]);
   return { lobby: "제비뽑기 시작", grouping: "모둠 확정", discussion: "투표 시작", voting: "투표 마감" }[ph] || "";
@@ -2051,18 +2075,18 @@ async function presNext() {
   if (mb) { const bs = $$(".mbtns button", mb); if (bs.length) bs[bs.length - 1].click(); else { const d = $("#dDone", mb), k = $("#dSkip", mb); if (d && !d.classList.contains("hidden")) d.click(); else if (k) k.click(); } return; }
   const ov = $("#dDone") || $("#dSkip"); if (ov) { const d = $("#dDone"); if (d && !d.classList.contains("hidden")) d.click(); else if ($("#dSkip")) $("#dSkip").click(); return; }
   const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
-  if (ph === "results") { if (S.atab !== "vote") { S.atab = "vote"; renderAdmin(); } else if (S.reveal < 3) { S.reveal++; renderAdmin(); if (S.reveal === 3) confetti(); } return; }
+  if (ph === "results") { if (S.atab !== "vote") { S.atab = "vote"; renderAdmin(); } else revealStep(1); return; }
   if (i < 0 && v.length) { S.atab = v[0]; renderAdmin(); return; }
   if (i < v.length - 1) { S.atab = v[i + 1]; renderAdmin(); return; }
   await mainAction();
-  const np = phase(); if (np !== ph) { const nv = PRES_VIEWS[np] || []; if (nv.length && !nv.includes(S.atab)) S.atab = nv[0]; if (np === "results") S.reveal = 0; renderAdmin(); }
+  const np = phase(); if (np !== ph) { const nv = PRES_VIEWS[np] || []; if (nv.length && !nv.includes(S.atab)) S.atab = nv[0]; if (np === "results") { S.reveal = 0; S.revealPlayed = false; } renderAdmin(); }
 }
 function presPrev() {
   const mb = [...$$(".mback")].pop();
   if (mb) { const bs = $$(".mbtns button", mb); if (bs.length > 1) bs[0].click(); return; }
   if ($("#dSkip") || $("#dDone")) return;
   const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
-  if (ph === "results" && S.atab === "vote" && S.reveal > 0) { S.reveal--; renderAdmin(); return; }
+  if (ph === "results" && S.atab === "vote" && S.reveal > 0) { revealStep(-1); return; }
   if (i > 0) { S.atab = v[i - 1]; renderAdmin(); return; }
   if (i < 0 && v.length) { S.atab = v[0]; renderAdmin(); return; }
   toast("이전 진행 단계로 되돌리려면 위쪽 단계 이름을 눌러 주세요.", 2200);
@@ -2097,7 +2121,7 @@ async function mainAction() {
   if (ph === "lobby") return startEvent();
   if (ph === "grouping") return confirmGroups();
   if (ph === "discussion") { if (await confirmBox("투표 시작", `공유된 모둠 결과물 ${sharedGroups().length}개로 투표를 시작합니다. 투표가 시작되면 모둠 결과물 수정·공유가 닫힙니다.`, "투표 시작")) { await DB.update({ "state/phase": "voting" }); S.atab = "vote"; renderAdmin(); if (offline()) setQR(true); } return; }
-  if (ph === "voting") { if (await confirmBox("투표 마감", `현재 ${Object.keys(S.votes).length}명이 투표했습니다. 마감하시겠습니까?`, "마감", "danger")) { await DB.update({ "state/phase": "results" }); S.atab = "vote"; S.reveal = 0; renderAdmin(); } return; }
+  if (ph === "voting") { if (await confirmBox("투표 마감", `현재 ${Object.keys(S.votes).length}명이 투표했습니다. 마감하시겠습니까?`, "마감", "danger")) { await DB.update({ "state/phase": "results" }); S.atab = "vote"; S.reveal = 0; S.revealPlayed = false; renderAdmin(); } return; }
   if (ph === "results") { S.atab = "vote"; renderAdmin(); }
 }
 async function setPhaseManual(p) {
@@ -2440,31 +2464,44 @@ function aShared(body) {
 
 /* ---- 투표·결과 ---- */
 function aVote(body) {
-  const ph = phase(), list = tally(), voters = Object.keys(S.votes).length, total = Object.keys(S.participants).length;
+  const ph = phase(), voters = Object.keys(S.votes).length, total = Object.keys(S.participants).length;
   if (ph !== "results") {
+    // 발표 화면에 띄우므로 집계·점수는 보여 주지 않음(전체 순위는 설정 탭 '순위 엑셀'로만)
     body.innerHTML = `<h2>투표 ${ph === "voting" ? '<span class="pill ok">진행 중</span>' : '<span class="pill">시작 전</span>'}</h2>
       <div class="stat"><div class="s">투표 참여<b>${voters}</b> / ${total}명</div><div class="s">투표 대상<b>${sharedGroups().length}</b>모둠</div></div>
       <div class="card"><div class="bar" style="height:18px"><i style="width:${total ? voters / total * 100 : 0}%;background:var(--ok)"></i></div></div>
-      <div class="row" style="margin-bottom:12px">${ph === "voting" ? `<button class="btn danger" id="vClose">■ 투표 마감</button>` : `<button class="btn" id="vOpen">🗳 투표 시작</button>`}
-      <label class="row small"><input type="checkbox" id="vLive" ${S.showVoteLive ? "checked" : ""}> 집계 미리보기(관리자만, 화면 발표 시 끄세요)</label></div>
-      ${S.showVoteLive ? rankTable(list) : ""}`;
+      <div class="row" style="margin-bottom:12px">${ph === "voting" ? `<button class="btn danger" id="vClose">■ 투표 마감</button>` : `<button class="btn" id="vOpen">🗳 투표 시작</button>`}</div>`;
     if ($("#vOpen")) $("#vOpen").onclick = mainAction; if ($("#vClose")) $("#vClose").onclick = mainAction;
-    $("#vLive").onchange = e => { S.showVoteLive = e.target.checked; renderAdmin(); };
     return;
   }
-  const top = [1, 2, 3].map(r => list.filter(x => x.rank === r));
-  const pod = (cls, arr, medal, show) => `<div class="pod ${cls} ${show ? "show" : ""}"><div class="gname">${arr.length ? arr.map(x => x.g + "모둠").join(", ") : "-"}</div><div class="sc">${arr.length ? arr[0].score + "점" : ""}</div><div class="blk">${medal}</div></div>`;
-  body.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">🏆 투표 결과 발표</h2>
-      <div class="row"><button class="btn acc" id="rNext">${S.reveal < 3 ? ["3등 공개", "2등 공개", "1등 공개"][S.reveal] : "다시 보기"}</button><button class="btn ghost sm" id="rAll">순위표 ${S.showVoteLive ? "숨기기" : "보기"}</button></div></div>
-    <div class="podium">${pod("p2", top[1], "2", S.reveal >= 2)}${pod("p1", top[0], "1", S.reveal >= 3)}${pod("p3", top[2], "3", S.reveal >= 1)}</div><div class="podium-floor"></div>
-    ${S.reveal >= 3 && top[0].length ? `<div style="text-align:center;font-size:30px;font-weight:900;margin-bottom:20px">🎉 1등 ${top[0].map(x => x.g + "모둠").join(", ")} 축하합니다! 🎉</div>` : ""}
-    <p class="muted" style="text-align:center">투표 참여 ${voters}명</p>${S.showVoteLive ? rankTable(list) : ""}`;
-  $("#rNext").onclick = () => { S.reveal = S.reveal >= 3 ? 0 : S.reveal + 1; renderAdmin(); if (S.reveal === 3) confetti(); };
-  $("#rAll").onclick = () => { S.showVoteLive = !S.showVoteLive; renderAdmin(); };
+  // 결과 발표: 1위부터 한 모둠씩. 처음 한 번만 선물상자 연출, '다음'은 같은 자리에서 내용만 바뀜
+  const list = tally(), n = S.reveal, x = n > 0 ? list[n - 1] : null;
+  const card = x ? (() => {
+    const lid = leaderOf(x.g), mem = membersOf(x.g).map(id => `<span class="rv-m">${esc(S.participants[id].name)}${id === lid ? " 👑" : ""}</span>`).join("");
+    return `<div class="rv-rank">${x.rank === 1 ? "🏆 " : ""}${x.rank}위</div><div class="rv-g">${x.g}모둠</div><div class="rv-sc">${x.score}점</div><div class="rv-mem">${mem}</div>${x.rank === 1 ? `<div class="rv-cg">🎉 축하합니다! 🎉</div>` : ""}`;
+  })() : "";
+  const play = n === 1 && !S.revealPlayed;
+  body.innerHTML = `<div class="rv-stage">
+      ${n === 0 || play ? `<div class="gift ${n === 0 ? "idle" : ""}" id="rvGift"><div class="gift-burst"></div><div class="gift-lid"><i></i></div><div class="gift-box"><i></i></div></div>` : ""}
+      <div class="rv-card ${n > 0 && !play ? "show" : ""}" id="rvCard">${card}</div>
+      <div class="rv-ctl"><button class="btn acc big" id="rNext" ${n > 0 && n >= list.length ? "disabled" : ""}>${revealNextLabel()}</button></div>
+    </div>`;
+  $("#rNext").onclick = () => revealStep(1);
+  if (play) {
+    S.revealPlayed = true;
+    const gift = $("#rvGift", body), cd = $("#rvCard", body);
+    gift.classList.add("shake");
+    setTimeout(() => gift.classList.add("open"), 1500);
+    setTimeout(() => { cd.classList.add("show", "pop"); confetti(); }, 2100);
+    setTimeout(() => gift.remove(), 2900);
+  }
 }
-function rankTable(list) {
-  return `<table class="tb"><thead><tr><th>순위</th><th>모둠</th><th>점수</th><th>🥇</th><th>🥈</th><th>🥉</th></tr></thead><tbody>
-    ${list.map(x => `<tr><td class="rank">${x.rank}</td><td><b>${x.g}모둠</b></td><td><b>${x.score}</b></td><td>${x.n1}</td><td>${x.n2}</td><td>${x.n3}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">투표 대상이 없습니다.</td></tr>`}</tbody></table>`;
+function revealNextLabel() { const n = S.reveal, len = tally().length; return !len ? "투표 대상 없음" : n === 0 ? "1위 발표" : n >= len ? "끝" : "다음"; }
+function revealStep(d) {
+  const len = tally().length;
+  const n = Math.max(0, Math.min(len, S.reveal + d)); if (n === S.reveal) return;
+  S.reveal = n; if (n === 0) S.revealPlayed = false;
+  renderAdmin();
 }
 function confetti() {
   const c = document.createElement("div"); c.className = "confetti";
@@ -2507,7 +2544,7 @@ function aSettings(body) {
       ${S.state.notice && S.state.noticeAt ? `<p class="small muted" style="margin:8px 0 0">게시 중 · ${fmtNoticeAt(S.state.noticeAt)}</p>` : ""}</div>
     <div class="card"><h3>📋 명단·이동교실</h3><p class="small muted" style="margin:0 0 8px">현재 명단 ${S.roster.length}명 · 출처: ${{ db: "Firebase에 저장된 시트 명단", sheet: "Google 시트", sample: "샘플 명단" }[S.rosterSource] || "-"} · 교실 ${Object.keys(S.rooms).length}개 ${C.sheetApiUrl ? "" : "<b>(sheetApiUrl 미설정: 샘플 사용)</b>"}</p>
       <button class="btn sm" id="sSync" ${syncBusy ? "disabled" : ""}>${syncBusy ? `<span class="spin spin-w"></span> 불러오는 중…` : "시트에서 명단·교실 다시 불러오기"}</button></div>
-    <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
+    <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sRank">투표 순위 엑셀(CSV)</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
 </div>
     <div class="card"><h3>📴 오프라인 모드</h3><div class="row"><button class="btn sm ${offline() ? "acc" : "sec"}" id="sOffline">${offline() ? "오프라인 모드 켜짐 · 끄기" : "오프라인 모드 켜기"}</button></div>
       ${offline() ? `<p class="small muted" style="margin:8px 0 0">시트 명단 전체로 모둠 편성 · 조장만 결과물 작성·제출 · 투표는 QR로 접속해 점수만 · 아이스브레이킹·좋아하는 숫자·개인 의견 없음</p>` : ""}</div>
@@ -2521,6 +2558,7 @@ function aSettings(body) {
     if (syncBusy) return; syncBusy = true; renderAdmin();
     try { await syncRosterFromSheet(false); } finally { syncBusy = false; if (S.admin) renderAdmin(); }
   };
+  $("#sRank").onclick = () => { const rows = [["순위", "모둠", "교실", "점수", "1등 표", "2등 표", "3등 표", "모둠원"]].concat(tally().map(x => [x.rank, x.g, roomOf(x.g), x.score, x.n1, x.n2, x.n3, membersOf(x.g).map(id => S.participants[id].name).join(", ")])); download(`대토론회_투표순위_${stamp()}.csv`, "\ufeff" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv"); };
   $("#sCsv").onclick = () => download(`대토론회_결과_${stamp()}.csv`, "﻿" + resultRows().map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
   $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
   $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows(), print: printData() }); toast(j.printSheet ? `시트 '${j.sheet}'(원자료)와 '${j.printSheet}'(인쇄용) 탭에 저장했습니다.` : `시트 '${j.sheet}' 탭에 저장했습니다.`, 4000); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
