@@ -292,6 +292,7 @@ html.locked #app,html.locked .credit,html.locked .demo-badge{display:none!import
 #lock .lk-msg{position:absolute;top:calc(50% + 40px);left:0;right:0;text-align:center;font-size:13px;color:#a33;min-height:1em}
 #lock.shake form{animation:lkShake .35s}
 @keyframes lkShake{0%,100%{transform:none}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+html.offline .op-list{display:none}
 .drawer-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .chalk-lb{font-family:var(--chalk);font-size:32px;color:var(--board-d);line-height:1}
 .drawer-it{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:1.5px solid var(--edge);border-radius:10px;padding:13px 14px;box-shadow:2px 2px 0 rgba(0,0,0,.06)}
@@ -937,7 +938,7 @@ function subscribeMine() {
   myVoteUnsub = DB.on("votes/" + S.pid, v => { S.myVote = v; onData("myVote"); });
 }
 function onData(kind) {
-  if (kind === "state") syncCats();
+  if (kind === "state") { syncCats(); document.documentElement.classList.toggle("offline", offline()); }
   if (menuLive && (kind === "participants" || kind === "presence" || kind === "state" || kind === "assign" || kind === "rooms")) menuLive();
   if (S.admin) { adminOnData(kind); return; }
   if (!S.loaded.participants || !S.loaded.state) return;
@@ -1104,8 +1105,8 @@ function renderEntry() {
     const dup = pid && S.participants[pid];
     body = `<div class="card"><div class="step">3단계 · 확인</div><h3>본인이 맞으신가요?</h3>
       <div class="confirm-name">${esc(display(p))}</div>
-      ${phase() === "voting" ? `<p class="pill bad" style="display:block;text-align:center;padding:8px;line-height:1.5">투표 중에는 새로 접속하실 수 없습니다.<br>투표가 끝난 뒤 다시 시도해 주세요.</p>` : dup && dup.session ? `<p class="pill warn" style="display:block;text-align:center;padding:8px;line-height:1.5">다른 기기에서 접속 중인 성함입니다.<br>입장하시면 그 기기는 자동으로 로그아웃됩니다.</p>` : ""}
-      <button class="btn big" id="eJoin" ${phase() === "voting" ? "disabled" : ""}>입장완료</button>
+      ${(phase() === "voting" && !offline()) ? `<p class="pill bad" style="display:block;text-align:center;padding:8px;line-height:1.5">투표 중에는 새로 접속하실 수 없습니다.<br>투표가 끝난 뒤 다시 시도해 주세요.</p>` : dup && dup.session ? `<p class="pill warn" style="display:block;text-align:center;padding:8px;line-height:1.5">다른 기기에서 접속 중인 성함입니다.<br>입장하시면 그 기기는 자동으로 로그아웃됩니다.</p>` : ""}
+      <button class="btn big" id="eJoin" ${(phase() === "voting" && !offline()) ? "disabled" : ""}>입장완료</button>
       <p class="pill bad hidden" id="joinErr" style="display:block;margin-top:10px;padding:8px;line-height:1.5"></p>
       <div style="text-align:center;margin-top:8px"><button class="link" data-back="1">← 다시 선택</button></div></div>`;
   }
@@ -1193,14 +1194,14 @@ function patchNameBtns() {
   });
 }
 setInterval(() => { if ($(".namebtn[data-np]")) patchNameBtns(); }, 10000);
-function patchEntry() { patchNameBtns(); const v = phase() === "voting"; if (entryVoteLock !== null && entryVoteLock !== v && S.entry.step === 3) renderEntry(); entryVoteLock = v; }
+function patchEntry() { patchNameBtns(); const v = phase() === "voting" && !offline(); if (entryVoteLock !== null && entryVoteLock !== v && S.entry.step === 3) renderEntry(); entryVoteLock = v; }
 function kickedOut() {
   S.pid = null; phoneKey = ""; try { localStorage.removeItem(LS_PID); } catch (e) { }
   S.entry = { step: 1 }; renderEntry();
   modal({ title: "로그아웃되었습니다", html: "다른 기기에서 같은 성함으로 접속하셔서 이 기기는 로그아웃되었습니다.<br>작성하신 내용은 그대로 남아 있습니다." });
 }
 async function join(p) {
-  if (phase() === "voting") throw new Error("VOTE_LOCK");
+  if (phase() === "voting" && !offline()) throw new Error("VOTE_LOCK");
   const pid = p.guest ? "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : hashId([p.dept, p.name, p.rank, p.subject].join("|"));
   const exist = S.participants[pid]; // 서버 재조회 없이 실시간 목록 사용(네트워크가 느려도 멈추지 않게)
   const rec = { dept: p.dept, name: p.name, rank: p.rank || "", subject: p.subject || "", guest: !!p.guest, away: false, session: DEVICE };
@@ -1222,7 +1223,10 @@ async function join(p) {
    참가자 화면 ② 본 화면
    ===================================================================== */
 let phoneKey = "";
-function defaultTab(ph) { return ph === "voting" ? "vote" : "mine"; }
+// 오프라인 모드(state/offline): 시트 명단 전체로 모둠 편성, 조장만 기기로 결과물 작성·제출, 투표는 QR로 접속해 점수만.
+// 아이스브레이킹(워드클라우드·채팅), 좋아하는 숫자, 개인 의견은 쓰지 않음.
+const offline = () => !!(S.state && S.state.offline);
+function defaultTab(ph) { return ph === "voting" ? "vote" : offline() ? "group" : "mine"; }
 function renderPhone() {
   const me = S.pid && S.participants[S.pid];
   if (!me) {
@@ -1230,10 +1234,10 @@ function renderPhone() {
     if (!$(".entry")) renderEntry(); else patchEntry(); return;
   }
   if (me.session && me.session !== DEVICE) { kickedOut(); return; }
-  if (favOf(S.pid) === null) { phoneKey = ""; if (!$(".favpick")) renderFavPick(); else patchFavPick(); return; }
+  if (favOf(S.pid) === null && !offline()) { phoneKey = ""; if (!$(".favpick")) renderFavPick(); else patchFavPick(); return; }
   const ph = phase(), g = myGroup();
-  if (!S.tab || S.tabPhase !== ph) { S.tab = defaultTab(ph); S.tabPhase = ph; }
-  const key = [ph, g, S.tab, CATS.map(c => c.key).join(","), g && leaderOf(g) === S.pid ? "L" : ""].join("|");
+  if (!S.tab || S.tabPhase !== ph || (offline() && S.tab === "mine")) { S.tab = defaultTab(ph); S.tabPhase = ph; }
+  const key = [ph, g, S.tab, offline() ? "OFF" : "", CATS.map(c => c.key).join(","), g && leaderOf(g) === S.pid ? "L" : ""].join("|");
   if (key !== phoneKey || !$("#pbody")) { phoneKey = key; buildPhone(); }
   patchPhone();
 }
@@ -1265,7 +1269,7 @@ function buildPhone() {
   else if (ph === "results") body.innerHTML = groupBanner(g) + `<div class="card big-center"><div class="emo">🏆</div><h2>투표가 마감되었습니다</h2></div>`;
   else if (ph === "discussion" || ph === "voting") {
     if (!g && ph === "discussion") { body.innerHTML = `<div class="card big-center"><div class="emo">⏳</div><h2>모둠 배정을 기다리는 중입니다</h2></div>`; return; }
-    const tabs = ph === "voting" ? [["vote", "투표하기"], ["shared", "전체 결과물"], ["mine", "내 의견"]] : [["mine", "내 의견"], ["group", "모둠 결과물"], ["status", "현황"]];
+    const tabs = (ph === "voting" ? [["vote", "투표하기"], ["shared", "전체 결과물"], ["mine", "내 의견"]] : [["mine", "내 의견"], ["group", "모둠 결과물"], ["status", "현황"]]).filter(([k]) => !(offline() && k === "mine"));
     body.innerHTML = groupBanner(g) + `<div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="tbody"></div>`;
     $$(".tabs button", body).forEach(b => b.onclick = () => { S.tab = b.dataset.tab; renderPhone(); scrollInnerTop(); });
     const tb = $("#tbody");
@@ -1541,6 +1545,7 @@ function renderChat(box, admin) {
   if (nearBottom || box._first !== true) { box.scrollTop = box.scrollHeight; box._first = true; }
 }
 function buildLobby(body) {
+  if (offline()) { body.innerHTML = `<div class="card"><h3 style="margin:0">✅ 입장이 완료되었습니다</h3></div>`; return; }
   const m = lobbyMode();
   body.innerHTML = `<div class="card"><h3 style="margin:0">✅ 입장이 완료되었습니다</h3></div>
     <div class="lobby-hd">${modeToggleHTML(m, "lobTog")}${m === "chat" ? `<span class="pill" id="myBal"></span>` : ""}</div>
@@ -1928,7 +1933,7 @@ function renderAdmin(force) {
       <span class="grow"></span><span class="conn"></span><span id="aCount" class="small"></span><label class="small">화면 ${uiSelectHTML()}</label><span id="presHint" class="pres-hint hidden"></span><button class="pres-sw" id="presSw" title="프리젠터 모드: NEXT(우클릭)=다음, PREV(좌클릭)=이전"><span class="pres-k"></span><span class="pres-l">프리젠터</span></button><button class="btn sm ghost" id="aQR" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.7)">QR 크게 보기</button><button class="btn sm acc" id="aMain"></button>
       <button class="btn sm exit-btn" id="aExit" title="관리자 화면 나가기"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>나가기</button></div>
       <div class="arow"><div class="apanel"><div class="atab-pill"><span id="dockCur"></span></div><section class="abody" id="abody"></section></div>
-      <aside class="qrside hidden" id="qrSide"><button class="qr-x" id="qrX" aria-label="QR 닫기">✕</button><div class="qr-lb">QR로 입장하세요</div>
+      <aside class="qrside hidden" id="qrSide"><button class="qr-x" id="qrX" aria-label="QR 닫기">✕</button><div class="qr-lb" id="qrLb">QR로 입장하세요</div>
         ${C.qrApi ? `<div class="qr-img"><img src="${C.qrApi + encodeURIComponent(encodeURI(joinUrl()))}" alt="입장 QR"></div>` : ""}
         <div class="qr-url">${esc(joinUrl().replace(/^https?:\/\//, ""))}</div></aside></div>
       <div class="dock-zone" id="dockZone"></div>
@@ -1959,6 +1964,7 @@ function renderAdmin(force) {
   $$(".anav button").forEach(b => b.classList.toggle("on", b.dataset.at === S.atab));
   $("#dockCur").textContent = (ATABS.find(([k]) => k === S.atab) || [, ""])[1];
   paintPres();
+  { const lb = $("#qrLb"); if (lb) lb.textContent = offline() && ph === "voting" ? "QR로 투표해 주세요" : "QR로 입장하세요"; }
   const body = $("#abody"); body.onclick = null;
   ({ people: aPeople, cloud: aCloud, groups: aGroups, live: aLive, shared: aShared, vote: aVote, topics: aTopics, settings: aSettings })[S.atab](body);
 }
@@ -1966,7 +1972,7 @@ function renderAdmin(force) {
    NEXT = 우클릭·PageDown·→·↓·Space·Enter, PREV = 좌클릭·PageUp·←·↑
    확인창이 떠 있으면 NEXT=확인, PREV=취소. 단계(phase)가 바뀌는 동작은 항상 확인창을 거침.
    PREV는 같은 단계 안의 화면만 되돌림(진행 단계를 거꾸로 돌리지 않음). 초기화·삭제는 연결하지 않음. */
-const PRES_VIEWS = { lobby: ["cloud"], grouping: ["groups"], discussion: ["live", "shared"], voting: ["vote"], results: ["vote"] };
+const PRES_VIEWS = { get lobby() { return offline() ? ["people"] : ["cloud"]; }, grouping: ["groups"], discussion: ["live", "shared"], voting: ["vote"], results: ["vote"] };
 const presOn = () => sessionStorage.getItem("dt_pres") === "1";
 function setPres(on) { sessionStorage.setItem("dt_pres", on ? "1" : ""); document.documentElement.classList.toggle("pres-on", on); if (on) { const v = PRES_VIEWS[phase()] || []; if (v.length && !v.includes(S.atab)) S.atab = v[0]; } renderAdmin(); toast(on ? "프리젠터 모드를 켰습니다. NEXT=다음, PREV=이전" : "프리젠터 모드를 껐습니다.", 2200); }
 const tabName = k => (ATABS.find(x => x[0] === k) || [, k])[1];
@@ -2033,7 +2039,7 @@ async function mainAction() {
   const ph = phase();
   if (ph === "lobby") return startEvent();
   if (ph === "grouping") return confirmGroups();
-  if (ph === "discussion") { if (await confirmBox("투표 시작", `공유된 모둠 결과물 ${sharedGroups().length}개로 투표를 시작합니다. 투표가 시작되면 모둠 결과물 수정·공유가 닫힙니다.`, "투표 시작")) { await DB.update({ "state/phase": "voting" }); S.atab = "vote"; renderAdmin(); } return; }
+  if (ph === "discussion") { if (await confirmBox("투표 시작", `공유된 모둠 결과물 ${sharedGroups().length}개로 투표를 시작합니다. 투표가 시작되면 모둠 결과물 수정·공유가 닫힙니다.`, "투표 시작")) { await DB.update({ "state/phase": "voting" }); S.atab = "vote"; renderAdmin(); if (offline()) setQR(true); } return; }
   if (ph === "voting") { if (await confirmBox("투표 마감", `현재 ${Object.keys(S.votes).length}명이 투표했습니다. 마감하시겠습니까?`, "마감", "danger")) { await DB.update({ "state/phase": "results" }); S.atab = "vote"; S.reveal = 0; renderAdmin(); } return; }
   if (ph === "results") { S.atab = "vote"; renderAdmin(); }
 }
@@ -2131,8 +2137,8 @@ function groupCountFor(n) {
   while (Math.ceil(n / g) > max) g++;
   return g;
 }
-function makeGroups(ids, g) {
-  const P = shuffle(ids.map(id => ({ id, ...S.participants[id] })));
+function makeGroups(ids, g, extra = {}) {
+  const P = shuffle(ids.map(id => ({ id, ...(S.participants[id] || extra[id] || {}) })));
   const freq = k => { const m = {}; P.forEach(p => { const v = p[k] || "-"; m[v] = (m[v] || 0) + 1; }); return m; };
   const fs = freq("subject"), fd = freq("dept"), fr = freq("rank");
   P.sort((a, b) => (fr[a.rank || "-"] - fr[b.rank || "-"]) || (fs[b.subject || "-"] - fs[a.subject || "-"]) || (fd[b.dept || "-"] - fd[a.dept || "-"]));
@@ -2151,6 +2157,7 @@ function makeGroups(ids, g) {
   return G.map(x => x.m);
 }
 async function startEvent() {
+  if (offline()) return startEventOffline();
   const ids = Object.keys(S.participants);
   if (ids.length < 2) { toast("입장한 참석자가 너무 적습니다."); return; }
   const g = groupCountFor(ids.length);
@@ -2160,6 +2167,22 @@ async function startEvent() {
   const groups = makeGroups(ids, g);
   const assign = {}; groups.forEach((m, i) => m.forEach(id => assign[id] = i + 1));
   await DB.update({ "state/phase": "grouping", "state/confirmed": false, "state/groupCount": g, assign });
+  S.atab = "groups"; renderAdmin(); playDraw(groups);
+}
+// 오프라인 모드: 입장 여부와 관계없이 시트 명단 전체로 제비뽑기. 아직 입장 기록이 없는 분은 '접속 끊김' 상태로 기록만 만듦
+async function startEventOffline() {
+  const people = S.roster.map(p => ({ p, id: rosterPid(p) }));
+  if (people.length < 2) { toast("시트 명단이 너무 적습니다. 설정에서 명단을 불러와 주세요."); return; }
+  const ids = people.map(x => x.id), g = groupCountFor(ids.length);
+  const again = phase() !== "lobby" || Object.keys(S.assign).length;
+  if (!(await confirmBox(again ? "다시 뽑기" : "대토론회 시작 (오프라인 모드)", `${again ? "현재 모둠 편성을 지우고 " : ""}시트 명단 <b>${ids.length}명</b> 전체를 <b>${g}개 모둠</b>(모둠당 ${Math.floor(ids.length / g)}-${Math.ceil(ids.length / g)}명)으로 제비뽑기합니다.<br>입장하지 않은 분도 포함됩니다.`, again ? "다시 뽑기" : "제비뽑기 시작", again ? "danger" : "acc"))) return;
+  const upd = {};
+  people.forEach(({ p, id }) => { if (!S.participants[id]) Object.assign(upd, { [`participants/${id}/dept`]: p.dept, [`participants/${id}/name`]: p.name, [`participants/${id}/rank`]: p.rank || "", [`participants/${id}/subject`]: "", [`participants/${id}/guest`]: false, [`participants/${id}/away`]: false, [`participants/${id}/session`]: false, [`participants/${id}/offline`]: true, [`participants/${id}/joinedAt`]: TS }); });
+  const extra = {}; people.forEach(({ p, id }) => extra[id] = p);
+  const groups = makeGroups(ids, g, extra);
+  const assign = {}; groups.forEach((m, i) => m.forEach(id => assign[id] = i + 1));
+  Object.assign(upd, { "state/phase": "grouping", "state/confirmed": false, "state/groupCount": g, assign });
+  await DB.update(upd);
   S.atab = "groups"; renderAdmin(); playDraw(groups);
 }
 function autoPlaceNew() {
@@ -2375,6 +2398,8 @@ function aSettings(body) {
       <button class="btn sm" id="sSync" ${syncBusy ? "disabled" : ""}>${syncBusy ? `<span class="spin spin-w"></span> 불러오는 중…` : "시트에서 명단·교실 다시 불러오기"}</button></div>
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
 </div>
+    <div class="card"><h3>📴 오프라인 모드</h3><div class="row"><button class="btn sm ${offline() ? "acc" : "sec"}" id="sOffline">${offline() ? "오프라인 모드 켜짐 · 끄기" : "오프라인 모드 켜기"}</button></div>
+      ${offline() ? `<p class="small muted" style="margin:8px 0 0">시트 명단 전체로 모둠 편성 · 조장만 결과물 작성·제출 · 투표는 QR로 접속해 점수만 · 아이스브레이킹·좋아하는 숫자·개인 의견 없음</p>` : ""}</div>
     <div class="card"><h3>🧪 리허설 도구</h3><div class="row"><button class="btn sm sec" id="sTest">테스트 참가자 20명 추가</button><button class="btn sm ghost" id="sTestDel">테스트 참가자 삭제</button></div></div>
     <div class="card"><h3>⚠️ 초기화</h3><div class="row">${[["words", "워드클라우드"], ["chat", "채팅·후원"], ["fav", "좋아하는 숫자"], ["votes", "투표"], ["groups", "모둠 편성"], ["all", "전체 초기화(명단·추가 안건 제외)"]].map(([k, l]) => `<button class="btn sm danger ${armed("rs_" + k) ? "armed" : ""}" data-reset="${k}">${armed("rs_" + k) ? "⚠ 한 번 더 누르면 초기화" : l}</button>`).join("")}</div>
 </div>
@@ -2389,6 +2414,11 @@ function aSettings(body) {
   $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
   $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows(), print: printData() }); toast(j.printSheet ? `시트 '${j.sheet}'(원자료)와 '${j.printSheet}'(인쇄용) 탭에 저장했습니다.` : `시트 '${j.sheet}' 탭에 저장했습니다.`, 4000); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
   $("#sTest").onclick = addTestPeople;
+  $("#sOffline").onclick = async () => {
+    const on = !offline();
+    if (!(await confirmBox(on ? "오프라인 모드 켜기" : "오프라인 모드 끄기", on ? "시트 명단 전체로 모둠을 편성하고, 조장만 기기로 결과물을 작성·제출합니다. 투표는 QR로 접속해 점수만 매깁니다.<br>아이스브레이킹, 좋아하는 숫자, 개인 의견은 쓰지 않습니다." : "평소 방식(입장한 분으로 편성, 모두 기기로 참여)으로 돌아갑니다.", on ? "켜기" : "끄기"))) return;
+    await DB.set("state/offline", on); toast(on ? "오프라인 모드를 켰습니다." : "오프라인 모드를 껐습니다.");
+  };
   $("#sTestDel").onclick = async () => { const upd = {}; Object.keys(S.participants).forEach(id => { if (S.participants[id].test) { upd["participants/" + id] = null; upd["assign/" + id] = null; upd["opinions/" + id] = null; upd["votes/" + id] = null; } }); await DB.update(upd); toast("테스트 참가자를 삭제했습니다."); };
   $$("[data-reset]", body).forEach(b => b.onclick = () => { const k = "rs_" + b.dataset.reset; if (armed(k)) { S.armed = null; resetData(b.dataset.reset); renderAdmin(); } else { arm(k); renderAdmin(); } });
 }
