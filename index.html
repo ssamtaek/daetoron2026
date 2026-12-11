@@ -244,6 +244,11 @@ body{position:fixed;inset:0;width:100%}
 .ui-tablet .pside{width:250px}.ui-tablet .pside.wide{width:min(460px,48vw)}
 .side-ok .pside .drawer-it{cursor:pointer}.side-ok .pside .drawer-it:hover{background:var(--pri-l)}
 .side-ok .hamb{display:none}
+/* 날개 배경이 패널 위 끝까지 이어지도록: 제목 배지를 흐름에서 빼고, 날개는 맨 위부터 */
+.side-ok .phone>.titlepill{position:absolute;top:-30px;left:50%;transform:translateX(-50%);margin:0;z-index:60}
+.side-ok .pwrap{margin-top:0}
+.side-ok .pside{padding-top:16px}
+.side-ok .pmain>.mebar{padding-top:40px}
 .side-ok.side-off .pside{display:none}
 .side-ok.side-off .mebar .sidebtn{display:inline-flex}
 .pside .drawer-hd .sidebtn{display:inline-flex}
