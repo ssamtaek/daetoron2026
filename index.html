@@ -231,6 +231,21 @@ body{position:fixed;inset:0;width:100%}
 .drawer-back.wide .drawer{width:min(560px,92vw)}
 .dback{border:1.5px solid var(--ink);background:var(--cream2);border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px}
 .dv-t{margin:2px 0 6px;color:var(--board-d);font-size:19px}
+/* 노트북: 메뉴를 왼쪽 날개(사이드바)로 항상 펼침. 패널 아이콘으로 접기·펴기 */
+.pwrap{flex:1;min-height:0;display:flex;margin-top:12px}
+.pwrap .mebar{margin-top:0}
+.pmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.pside{display:none}
+.sidebtn{display:none;flex:none;width:40px;height:40px;border:2px solid var(--ink);border-radius:10px;background:var(--cream2);align-items:center;justify-content:center;padding:0;color:var(--ink);box-shadow:0 2px 0 var(--ink);cursor:pointer}
+.sidebtn:hover{background:var(--pri-l)}
+.sidebtn:active{transform:translateY(2px);box-shadow:none}
+.ui-laptop .pside{display:flex;flex-direction:column;gap:10px;flex:none;width:300px;border-right:2px solid var(--ink);background:var(--cream2);padding:14px 14px 16px;overflow-y:auto;transition:width .32s ease}
+.ui-laptop .pside.wide{width:560px}
+.ui-laptop .pside .drawer-it{cursor:pointer}.ui-laptop .pside .drawer-it:hover{background:var(--pri-l)}
+.ui-laptop .hamb{display:none}
+.ui-laptop.side-off .pside{display:none}
+.ui-laptop.side-off .mebar .sidebtn{display:inline-flex}
+.pside .drawer-hd .sidebtn{display:inline-flex}
 .drawer-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .chalk-lb{font-family:var(--chalk);font-size:32px;color:var(--board-d);line-height:1}
 .drawer-it{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:1.5px solid var(--edge);border-radius:10px;padding:13px 14px;box-shadow:2px 2px 0 rgba(0,0,0,.06)}
@@ -1128,14 +1143,23 @@ function renderPhone() {
 function buildPhone() {
   const me = S.participants[S.pid], ph = phase(), g = myGroup();
   app.onclick = null;
-  app.innerHTML = `<div class="phone">${topDeco(true)}
-    <header class="mebar"><button class="hamb" id="menuBtn" aria-label="메뉴"><i></i><i></i><i></i></button><div class="me"><div class="me-name">${esc(display(me))}</div><div class="me-sub" id="meSub"></div></div>
+  app.innerHTML = `<div class="phone">${topDeco(true)}<div class="pwrap"><nav class="pside" id="pside"></nav><div class="pmain">
+    <header class="mebar"><button class="hamb" id="menuBtn" aria-label="메뉴"><i></i><i></i><i></i></button><button class="sidebtn" id="sideBtn" aria-label="메뉴 펼치기" title="메뉴 펼치기">${PANEL_ICON}</button><div class="me"><div class="me-name">${esc(display(me))}</div><div class="me-sub" id="meSub"></div></div>
       <div class="me-right"><span class="conn"></span><button class="btn-away" id="awayBtn"></button></div></header>
     <div class="notice hidden" id="notice"></div>
-    <main id="pbody" class="scroller"></main>
+    <main id="pbody" class="scroller"></main></div></div>
     ${panelFoot(`<button class="link small" id="switchUser" style="padding:0;color:var(--ink);font-weight:800">다른 이름으로 다시 입장</button>`)}</div>`;
   refreshConn();
   $("#menuBtn").onclick = openMenu;
+  $("#sideBtn").onclick = () => setSide(false);
+  const side = $("#pside");
+  side.onclick = e => {
+    if (e.target.closest("[data-side]")) { setSide(true); return; }
+    if (e.target.closest(".dback")) { showSideList(); return; }
+    if (e.target.closest("[data-leave]")) { leaveSelf(); return; }
+    const it = e.target.closest("[data-mv]"); if (it) openMenuView(it.dataset.mv);
+  };
+  { const v = sideView; showSideList(); if (v && sideHost()) openMenuView(v); }
   $("#awayBtn").onclick = () => DB.set(`participants/${S.pid}/away`, !S.participants[S.pid].away);
   $("#switchUser").onclick = async () => { if (await confirmBox("다시 입장", "이 기기에서 입장 정보를 지우고 처음 화면으로 돌아갑니다. (작성한 내용은 남아 있습니다)", "처음으로")) { localStorage.removeItem(LS_PID); location.reload(); } };
   const body = $("#pbody");
@@ -1168,8 +1192,10 @@ function closeMenuViews() {
   stopMenuLive();
   $$(".mback.menu").forEach(el => { if (el.classList.contains("closing")) return; el.classList.add("closing"); setTimeout(() => el.remove(), 320); });
 }
-function drawerList() {
-  return `<div class="drawer-hd"><span class="chalk-lb">Menu</span><button class="vx" aria-label="닫기">✕</button></div>
+const PANEL_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 9v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+const sideHd = () => `<button class="sidebtn" data-side="1" aria-label="메뉴 접기" title="메뉴 접기">${PANEL_ICON}</button>`;
+function drawerList(side) {
+  return `<div class="drawer-hd">${side ? `<span class="chalk-lb">Menu</span>${sideHd()}` : `<span class="chalk-lb">Menu</span><button class="vx" aria-label="닫기">✕</button>`}</div>
     ${MENU.map(([k, ic, t, d]) => `<button class="drawer-it" data-mv="${k}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join("")}
     ${S.pid && S.participants[S.pid] ? `<button class="drawer-leave" data-leave="1"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>접속 끊기</button>` : ""}`;
 }
@@ -1182,6 +1208,7 @@ function leaveUpdate(pid) {
 }
 async function leaveSelf() {
   const g = myGroup(), wasLead = !!g && leaderOf(g) === S.pid;
+  if (sideHost()) showSideList();
   const ok = await confirmBox("접속 끊기", `로그아웃하고 첫 화면으로 나갑니다.<br><br>· 작성한 의견과 모둠 배정은 그대로 남습니다.<br>· <b>좋아하는 숫자</b>는 반납되어, 다시 접속하면 새로 골라야 합니다.${wasLead ? "<br>· 지금 <b>조장</b>이므로, 나가면 모둠원 중 한 명이 무작위로 조장이 됩니다." : ""}`, "접속 끊기", "danger");
   if (!ok) return;
   const me = S.participants[S.pid] || {}, upd = { [`participants/${S.pid}/session`]: false, [`participants/${S.pid}/fav`]: null, [`presence/${S.pid}`]: { online: false, at: TS } };
@@ -1197,7 +1224,18 @@ async function leaveSelf() {
   localStorage.removeItem(LS_PID); location.reload();
 }
 // 왼쪽에서 스르륵 열리는 서랍. ✕ 또는 오른쪽 바깥 화면을 누르면 스르륵 닫힘
+// 노트북 화면이고 날개가 펼쳐져 있으면 메뉴는 날개 안에서 열림
+let sideView = null;
+const sideOff = () => localStorage.getItem("dt_side") === "off";
+function sideHost() { const el = $("#pside"); return el && document.documentElement.classList.contains("ui-laptop") && !sideOff() ? el : null; }
+function showSideList() { const el = $("#pside"); if (!el) return; stopMenuLive(); sideView = null; el.classList.remove("wide"); el.innerHTML = drawerList(true); }
+function setSide(off) {
+  localStorage.setItem("dt_side", off ? "off" : "on");
+  document.documentElement.classList.toggle("side-off", off);
+  if (!off) { closeMenuViews(); showSideList(); }
+}
 function openMenu() {
+  if (sideHost()) { showSideList(); return; }
   let back = $(".mback.menu:not(.closing)");
   if (back) { stopMenuLive(); back.classList.remove("wide"); $(".drawer", back).innerHTML = drawerList(); return; }
   back = document.createElement("div"); back.className = "mback menu drawer-back";
@@ -1213,6 +1251,13 @@ function openMenu() {
 }
 function viewPop(title, html, opt = {}) {
   stopMenuLive();
+  const side = sideHost();
+  if (side) {
+    side.classList.add("wide");
+    side.innerHTML = `<div class="drawer-hd"><button class="dback">← 메뉴</button>${sideHd()}</div><h3 class="dv-t">${title}</h3><div class="vbody">${html}</div>`;
+    side.scrollTop = 0;
+    return side;
+  }
   let back = $(".mback.menu:not(.closing)"); if (!back) { openMenu(); back = $(".mback.menu:not(.closing)"); }
   back.classList.add("wide");
   const dr = $(".drawer", back);
@@ -1221,6 +1266,7 @@ function viewPop(title, html, opt = {}) {
   return back;
 }
 function openMenuView(k) {
+  if (sideHost()) sideView = k;
   if (k === "docs") {
     viewPop("📄 교직원 대토론회", (C.docs || []).map(d => `<div class="docitem">
       ${d.preview ? `<a href="${esc(d.file)}" target="_blank" rel="noopener" class="docprev"><img src="${esc(d.preview)}" alt="${esc(d.title)} 미리보기" loading="lazy"></a>` : ""}
@@ -2217,6 +2263,7 @@ function uiMode() { return localStorage.getItem(UI_KEY) || "auto"; }
 function applyUI() {
   const m = uiMode(), eff = m === "auto" ? detectUI() : m;
   const h = document.documentElement;
+  h.classList.toggle("side-off", localStorage.getItem("dt_side") === "off");
   ["phone", "tablet", "laptop"].forEach(k => h.classList.toggle("ui-" + k, k === eff));
   h.dataset.ui = eff;
   $$("select.ui-sel").forEach(sel => { sel.value = m; sel.options[0].text = `자동(${UI_NAMES[eff]})`; });
