@@ -495,7 +495,7 @@ textarea.lead-only{background:#f7f5ee;cursor:not-allowed}
 /* ---------- admin ---------- */
 .admin{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:0 0 64px}
 .ahead{padding:14px 44px 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff}
-.ahead .ttl{font-family:var(--chalk);font-size:34px;color:rgba(255,255,255,.85);transform:rotate(-4deg);font-weight:400}
+.ahead .ttl{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:var(--chalk);font-size:34px;color:rgba(255,255,255,.85);transform:rotate(-4deg);font-weight:400}
 .ahead .phase{display:flex;gap:4px;flex-wrap:wrap}
 .ahead .phase span{padding:5px 9px;border-radius:999px;font-size:12.5px;font-weight:800;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);border:1.5px dashed rgba(255,255,255,.35)}
 .ahead .phase span.on{background:var(--cream2);color:var(--board-d);border:2px solid var(--ink)}
@@ -880,10 +880,10 @@ document.addEventListener("click", e => {
   if (adExpired() || adClicks >= C.admin.clicks) { adClicks = 0; adStart = Date.now(); adTyped = ""; }
   adClicks++;
 });
-// 맨 아래 "created by ..." 글씨를 빠르게 3번 누르면 인사 팝업
+// 맨 아래 "created by ..." 글씨 또는 관리자 화면 왼쪽 위 "Admin" 글씨를 빠르게 3번 누르면 인사 팝업
 let egg = 0, eggT = 0;
 document.addEventListener("click", e => {
-  if (!e.target.closest(".credit")) return;
+  if (!e.target.closest(".credit, .ahead .ttl")) return;
   const t = Date.now(); egg = (t - eggT < 600) ? egg + 1 : 1; eggT = t;
   if (egg >= 3) { egg = 0; showHello(); }
 });
