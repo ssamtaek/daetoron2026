@@ -645,8 +645,19 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const app = $("#app");
-const display = p => p ? [p.dept, p.name, p.rank].filter(Boolean).join(" ") + (p.subject ? `(${p.subject})` : "") : "";
-const shortName = p => p ? `${p.name}${p.rank ? " " + p.rank : ""}` : "";
+// 이름 표시 규칙(2026-12-11): 직급에 교장/교감/부장이 들어 있으면 교장선생님/교감선생님/부장님,
+// 그 외는 모두 '선생님'. 원래 직급이 선생님(교사)이 아닌 다른 말이면 괄호로 덧붙임: 선생님(주무관). 교과는 표시하지 않음.
+function rankLabel(rank) {
+  const r = String(rank || "").trim();
+  if (r.includes("교장")) return "교장선생님";
+  if (r.includes("교감")) return "교감선생님";
+  if (r.includes("부장")) return "부장님";
+  return !r || r === "선생님" || r === "교사" ? "선생님" : `선생님(${r})`;
+}
+const isHead = p => { const r = String((p || {}).rank || ""); return r.includes("교장") || r.includes("교감"); };
+// 교장·교감은 부서 없이 "이름 교장선생님", 나머지는 "부서 이름 직급"
+const display = p => p ? (isHead(p) ? [p.name, rankLabel(p.rank)] : [p.dept, p.name, rankLabel(p.rank)]).filter(Boolean).join(" ") : "";
+const shortName = p => p ? `${p.name} ${rankLabel(p.rank)}` : "";
 const hashId = s => { let h = 5381; for (const ch of s) h = ((h << 5) + h + ch.codePointAt(0)) >>> 0; return "r" + h.toString(36); };
 const fmtTime = t => { if (!t) return ""; const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -656,17 +667,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* ---------------- 샘플 명단 (시트 연결 전 테스트용, 가상 인물) ---------------- */
 const SAMPLE_ROSTER = (() => {
   const depts = [["교무기획부", 7], ["교육연구부", 7], ["학생생활안전부", 7], ["진로진학상담부", 6], ["창의인성부", 6], ["정보교육부", 5], ["1학년부", 9], ["2학년부", 9], ["3학년부", 9], ["행정실", 6], ["교장실", 2]];
-  const subs = ["국어", "수학", "영어", "사회", "역사", "물리", "화학", "생명과학", "지구과학", "음악", "미술", "체육", "정보", "한문", "기술·가정", "보건", "진로", "사서"];
   const sur = "김이박최정강조윤장임한오서신권황안송류홍";
   const giv = ["민준", "서연", "도윤", "지우", "하준", "서윤", "지호", "하은", "준서", "수아", "현우", "지민", "예준", "채원", "건우", "다은", "우진", "소율", "선우", "예린", "유진", "시우", "윤서", "은우", "가은", "태윤", "나연", "정훈", "미경", "상철"];
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const out = [];
   depts.forEach(([d, n]) => { for (let i = 0; i < n; i++) {
-    let rank = "교사", subject = subs[Math.floor(rnd() * subs.length)];
-    if (d === "행정실") { rank = i === 0 ? "행정실장" : "주무관"; subject = ""; }
-    else if (d === "교장실") { rank = i === 0 ? "교장" : "교감"; }
-    else if (i === 0) rank = "부장교사";
-    out.push({ subject, dept: d, rank, name: sur[Math.floor(rnd() * sur.length)] + giv[Math.floor(rnd() * giv.length)] });
+    let rank = "선생님";
+    if (d === "행정실") rank = i === 0 ? "행정실장" : "주무관";
+    else if (d === "교장실") rank = i === 0 ? "교장선생님" : "교감선생님";
+    else if (i === 0) rank = "부장님";
+    out.push({ subject: "", dept: d, rank, name: sur[Math.floor(rnd() * sur.length)] + giv[Math.floor(rnd() * giv.length)] });
   } });
   return out;
 })();
@@ -847,7 +857,7 @@ async function sheetPost(body) {
   const res = await fetch(C.sheetApiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: C.aiToken, ...body }) });
   const j = await res.json(); if (!j.ok) throw new Error(j.error || "Apps Script 오류"); return j;
 }
-const normRoster = arr => (Array.isArray(arr) ? arr : Object.values(arr || {})).filter(p => p && p.name).map(p => ({ subject: String(p.subject || "").trim(), dept: String(p.dept || "").trim(), rank: String(p.rank || "").trim(), name: String(p.name || "").trim() }));
+const normRoster = arr => (Array.isArray(arr) ? arr : Object.values(arr || {})).filter(p => p && p.name).map(p => ({ subject: "", dept: String(p.dept || "").trim(), rank: String(p.rank || "").trim(), name: String(p.name || "").trim() }));
 async function loadRoster() {
   const r = await DB.get("roster");
   if (r && normRoster(r).length) { S.roster = normRoster(r); S.rosterSource = "db"; return; }
@@ -1042,14 +1052,13 @@ function renderEntry() {
     const reBtn = `<button class="btn acc btn-redept" data-back="1">← 부서 다시 선택</button>`;
     body = `<div class="card"><div class="step">2단계 · ${esc(E.dept)}</div><h3>이름을 선택하세요</h3>
       ${reBtn}
-      <div class="namegrid">${list.map(p => `<button class="namebtn" data-pi="${S.roster.indexOf(p)}"><b>${esc(p.name)}</b><span class="nm-sub">${esc([p.rank, p.subject].filter(Boolean).join(" · "))}</span></button>`).join("")}</div>
+      <div class="namegrid">${list.map(p => `<button class="namebtn" data-pi="${S.roster.indexOf(p)}"><b>${esc(p.name)}</b><span class="nm-sub">${esc(rankLabel(p.rank))}</span></button>`).join("")}</div>
       <div style="text-align:center;margin-top:8px"><button class="link" data-etc="1">명단에 이름이 없어요</button></div></div>`;
   } else if (E.step === "etc") {
     body = `<div class="card"><div class="step">직접 입력</div><h3>소속과 이름을 입력하세요</h3>
       <label class="lb">부서</label><input class="inp" id="eDept" value="${esc(E.dept || "")}" placeholder="예: 교육연구부">
       <label class="lb">성명 *</label><input class="inp" id="eName" placeholder="예: 홍길동">
-      <label class="lb">직급</label><input class="inp" id="eRank" placeholder="예: 교사">
-      <label class="lb">교과</label><input class="inp" id="eSub" placeholder="예: 국어 (없으면 비워 두세요)">
+      <label class="lb">직급</label><input class="inp" id="eRank" placeholder="예: 선생님, 부장님, 주무관">
       <div style="margin-top:16px"><button class="btn big" id="eNext">다음</button></div>
       <div style="text-align:center;margin-top:8px"><button class="link" data-back="1">← 처음으로</button></div></div>`;
   } else if (E.step === 3) {
@@ -1072,7 +1081,7 @@ function renderEntry() {
     else if (t.dataset.back) { S.entry = { step: 1 }; renderEntry(); }
     else if (t.dataset.pi) { S.entry = { step: 3, dept: S.entry.dept, person: { ...S.roster[+t.dataset.pi] } }; renderEntry(); scrollInnerTop(); }
     else if (t.id === "eNext") {
-      const p = { dept: $("#eDept").value.trim() || "기타", name: $("#eName").value.trim(), rank: $("#eRank").value.trim(), subject: $("#eSub").value.trim(), guest: true };
+      const p = { dept: $("#eDept").value.trim() || "기타", name: $("#eName").value.trim(), rank: $("#eRank").value.trim(), subject: "", guest: true };
       if (!p.name) { toast("성명을 입력하세요."); return; }
       S.entry = { step: 3, person: p }; renderEntry();
     } else if (t.id === "eJoin") {
@@ -2064,8 +2073,7 @@ function playDraw(groups) {
 function groupStats(ids) {
   const P = ids.map(id => S.participants[id] || {});
   const uniq = k => new Set(P.map(p => p[k]).filter(Boolean)).size;
-  const dupSub = P.length - uniq("subject") - P.filter(p => !p.subject).length;
-  return `교과 ${uniq("subject")}종 · 부서 ${uniq("dept")}종 · 직급 ${uniq("rank")}종${dupSub > 0 ? ` · 교과 중복 ${dupSub}` : ""}`;
+  return `부서 ${uniq("dept")}종 · 직급 ${new Set(P.map(p => rankLabel(p.rank))).size}종`;
 }
 function aGroups(body) {
   const g = groupCount(), ph = phase();
@@ -2078,7 +2086,7 @@ function aGroups(body) {
   const col = (n, ids) => {
     const isBin = n === 0; const sz = ids.length; const bad = !isBin && (sz < C.group.min || sz > C.group.max);
     return `<div class="gcol ${isBin ? "bin" : ""}" data-g="${n}"><div class="gh" data-g="${n}"><span>${isBin ? "미배정" : n + "모둠"} <span class="pill ${bad ? "bad" : ""}">${sz}명</span></span>${isBin ? "" : `<span class="room">${esc(roomOf(n))}</span>`}</div>
-      <div class="gb">${ids.map(id => { const p = S.participants[id]; const lead = !isBin && S.state.confirmed && leaderOf(n) === id; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${lead ? "lead" : ""}" draggable="true" data-pid="${id}">${!isBin && S.state.confirmed ? `<button class="lbtn ${lead ? "on" : ""}" data-lead="${id}" data-lg="${n}" title="${lead ? "조장" : "조장으로 지정"}">👑</button>` : ""}<i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${esc(p.rank)}${favOf(id) !== null ? ` <span class="favtag" title="좋아하는 숫자">#${favOf(id)}</span>` : ""}</span><span class="pd">${esc(p.dept)}<br>${esc(p.subject)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
+      <div class="gb">${ids.map(id => { const p = S.participants[id]; const lead = !isBin && S.state.confirmed && leaderOf(n) === id; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${lead ? "lead" : ""}" draggable="true" data-pid="${id}">${!isBin && S.state.confirmed ? `<button class="lbtn ${lead ? "on" : ""}" data-lead="${id}" data-lg="${n}" title="${lead ? "조장" : "조장으로 지정"}">👑</button>` : ""}<i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${esc(rankLabel(p.rank))}${favOf(id) !== null ? ` <span class="favtag" title="좋아하는 숫자">#${favOf(id)}</span>` : ""}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
       ${isBin ? "" : `<div class="gs">${groupStats(ids)}</div>`}</div>`;
   };
   body.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
@@ -2280,13 +2288,13 @@ const stamp = () => { const d = new Date(); return `${d.getFullYear()}${String(d
 const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
 function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 function resultRows() {
-  const rows = [["구분", "모둠", "교실", "부서", "성명", "직급", "교과", "항목", "내용"]];
+  const rows = [["구분", "모둠", "교실", "부서", "성명", "직급", "항목", "내용"]];
   const ids = Object.keys(S.participants).sort((a, b) => (+S.assign[a] || 999) - (+S.assign[b] || 999) || byJoin(a, b));
-  ids.forEach(id => { const p = S.participants[id], o = S.opinions[id] || {}, g = S.assign[id] || ""; CATS.forEach(c => { if ((o[c.key] || "").trim()) rows.push(["개인 의견", g, g ? roomOf(g) : "", p.dept, p.name, p.rank, p.subject, c.label, o[c.key]]); }); });
-  for (let g = 1; g <= groupCount(); g++) { const d = S.drafts["g" + g] || {}; CATS.forEach(c => { if ((d[c.key] || "").trim()) rows.push(["모둠 결과물(작성본)", g, roomOf(g), "", "", "", "", c.label, d[c.key]]); }); }
-  sharedGroups().forEach(g => { const s = S.shared["g" + g]; CATS.forEach(c => { if ((s[c.key] || "").trim()) rows.push(["전체 결과물(제출본)", g, roomOf(g), "", s.by || "", "", "", c.label, s[c.key]]); }); });
-  tally().forEach(x => rows.push(["투표 결과", x.g, roomOf(x.g), "", "", "", "", `${x.rank}위`, `${x.score}점 (1등 ${x.n1}, 2등 ${x.n2}, 3등 ${x.n3})`]));
-  const wc = wordCounts(); if (wc.length) rows.push(["워드클라우드", "", "", "", "", "", "", "답변(횟수)", wc.map(w => `${w.text}(${w.n})`).join(", ")]);
+  ids.forEach(id => { const p = S.participants[id], o = S.opinions[id] || {}, g = S.assign[id] || ""; CATS.forEach(c => { if ((o[c.key] || "").trim()) rows.push(["개인 의견", g, g ? roomOf(g) : "", p.dept, p.name, rankLabel(p.rank), c.label, o[c.key]]); }); });
+  for (let g = 1; g <= groupCount(); g++) { const d = S.drafts["g" + g] || {}; CATS.forEach(c => { if ((d[c.key] || "").trim()) rows.push(["모둠 결과물(작성본)", g, roomOf(g), "", "", "", c.label, d[c.key]]); }); }
+  sharedGroups().forEach(g => { const s = S.shared["g" + g]; CATS.forEach(c => { if ((s[c.key] || "").trim()) rows.push(["전체 결과물(제출본)", g, roomOf(g), "", s.by || "", "", c.label, s[c.key]]); }); });
+  tally().forEach(x => rows.push(["투표 결과", x.g, roomOf(x.g), "", "", "", `${x.rank}위`, `${x.score}점 (1등 ${x.n1}, 2등 ${x.n2}, 3등 ${x.n3})`]));
+  const wc = wordCounts(); if (wc.length) rows.push(["워드클라우드", "", "", "", "", "", "답변(횟수)", wc.map(w => `${w.text}(${w.n})`).join(", ")]);
   return rows;
 }
 // 시트 '인쇄용' 탭에 쓸 모둠별 결과물(제출본 우선, 없으면 작성본)

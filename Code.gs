@@ -1,5 +1,5 @@
 /**
- * 2026학년도 교직원 대토론회 - Google Apps Script
+ * 2026학년도 성지고등학교 교직원 대토론회 - Google Apps Script
  * 역할
  *  1) 명단·이동교실 시트를 웹앱에 JSON으로 제공 (doGet)
  *  2) Gemini 무료 API로 모둠 의견 AI 정리 (doPost, action=ai)  ※ API 키는 이 스크립트 안에만 보관되어 화면에 노출되지 않습니다.
@@ -9,7 +9,7 @@
  * Gemini 키: [프로젝트 설정(톱니바퀴)] > [스크립트 속성] > 속성 GEMINI_API_KEY / 값 = 발급받은 키
  */
 
-const ROSTER_SHEET = '명단';      // 열: 교과 | 부서 | 직급 | 성명
+const ROSTER_SHEET = '명단';      // 열: 부서 | 직급 | 성명 (교과 열은 쓰지 않음)
 const ROOM_SHEET = '이동교실';     // 열: 모둠 | 교실
 // 무료로 쓸 수 있는 Gemini 모델 후보(위에서부터 시도). 모델 이름이 바뀌어도 아래 자동 탐색이 대신 찾습니다.
 // 특정 모델을 쓰고 싶으면 스크립트 속성 GEMINI_MODEL 에 모델 이름을 넣으세요.
@@ -241,13 +241,13 @@ function setup() {
   let sh = ss.getSheetByName(ROSTER_SHEET);
   if (!sh) {
     sh = ss.insertSheet(ROSTER_SHEET);
-    sh.getRange(1, 1, 4, 4).setValues([
-      ['교과', '부서', '직급', '성명'],
-      ['국어', '교무기획부', '부장교사', '홍길동'],
-      ['음악', '교육연구부', '교사', '김예시'],
-      ['', '행정실', '주무관', '이샘플']
+    sh.getRange(1, 1, 4, 3).setValues([
+      ['부서', '직급', '성명'],
+      ['교무기획부', '부장님', '홍길동'],
+      ['교육연구부', '선생님', '김예시'],
+      ['행정실', '주무관', '이샘플']
     ]);
-    sh.getRange(1, 1, 1, 4).setFontWeight('bold').setBackground('#eef2fd');
+    sh.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#eef2fd');
     sh.setFrozenRows(1);
   }
   let rs = ss.getSheetByName(ROOM_SHEET);
