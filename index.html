@@ -314,7 +314,7 @@ a.btn{text-decoration:none;display:inline-block}
 .credit{position:fixed;left:0;right:0;bottom:16px;text-align:center;font-size:11px;font-weight:600;letter-spacing:.3px;color:rgba(255,248,228,.72);pointer-events:none;z-index:9000;white-space:nowrap}
 .credit span{pointer-events:auto;cursor:default;padding:6px 10px;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .exit-btn{background:#c0392b!important;color:#fff!important;border-color:#7a1d14!important;display:inline-flex;align-items:center;gap:5px}.exit-btn:hover{background:#a93226!important}
-.spot{position:fixed;inset:0;z-index:9500;pointer-events:none;opacity:0;transition:opacity .45s ease}.spot.on{opacity:1}
+.spot{position:fixed;inset:0;z-index:9500;pointer-events:none;opacity:0;transition:opacity .3s ease}.spot.on{opacity:1}
 .lobby-hd{display:flex;align-items:center;gap:10px;margin:0 0 10px}
 .mtog{cursor:pointer;display:inline-flex;gap:2px;padding:3px;background:var(--cream2);border:1.5px solid var(--ink);border-radius:10px;flex:none}
 .mtog button{pointer-events:none;width:36px;height:30px;border:0;border-radius:7px;background:transparent;color:var(--sub);display:inline-flex;align-items:center;justify-content:center;padding:0}
@@ -1563,11 +1563,16 @@ function spotDonate() {
     const btn = $("#donBtn"); if (!btn) return;
     const r = btn.getBoundingClientRect(); if (!r.width) return;
     const x = r.left + r.width / 2, y = r.top + r.height / 2, rad = Math.max(r.width, r.height) * 0.85;
+    // 화면 전체 크기의 원에서 시작해 선물상자로 점점 좁혀 들어감
     const o = document.createElement("div"); o.className = "spot";
-    o.style.background = `radial-gradient(circle at ${x}px ${y}px, transparent ${rad}px, rgba(0,0,0,.72) ${rad + 14}px)`;
-    document.body.appendChild(o);
+    const big = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 40;
+    const paint = r => o.style.background = `radial-gradient(circle at ${x}px ${y}px, transparent ${r}px, rgba(0,0,0,.72) ${r + 14}px)`;
+    paint(big); document.body.appendChild(o);
     requestAnimationFrame(() => o.classList.add("on"));
-    setTimeout(() => { o.classList.remove("on"); setTimeout(() => o.remove(), 500); }, 1500);
+    const t0 = performance.now(), dur = 1100, ease = t => 1 - Math.pow(1 - t, 3);
+    const step = t => { const k = Math.min(1, (t - t0) / dur); paint(big + (rad - big) * ease(k)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+    setTimeout(() => { o.classList.remove("on"); setTimeout(() => o.remove(), 500); }, dur + 1000);
   }, 700);
 }
 async function openDonate() {
