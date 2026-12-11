@@ -2103,7 +2103,7 @@ function patchShared() {
 /* ---- 투표 ---- */
 function buildVote(tb) {
   tb.innerHTML = `<div class="vote-wrap"><div class="card"><h3>🗳 마음에 드시는 모둠에 뱃지를 주세요</h3>
-    <p class="muted small" style="margin:0 0 12px">1등 3점 · 2등 2점 · 3등 1점 · <b>최우수 모둠</b>에는 교장선생님께서 금일봉을 전달하실 예정입니다.</p>
+    <p class="muted small" style="margin:0 0 12px">1등 3점 · 2등 2점 · 3등 1점</p>
     ${[["r1", "🥇", "1등 (3점)"], ["r2", "🥈", "2등 (2점)"], ["r3", "🥉", "3등 (1점)"]].map(([k, m, l]) => `<div class="vote-slot"><span class="medal">${m}</span><div class="grow"><div class="small muted">${l}</div><select class="inp" data-v="${k}"></select></div></div>`).join("")}
     <div id="voteSt" class="small" style="margin:6px 0 10px"></div><button class="btn big" id="voteGo">투표 제출</button></div>
     <div><h3 class="vh" style="margin:18px 4px 10px">전체 결과물 읽어 보기</h3><div id="sharedList"></div></div></div>`;
