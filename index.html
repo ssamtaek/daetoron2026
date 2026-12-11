@@ -204,6 +204,14 @@ body{position:fixed;inset:0;width:100%}
 .namebtn b{font-size:17px}
 .namebtn .nm-sub{font-size:13px;color:var(--sub)}
 .ui-tablet .namegrid,.ui-laptop .namegrid{grid-template-columns:repeat(3,1fr)}
+/* 입장 화면: 부서·이름 카드는 줄을 꽉 채우고, 덜 찬 마지막 줄은 가운데로. 카드 안 글자도 가운데 */
+.grid2,.namegrid{display:flex;flex-wrap:wrap;justify-content:center;--cols:2;--gap:8px;gap:var(--gap)}
+.grid2>*,.namegrid>*{flex:0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));min-width:0}
+.namebtn{align-items:center;text-align:center}
+.ui-tablet .namegrid,.ui-laptop .namegrid{--cols:3}
+.ui-tablet .grid2{--cols:3}
+.ui-laptop .grid2{--cols:4}
+.ui-laptop .grid2,.ui-laptop .namegrid{--gap:10px}
 .btn-redept{width:100%}
 .confirm-name{font-size:22px;font-weight:900;text-align:center;padding:22px 8px;background:var(--cream2);border:2px dashed var(--edge);border-radius:10px;color:var(--board-d);margin:8px 0 16px;line-height:1.4}
 .mebar{flex:none;position:relative;z-index:50;background:var(--cream);border-bottom:2px solid var(--ink);padding:12px 34px;display:flex;align-items:center;gap:10px;margin-top:12px}
@@ -615,9 +623,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .ui-laptop .entry{padding:18px max(34px,calc((100% - 1000px) / 2)) 18px}
 .ui-laptop .entry .card{padding:24px 28px 24px 50px}
 .ui-laptop .entry .card h3{font-size:19px}
-.ui-laptop .grid2{gap:10px}
 .ui-laptop .choice{padding:20px 12px;font-size:17px}
-.ui-laptop .namegrid{gap:10px}
 .ui-laptop .namebtn{min-height:74px;padding:14px 16px}.ui-laptop .namebtn b{font-size:19px}.ui-laptop .namebtn .nm-sub{font-size:14px}
 .ui-laptop .btn-redept{font-size:18px;padding:13px}
 .ui-laptop .hero .meta{font-size:15px}
