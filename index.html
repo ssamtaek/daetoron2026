@@ -349,6 +349,21 @@ a.btn{text-decoration:none;display:inline-block}
 .gift.open .gift-burst{animation:gBurst 1s ease-out forwards}
 @keyframes gBurst{0%{opacity:1;width:10px;height:10px;margin:-5px}100%{opacity:0;width:900px;height:900px;margin:-450px;transform:rotate(60deg)}}
 .gift.open{position:absolute;top:50%;margin-top:-160px}
+.cv-zone{display:flex;align-items:center;gap:10px;font-size:18px;background:#fff6dc;border-color:#d4a017}.cv-pin{font-size:24px}
+.cv-bar{margin:0 0 10px}
+.cv-frame{position:relative;width:100%;height:min(62vh,640px);min-height:320px;border:3px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden}
+.cv-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.cv-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-weight:700;padding:20px;text-align:center}
+.cv-drop{border:2px dashed var(--acc);border-radius:10px;padding:18px;text-align:center;color:var(--acc-d);background:#fffaf0;line-height:1.7}.cv-drop.over{background:#ffeccc}
+.cv-file{text-decoration:underline;cursor:pointer;font-weight:800}
+.cv-thumb{display:block;max-width:100%;max-height:280px;margin-top:10px;border:2px solid var(--ink);border-radius:8px}.cv-thumb.hidden{display:none}
+#cvPickBox.hidden{display:none}
+.cv-subimg{display:block;max-width:100%;border:2px solid var(--ink);border-radius:8px;cursor:zoom-in;background:#fff}
+.present-img{display:block;max-width:100%;max-height:calc(100dvh - 330px);margin:6px auto 12px;border:3px solid var(--ink);border-radius:10px;cursor:zoom-in;background:#fff}
+.bigimg{position:fixed;inset:0;z-index:9500;background:rgba(20,28,24,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.bigimg h3{color:#fff;margin:0 0 12px;font-size:26px}.bigimg img{max-width:96vw;max-height:86vh;background:#fff;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.bigimg-x{position:absolute;right:16px;top:12px;border:0;background:#fff;border-radius:999px;width:40px;height:40px;font-size:18px}
+.modesw{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tp-h{font-weight:900;margin:16px 0 6px;color:var(--board-d)}
 .tp-list{margin:0;padding-left:24px;line-height:1.8;font-weight:700}
 .tp-list.add li{color:var(--acc-d)}
@@ -1069,6 +1084,49 @@ function wordCounts() {
   });
   return [...m.values()].sort((a, b) => b.n - a.n);
 }
+// 모둠 활동 방식: state/mode = "canva"(캔바 화이트보드) | 없음(텍스트). 캔바 주소는 state/canva {edit, code, embed}
+const canvaMode = () => S.state.mode === "canva";
+const canvaCfg = () => S.state.canva || {};
+// 캔바 'HTML 임베드 코드'(또는 주소)에서 앱 안에 띄울 주소를 꺼냄. canva.link 공유 링크는 다른 사이트 안에서 열리지 않음
+function parseCanvaEmbed(t) {
+  t = String(t || "").trim(); if (!t) return { url: "" };
+  const m = t.match(/src=["']([^"']+)["']/i);
+  let u = m ? m[1] : (t.match(/https?:\/\/[^\s"'<>]+/) || [])[0];
+  if (!u) return { err: "주소를 찾지 못했습니다. 캔바 '삽입 → HTML 임베드 코드'를 그대로 붙여 넣어 주세요." };
+  u = u.replace(/&amp;/g, "&");
+  let url; try { url = new URL(u); } catch (e) { return { err: "주소 형식이 올바르지 않습니다." }; }
+  if (/canva\.link$/.test(url.hostname)) return { err: "공유 링크(canva.link)는 앱 화면 안에 띄울 수 없습니다. 캔바 공유 → 더보기 → 삽입 → 'HTML 임베드 코드'를 붙여 넣어 주세요. (이 링크는 위 '편집 링크' 칸에 넣으시면 됩니다.)" };
+  const d = url.pathname.match(/\/design\/([^/]+)\/([^/]+)/);
+  if (/(^|\.)canva\.com$/.test(url.hostname) && d) return { url: url.searchParams.has("embed") ? url.href : `https://www.canva.com/design/${d[1]}/${d[2]}/view?embed`, note: url.searchParams.has("embed") ? "" : "편집 링크를 보기용 주소로 바꿨습니다. 보이지 않으면 'HTML 임베드 코드'를 붙여 넣어 주세요." };
+  if (!/^https:$/.test(url.protocol)) return { err: "https 주소만 넣을 수 있습니다." };
+  return { url: url.href, note: "캔바 주소가 아닙니다. 그대로 띄웁니다." };
+}
+// 캡처 이미지를 가로 최대 1920px JPEG로 줄여 data URL로(모둠당 1장, Firebase에 저장)
+function shrinkImage(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onerror = () => rej(new Error("이미지를 읽지 못했습니다."));
+    fr.onload = () => { const img = new Image(); img.onerror = () => rej(new Error("이미지를 읽지 못했습니다."));
+      img.onload = () => {
+        let w = img.naturalWidth, h = img.naturalHeight; const k = Math.min(1, 1920 / w, 2400 / h); w = Math.round(w * k); h = Math.round(h * k);
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
+        let q = .85, out = cv.toDataURL("image/jpeg", q); while (out.length > 900000 && q > .4) { q -= .1; out = cv.toDataURL("image/jpeg", q); }
+        res(out);
+      }; img.src = fr.result; };
+    fr.readAsDataURL(file);
+  });
+}
+const safeImg = v => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "";
+// 캡처를 화면 가득 크게 보기(발표용). 누르거나 Esc로 닫힘
+function showBigImage(src, title) {
+  if (!safeImg(src)) return;
+  const el = document.createElement("div"); el.className = "bigimg";
+  el.innerHTML = `<button class="bigimg-x" aria-label="닫기">✕</button>${title ? `<h3>${esc(title)}</h3>` : ""}<img src="${src}" alt="">`;
+  const close = () => { el.remove(); document.removeEventListener("keydown", onk, true); };
+  const onk = e => { if (e.key === "Escape") { e.preventDefault(); close(); } };
+  el.onclick = close; document.addEventListener("keydown", onk, true); document.body.appendChild(el);
+}
+document.addEventListener("click", e => { const t = e.target.closest("[data-bigimg]"); if (!t) return; const sh = (S.shared || {})["g" + t.dataset.bigimg]; if (sh) showBigImage(sh.img, `${t.dataset.bigimg}모둠 결과물`); });
 function sharedGroups() { return Object.keys(S.shared || {}).map(k => +k.slice(1)).filter(Boolean).sort((a, b) => a - b); }
 function tally() {
   const sc = {}; sharedGroups().forEach(g => sc[g] = { g, score: 0, n1: 0, n2: 0, n3: 0 });
@@ -1302,7 +1360,7 @@ function renderPhone() {
   if (favOf(S.pid) === null && !offline()) { phoneKey = ""; if (!$(".favpick")) renderFavPick(); else patchFavPick(); return; }
   const ph = phase(), g = myGroup();
   if (!S.tab || S.tabPhase !== ph || (offline() && S.tab === "mine")) { S.tab = defaultTab(ph); S.tabPhase = ph; }
-  const key = [ph, g, S.tab, offline() ? "OFF" : "", CATS.map(c => c.key).join(","), g && leaderOf(g) === S.pid ? "L" : ""].join("|");
+  const key = [ph, g, S.tab, offline() ? "OFF" : "", canvaMode() ? "CV" : "", CATS.map(c => c.key).join(","), g && leaderOf(g) === S.pid ? "L" : ""].join("|");
   if (key !== phoneKey || !$("#pbody")) { phoneKey = key; buildPhone(); }
   patchPhone();
 }
@@ -1743,6 +1801,7 @@ const AI_FEEDBACK = `모둠원 의견과 현재 모둠 결과물을 읽고, 모�
 각 부분 앞에 위 소제목을 한 줄로 그대로 붙이세요. 전체 350자 이내.`;
 const saveDraft = {};
 function buildGroup(tb, g) {
+  if (canvaMode()) return buildCanvaGroup(tb, g);
   const isLead = leaderOf(g) === S.pid, ro = phase() !== "discussion" || !isLead;
   tb.innerHTML = `<div class="card"><h3>✍️ 모둠 결과물</h3>
       <button class="btn sec" id="aiAll" style="width:100%">✨ 모둠 전체 AI 피드백 (${CATS.length}개 항목)</button></div><div class="cgrid">` +
@@ -1803,6 +1862,9 @@ function patchStatus() {
   for (let g = 1; g <= n; g++) {
     const sh = (S.shared || {})["g" + g], d = S.drafts["g" + g] || {}, src = sh || d, lid = leaderOf(g);
     const filled = CATS.filter(c => String(src[c.key] || "").trim()).length;
+    if (canvaMode() || (sh && sh.img)) { const img = sh ? safeImg(sh.img) : "";
+      cards.push(`<div class="card shared-card st-card ${g === my ? "mine" : ""}"><div class="st-hd"><h3>${g}모둠${g === my ? " (우리)" : ""}</h3>${sh ? `<span class="pill ok">제출 완료</span>` : `<span class="pill warn">캔바에서 작업 중</span>`}</div>
+        <div class="small muted" style="margin:-4px 0 8px">${esc(roomOf(g))}${lid ? ` · 👑 ${nmHTML(lid)}` : ""}</div>${img ? `<img class="cv-subimg" src="${img}" data-bigimg="${g}" alt="">` : ""}</div>`); continue; }
     cards.push(`<div class="card shared-card st-card ${g === my ? "mine" : ""}"><div class="st-hd"><h3>${g}모둠${g === my ? " (우리)" : ""}</h3>${sh ? `<span class="pill ok">제출 완료</span>` : `<span class="pill warn">작성 중 ${filled}/${CATS.length}</span>`}</div>
       <div class="small muted" style="margin:-4px 0 8px">${esc(roomOf(g))}${lid ? ` · 👑 ${nmHTML(lid)}` : ""}</div>
       ${filled ? CATS.map(c => String(src[c.key] || "").trim() ? `<div class="cat"><b>${esc(c.label)}</b><div>${esc(src[c.key])}</div></div>` : "").join("") : `<div class="small muted">아직 작성된 내용이 없습니다.</div>`}</div>`);
@@ -1815,7 +1877,75 @@ async function copyText(t) {
     try { const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:-9999px;top:0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch (e2) { return false; }
   }
 }
+// 캔바 기반 모둠 화면: 우리 모둠 구역 안내, 캔바 새 창 편집, 확인용 보드(새로고침), 조장님 캡처 제출
+let cvPicked = null, cvEmbedKey = "";
+function buildCanvaGroup(tb, g) {
+  const cf = canvaCfg(), isLead = leaderOf(g) === S.pid;
+  cvEmbedKey = "";
+  tb.innerHTML = `<div class="card cv-zone"><span class="cv-pin">📍</span><div><b>${g}모둠 구역</b>에서 작업해 주세요.</div></div>
+    <div class="row cv-bar">${cf.edit ? `<a class="btn acc" href="${esc(cf.edit)}" target="_blank" rel="noopener">✏️ 캔바에서 편집하기 ↗</a>` : `<button class="btn" disabled>캔바 주소가 아직 없습니다</button>`}
+      <button class="btn ghost" id="cvReload">🔄 새로고침</button><span class="small muted" id="cvAt"></span></div>
+    <div class="cv-frame" id="cvFrame"></div>
+    <p class="small muted" style="margin:6px 2px 14px">편집은 '캔바에서 편집하기'로 연 새 창에서 해 주세요. 이 화면은 확인용이라 늦게 보일 수 있습니다.</p>
+    <div class="card"><h3>📤 조장님 최종 제출</h3><div id="shareSt" class="small" style="margin-bottom:8px"></div>
+      ${isLead ? `<div id="cvPickBox"><div class="cv-drop" id="cvDrop">캔바 화면을 캡처해서 여기에 끌어다 놓거나 붙여 넣어 주세요.<br><label class="cv-file">사진·파일 고르기<input type="file" id="cvFile" accept="image/*" hidden></label></div>
+        <img class="cv-thumb hidden" id="cvThumb" alt="캡처 미리보기"></div>` : ""}
+      <div id="cvSub"></div><div id="shareAct" style="margin-top:10px"></div></div>`;
+  cvPicked = null;
+  loadCanvaFrame(true);
+  $("#cvReload").onclick = () => loadCanvaFrame(true);
+  if (isLead) {
+    const pick = async f => { if (!f || !/^image\//.test(f.type)) return; try { cvPicked = await shrinkImage(f); const t = $("#cvThumb"); t.src = cvPicked; t.classList.remove("hidden"); patchCanvaGroup(g); } catch (e) { toast(e.message); } };
+    $("#cvFile").onchange = e => pick(e.target.files[0]);
+    const dz = $("#cvDrop");
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add("over"); }; dz.ondragleave = () => dz.classList.remove("over");
+    dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); pick(e.dataTransfer.files[0]); };
+    tb.onpaste = e => { const it = [...((e.clipboardData || {}).items || [])].find(i => /^image\//.test(i.type)); if (it) pick(it.getAsFile()); };
+    if (!document._cvPaste) { document._cvPaste = true; document.addEventListener("paste", e => { const t = $("#tbody"); if (t && t.onpaste && $("#cvDrop") && !e.target.closest("input,textarea")) t.onpaste(e); }); }
+  }
+  tb.onclick = e => {
+    if (e.target.id === "shareBtn") shareCanva(g);
+    if (e.target.id === "withdrawBtn") withdrawGroup(g);
+    if (e.target.id === "cvRepick") { cvPicked = null; const t = $("#cvThumb"); if (t) t.classList.add("hidden"); patchCanvaGroup(g); }
+  };
+  patchCanvaGroup(g);
+}
+function loadCanvaFrame(force) {
+  const f = $("#cvFrame"); if (!f) return;
+  const url = canvaCfg().embed || "";
+  if (!force && url === cvEmbedKey) return; cvEmbedKey = url;
+  if (!url) { f.innerHTML = `<div class="cv-empty">진행자가 캔바 보드를 준비하고 있습니다.</div>`; return; }
+  f.innerHTML = `<iframe src="${esc(url)}" allow="fullscreen" allowfullscreen loading="lazy"></iframe>`;
+  $("iframe", f).onload = () => { const at = $("#cvAt"); if (at) at.textContent = "마지막 새로고침 " + new Date().toTimeString().slice(0, 8); };
+}
+function patchCanvaGroup(g) {
+  loadCanvaFrame(false);
+  const sh = S.shared["g" + g], lid = leaderOf(g), isLead = lid === S.pid, open = phase() === "discussion", lock = !!S.state.withdrawLock;
+  const st = $("#shareSt"); if (st) st.innerHTML = `<span class="pill">👑 조장 ${lid ? nmHTML(lid) : "미정"}</span> ` + (sh ? `<span class="pill ok">제출 완료 · ${fmtTime(sh.at)}</span>` : `<span class="pill warn">아직 제출하지 않으셨습니다</span>`);
+  const pb = $("#cvPickBox"); if (pb) pb.classList.toggle("hidden", !!sh || !open);
+  const sub = $("#cvSub"); if (sub) { const img = sh ? safeImg(sh.img) : ""; const h = img ? `<img class="cv-subimg" src="${img}" data-bigimg="${g}" alt="${g}모둠 제출 캡처" title="누르면 크게 보기">` : ""; if (sub._h !== h) { sub._h = h; sub.innerHTML = h; } }
+  const act = $("#shareAct");
+  if (act) {
+    let h;
+    if (!isLead) h = sh ? "" : `<button class="btn big" disabled>조장님만 제출하실 수 있습니다</button>`;
+    else if (!open) h = `<button class="btn big" disabled>${sh ? "제출 확정 (회수 불가)" : "제출 기간이 끝났습니다"}</button>`;
+    else if (!sh) h = cvPicked ? `<div class="row"><button class="btn big acc grow" id="shareBtn">📤 이 캡처로 제출</button><button class="btn ghost" id="cvRepick">다시 고르기</button></div>` : `<button class="btn big" disabled>캡처를 먼저 골라 주세요</button>`;
+    else if (lock) h = `<button class="btn big" disabled>제출됨 · 지금은 회수하실 수 없습니다</button>`;
+    else h = `<button class="btn big danger" id="withdrawBtn">회수 (제출 취소)</button>`;
+    if (act._h !== h) { act._h = h; act.innerHTML = h; }
+  }
+}
+async function shareCanva(g) {
+  if (leaderOf(g) !== S.pid) { toast("조장님만 제출하실 수 있습니다."); return; }
+  if (phase() !== "discussion") { toast("제출 기간이 끝났습니다."); return; }
+  if (!cvPicked) { toast("캡처를 먼저 골라 주세요."); return; }
+  if (!(await confirmBox("제출", `${g}모둠 캔바 캡처를 전체 공유 칸으로 제출하시겠습니까?`, "제출하기", "acc"))) return;
+  try { await DB.set(`shared/g${g}`, { img: cvPicked, canva: true, at: TS, by: S.participants[S.pid].name }); } catch (e) { toast(errText(e), 3000); return; }
+  cvPicked = null; const t = $("#cvThumb"); if (t) t.classList.add("hidden");
+  toast("전체 공유 칸으로 제출되었습니다.");
+}
 function patchGroup(g) {
+  if (canvaMode()) return patchCanvaGroup(g);
   const mem = membersOf(g);
   CATS.forEach(c => {
     const box = $(`#ops-${c.key} .op-body`); if (!box) return;
@@ -1942,6 +2072,7 @@ async function shareGroup(g) {
 function sharedCardHTML(g, big) {
   const sh = S.shared["g" + g] || {};
   return `<div class="card shared-card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${g}모둠</h3><span class="small muted">${fmtTime(sh.at)} 제출</span></div>
+    ${safeImg(sh.img) ? `<img class="cv-subimg" src="${sh.img}" data-bigimg="${g}" alt="${g}모둠 결과물" title="누르면 크게 보기">` : ""}
     ${CATS.map(c => sh[c.key] ? `<div class="cat"><b>${esc(c.label)}</b><div>${esc(sh[c.key])}</div></div>` : "").join("")}</div>`;
 }
 function patchShared() {
@@ -2416,7 +2547,25 @@ async function confirmGroups() {
   if (!ok) return;
   const leaders = {}; for (let n = 1; n <= g; n++) { const id = pickLeader(membersOf(n)); if (id) leaders["g" + n] = id; }
   await DB.update({ "state/phase": "discussion", "state/confirmed": true, "state/confirmedAt": TS, "state/leaders": leaders });
-  toast("모둠이 확정되었습니다. 모둠마다 조장을 무작위로 뽑았습니다.");
+  toast("모둠이 확정되었습니다. 모둠마다 조장을 정했습니다.");
+  await chooseMode();
+}
+
+// 모둠 활동 방식 선택(텍스트 / 캔바). 모둠 확정 직후 묻고, 실시간 현황·설정 탭에서 언제든 바꿀 수 있음
+function modeSwitchHTML() {
+  return `<div class="modesw"><span class="small muted">활동 방식</span><button class="btn sm ${canvaMode() ? "ghost" : ""}" data-mode="text">✍️ 텍스트 기반</button><button class="btn sm ${canvaMode() ? "" : "ghost"}" data-mode="canva">🎨 Canva 기반</button></div>`;
+}
+function bindModeSwitch(root) { $$("[data-mode]", root).forEach(b => b.onclick = e => { e.stopPropagation(); setMode(b.dataset.mode); }); }
+async function setMode(m) {
+  if ((m === "canva") === canvaMode()) return;
+  if (m === "canva" && !canvaCfg().embed) toast("설정 탭에서 캔바 링크와 임베드 코드를 넣어 주세요.", 3500);
+  await DB.set("state/mode", m === "canva" ? "canva" : null);
+  toast(m === "canva" ? "Canva 기반으로 바꿨습니다." : "텍스트 기반으로 바꿨습니다.");
+}
+async function chooseMode() {
+  const v = await modal({ title: "모둠 활동 방식", html: `분임토의를 어떤 방식으로 진행할까요?<br><span class="small muted">나중에 '실시간 현황'이나 '설정' 탭에서 바꿀 수 있습니다.</span>${canvaCfg().embed ? "" : `<br><br><span class="pill warn">캔바 주소가 아직 없습니다 · 설정 탭에서 넣어 주세요</span>`}`,
+    buttons: [{ label: "✍️ 텍스트 기반", cls: "ghost", value: "text" }, { label: "🎨 Canva 기반", cls: "acc", value: "canva" }] });
+  if (v === "text" || v === "canva") await DB.set("state/mode", v === "canva" ? "canva" : null);
 }
 
 /* ---- 실시간 현황 ---- */
@@ -2424,16 +2573,17 @@ function aLive(body) {
   const g = groupCount();
   if (!g) { body.innerHTML = `<div class="card big-center"><p class="muted">모둠 편성 후 확인할 수 있습니다.</p></div>`; return; }
   const total = Array.from({ length: g }, (_, i) => i + 1);
-  body.innerHTML = `<h2>실시간 현황 <span class="muted small">공유 ${sharedGroups().length}/${g}모둠</span></h2>
+  body.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">실시간 현황 <span class="muted small">공유 ${sharedGroups().length}/${g}모둠</span></h2>${modeSwitchHTML()}</div><div style="height:12px"></div>
     <div class="live">${total.map(n => {
       const mem = membersOf(n), d = S.drafts["g" + n] || {}, sh = S.shared["g" + n];
       return `<div class="card" data-lg="${n}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${n}모둠 <span class="small muted">${esc(roomOf(n))}</span></h3>${sh ? `<span class="pill ok">공유 ${fmtTime(sh.at)}</span>` : `<span class="pill">작성 중</span>`}</div>
         <div style="margin:8px 0 6px" class="small muted">개인 의견 (${CATS.map(c => c.label.split("·")[0]).join(" / ")})</div>
         ${mem.map(id => { const o = S.opinions[id] || {}; return `<div class="mrow"><i class="dot ${statusOf(id)}"></i><span class="nm">${nmHTML(id)}</span>${CATS.map(c => `<span class="ck ${(o[c.key] || "").trim() ? "on" : ""}">${(o[c.key] || "").trim() ? "✓" : ""}</span>`).join("")}</div>`; }).join("")}
-        <div style="margin:10px 0 4px" class="small muted">모둠 결과물</div>
-        ${CATS.map(c => { const len = (d[c.key] || "").length; return `<div class="mrow"><span style="width:92px" class="small">${esc(c.label)}</span><div class="bar"><i style="width:${Math.min(100, len / 6)}%"></i></div><span class="small muted" style="width:52px;text-align:right">${len}자</span></div>`; }).join("")}
+        ${canvaMode() ? (sh && safeImg(sh.img) ? `<img class="cv-subimg" src="${sh.img}" data-bigimg="${n}" alt="" style="margin-top:10px">` : `<div class="small muted" style="margin-top:10px">🎨 캔바에서 작업 중</div>`) : `<div style="margin:10px 0 4px" class="small muted">모둠 결과물</div>
+        ${CATS.map(c => { const len = (d[c.key] || "").length; return `<div class="mrow"><span style="width:92px" class="small">${esc(c.label)}</span><div class="bar"><i style="width:${Math.min(100, len / 6)}%"></i></div><span class="small muted" style="width:52px;text-align:right">${len}자</span></div>`; }).join("")}`}
       </div>`; }).join("")}</div>`;
-  body.onclick = e => { const c = e.target.closest("[data-lg]"); if (c) liveDetail(+c.dataset.lg); };
+  bindModeSwitch(body);
+  body.onclick = e => { if (e.target.closest("[data-mode],[data-bigimg]")) return; const c = e.target.closest("[data-lg]"); if (c) liveDetail(+c.dataset.lg); };
 }
 function liveDetail(n) {
   const mem = membersOf(n), d = S.drafts["g" + n] || {};
@@ -2455,6 +2605,7 @@ function aShared(body) {
   if (!gs.includes(S.presentG) && S.presentG !== "all") S.presentG = gs[0];
   const sel = S.presentG;
   const one = g => { const sh = S.shared["g" + g]; return `<div class="present" style="margin-bottom:16px"><h1>${g}모둠 <span class="muted" style="font-size:18px">${esc(roomOf(g))} · ${fmtTime(sh.at)} 제출</span></h1>
+    ${safeImg(sh.img) ? `<img class="present-img" src="${sh.img}" data-bigimg="${g}" alt="${g}모둠 결과물" title="누르면 화면 가득 보기">` : ""}
     ${CATS.map(c => sh[c.key] ? `<div class="pc"><b>${esc(c.label)}</b><div>${esc(sh[c.key])}</div></div>` : "").join("")}</div>`; };
   body.innerHTML = `<div class="row" style="margin-bottom:14px">${gs.map(g => `<button class="btn sm ${sel === g ? "" : "ghost"}" data-pg="${g}">${g}모둠</button>`).join("")}<button class="btn sm ${sel === "all" ? "" : "ghost"}" data-pg="all">전체 보기</button>
     <span class="grow"></span><span class="muted small">공유 ${gs.length}/${groupCount()}모둠</span></div><div class="row" style="margin:-4px 0 14px">${withdrawToggleHTML()}</div>${sel === "all" ? gs.map(one).join("") : one(sel)}`;
@@ -2537,7 +2688,7 @@ function aTopics(body) {
   };
 }
 function aSettings(body) {
-  if (body.contains(document.activeElement) && document.activeElement.id === "sNotice") return;
+  if (body.contains(document.activeElement) && ["sNotice", "sCvEdit", "sCvCode"].includes(document.activeElement.id)) return;
   body.innerHTML = `<h2>설정 · 관리</h2>
     <div class="card"><h3>📢 참가자 화면 공지</h3><textarea class="inp" id="sNotice" style="min-height:60px">${esc(S.state.notice || "")}</textarea>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="sNoticeGo">공지 표시</button><button class="btn ghost sm" id="sNoticeClear">공지 지우기</button></div>
@@ -2546,6 +2697,14 @@ function aSettings(body) {
       <button class="btn sm" id="sSync" ${syncBusy ? "disabled" : ""}>${syncBusy ? `<span class="spin spin-w"></span> 불러오는 중…` : "시트에서 명단·교실 다시 불러오기"}</button></div>
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sRank">투표 순위 엑셀(CSV)</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
 </div>
+    <div class="card"><h3>🎨 캔바 화이트보드</h3>
+      <label class="small"><b>① 편집 링크</b> · 캔바 공유 → '링크가 있는 모든 사용자 · 편집 가능' → 링크 복사</label>
+      <input class="inp" id="sCvEdit" value="${esc(canvaCfg().edit || "")}" placeholder="https://canva.link/... 또는 https://www.canva.com/design/.../edit" style="margin:4px 0 10px">
+      <label class="small"><b>② HTML 임베드 코드</b> · 캔바 공유 → 더보기 → 삽입 → 'HTML 임베드 코드' 복사</label>
+      <textarea class="inp" id="sCvCode" style="min-height:60px;margin-top:4px" placeholder="<div ...><iframe ... src=&quot;https://www.canva.com/design/.../view?embed&quot;></iframe></div>">${esc(canvaCfg().code || "")}</textarea>
+      <div class="small" id="sCvMsg" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="sCvApply">적용</button>${canvaCfg().embed ? `<span class="pill ok">적용됨</span>` : `<span class="pill">미설정</span>`}<span class="grow"></span>${modeSwitchHTML()}</div>
+      ${Object.values(S.shared || {}).some(x => x && x.img) ? `<div class="row" style="margin-top:10px"><button class="btn sm sec" id="sCvDl">캔바 캡처 모두 내려받기</button></div>` : ""}</div>
     <div class="card"><h3>📴 오프라인 모드</h3><div class="row"><button class="btn sm ${offline() ? "acc" : "sec"}" id="sOffline">${offline() ? "오프라인 모드 켜짐 · 끄기" : "오프라인 모드 켜기"}</button></div>
       ${offline() ? `<p class="small muted" style="margin:8px 0 0">시트 명단 전체로 모둠 편성 · 조장만 결과물 작성·제출 · 투표는 QR로 접속해 점수만 · 아이스브레이킹·좋아하는 숫자·개인 의견 없음</p>` : ""}</div>
     <div class="card"><h3>🧪 리허설 도구</h3><div class="row"><button class="btn sm sec" id="sTest">테스트 참가자 20명 추가</button><button class="btn sm ghost" id="sTestDel">테스트 참가자 삭제</button></div></div>
@@ -2559,6 +2718,17 @@ function aSettings(body) {
     try { await syncRosterFromSheet(false); } finally { syncBusy = false; if (S.admin) renderAdmin(); }
   };
   $("#sRank").onclick = () => { const rows = [["순위", "모둠", "교실", "점수", "1등 표", "2등 표", "3등 표", "모둠원"]].concat(tally().map(x => [x.rank, x.g, roomOf(x.g), x.score, x.n1, x.n2, x.n3, membersOf(x.g).map(id => S.participants[id].name).join(", ")])); download(`대토론회_투표순위_${stamp()}.csv`, "\ufeff" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv"); };
+  const cvMsg = () => { const r = parseCanvaEmbed($("#sCvCode").value), el = $("#sCvMsg"); el.style.color = r.err ? "var(--away)" : "var(--ok)"; el.textContent = r.err || r.note || (r.url ? "임베드 주소를 인식했습니다." : ""); return r; };
+  $("#sCvCode").oninput = cvMsg;
+  $("#sCvApply").onclick = async () => {
+    const r = cvMsg(); if (r.err) return;
+    const edit = $("#sCvEdit").value.trim();
+    if (edit && !/^https:\/\/[^\s"'<>]+$/.test(edit)) { toast("편집 링크는 https:// 로 시작하는 주소여야 합니다."); return; }
+    await DB.set("state/canva", edit || r.url ? { edit: edit || null, code: $("#sCvCode").value.trim() || null, embed: r.url || null } : null);
+    $("#sCvEdit").blur(); $("#sCvCode").blur(); toast("캔바 주소를 적용했습니다."); renderAdmin();
+  };
+  bindModeSwitch(body);
+  if ($("#sCvDl")) $("#sCvDl").onclick = () => { sharedGroups().forEach((g, i) => { const img = safeImg((S.shared["g" + g] || {}).img); if (!img) return; setTimeout(() => { const a = document.createElement("a"); a.href = img; a.download = `${g}모둠_캔바결과물.jpg`; a.click(); }, i * 400); }); };
   $("#sCsv").onclick = () => download(`대토론회_결과_${stamp()}.csv`, "﻿" + resultRows().map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
   $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
   $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows(), print: printData() }); toast(j.printSheet ? `시트 '${j.sheet}'(원자료)와 '${j.printSheet}'(인쇄용) 탭에 저장했습니다.` : `시트 '${j.sheet}' 탭에 저장했습니다.`, 4000); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
@@ -2580,7 +2750,7 @@ async function resetData(kind) {
   if (kind === "votes") await DB.remove("votes");
   if (kind === "fav") { const upd = { favNums: null }; Object.keys(S.participants).forEach(id => { upd[`participants/${id}/fav`] = null; }); await DB.update(upd); }
   if (kind === "groups") await DB.update({ assign: null, "state/excluded": null, "state/groupCount": null, "state/confirmed": false, "state/phase": "lobby", "state/leaders": null });
-  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, chat: null, anonNicks: null, favNums: null, state: { phase: "lobby", topics: S.state.topics || null } });
+  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, chat: null, anonNicks: null, favNums: null, state: { phase: "lobby", topics: S.state.topics || null, canva: S.state.canva || null } });
   toast("초기화했습니다.");
 }
 async function addTestPeople() {
@@ -2603,7 +2773,7 @@ function resultRows() {
   const ids = Object.keys(S.participants).sort((a, b) => (+S.assign[a] || 999) - (+S.assign[b] || 999) || byJoin(a, b));
   ids.forEach(id => { const p = S.participants[id], o = S.opinions[id] || {}, g = S.assign[id] || ""; CATS.forEach(c => { if ((o[c.key] || "").trim()) rows.push(["개인 의견", g, g ? roomOf(g) : "", p.dept, p.name, rankLabel(p.rank), c.label, o[c.key]]); }); });
   for (let g = 1; g <= groupCount(); g++) { const d = S.drafts["g" + g] || {}; CATS.forEach(c => { if ((d[c.key] || "").trim()) rows.push(["모둠 결과물(작성본)", g, roomOf(g), "", "", "", c.label, d[c.key]]); }); }
-  sharedGroups().forEach(g => { const s = S.shared["g" + g]; CATS.forEach(c => { if ((s[c.key] || "").trim()) rows.push(["전체 결과물(제출본)", g, roomOf(g), "", s.by || "", "", c.label, s[c.key]]); }); });
+  sharedGroups().forEach(g => { const s = S.shared["g" + g]; if (s.img) rows.push(["전체 결과물(캔바 캡처)", g, roomOf(g), "", s.by || "", "", "이미지", "설정 탭 '캔바 캡처 모두 내려받기'로 받으실 수 있습니다."]); CATS.forEach(c => { if ((s[c.key] || "").trim()) rows.push(["전체 결과물(제출본)", g, roomOf(g), "", s.by || "", "", c.label, s[c.key]]); }); });
   tally().forEach(x => rows.push(["투표 결과", x.g, roomOf(x.g), "", "", "", `${x.rank}위`, `${x.score}점 (1등 ${x.n1}, 2등 ${x.n2}, 3등 ${x.n3})`]));
   const wc = wordCounts(); if (wc.length) rows.push(["워드클라우드", "", "", "", "", "", "답변(횟수)", wc.map(w => `${w.text}(${w.n})`).join(", ")]);
   return rows;
