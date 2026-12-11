@@ -913,10 +913,13 @@ async function tryAdmin() {
 /* =====================================================================
    명단·교실 불러오기 / Apps Script 통신
    ===================================================================== */
-async function sheetGet() {
+async function sheetGet(retry = true) {
   if (!C.sheetApiUrl) return null;
   const res = await fetch(C.sheetApiUrl + "?action=data&dev=" + encodeURIComponent(localStorage.getItem(LOCK_KEY) || ""), { method: "GET" });
-  const j = await res.json(); if (!j.ok) throw new Error(j.error || "시트 오류"); return j;
+  const j = await res.json();
+  // 이 기기에 임시키가 없으면(오프라인 모드로 비밀번호 없이 들어온 경우 등) 관리자에게 비밀번호를 한 번 받아 임시키를 발급한 뒤 다시 시도
+  if (!j.ok && retry && S.admin && C.lock !== false && (j.denied || /접근 권한/.test(j.error || ""))) { await new Promise(done => showLock(done)); return sheetGet(false); }
+  if (!j.ok) throw new Error(j.error || "시트 오류"); return j;
 }
 async function sheetPost(body) {
   if (!C.sheetApiUrl) throw new Error("Apps Script 주소(sheetApiUrl)가 설정되지 않았습니다.");

@@ -25,7 +25,7 @@ function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'data';
   try {
     if (action === 'data') {
-      if (appPassword_() && !devFind_(String(e.parameter.dev || ''))) return json_({ ok: false, error: '접근 권한이 없습니다.' });
+      if (appPassword_() && !devFind_(String(e.parameter.dev || ''))) return json_({ ok: false, denied: true, error: '접근 권한이 없습니다.' });
       return json_(Object.assign({ ok: true }, readData_()));
     }
     if (action === 'ping') return json_({ ok: true, time: new Date().toISOString() });
