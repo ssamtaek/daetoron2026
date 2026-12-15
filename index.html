@@ -477,9 +477,14 @@ html.pres-on .dock-zone,html.pres-on .anav.dock{display:none}
 .exit-btn{background:#c0392b!important;color:#fff!important;border-color:#7a1d14!important;display:inline-flex;align-items:center;gap:5px}.exit-btn:hover{background:#a93226!important}
 .spot{position:fixed;inset:0;z-index:9500;pointer-events:none;opacity:0;transition:opacity .3s ease}.spot.on{opacity:1}
 .lobby-hd{display:flex;align-items:center;gap:10px;margin:0 0 10px}
-.mtog{cursor:pointer;display:inline-flex;gap:2px;padding:3px;background:#ffedd5;border:2px solid #f97316;border-radius:10px;flex:none;box-shadow:0 0 0 3px rgba(249,115,22,.18),0 2px 8px rgba(234,88,12,.25)}
-.mtog button{pointer-events:none;width:36px;height:30px;border:0;border-radius:7px;background:transparent;color:#c2410c;display:inline-flex;align-items:center;justify-content:center;padding:0}
-.mtog button.on{background:#f97316;color:#fff}
+.mtog{cursor:pointer;display:inline-flex;gap:2px;padding:3px;background:var(--cream2);border:1.5px solid var(--ink);border-radius:10px;flex:none}
+.mtog button{pointer-events:none;width:36px;height:30px;border:0;border-radius:7px;background:transparent;color:var(--sub);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.mtog button.on{background:var(--board-d);color:#fff}
+.mtog.hint{background:#ffedd5;border:2px solid #f97316;animation:mtogGlow 2.4s ease-in-out infinite}
+.mtog.hint button{color:#c2410c}
+.mtog.hint button.on{background:#f97316;color:#fff}
+@keyframes mtogGlow{0%,100%{box-shadow:0 0 0 2px rgba(249,115,22,.12),0 0 6px rgba(249,115,22,.2)}50%{box-shadow:0 0 0 5px rgba(249,115,22,.22),0 0 18px rgba(249,115,22,.45)}}
+@media (prefers-reduced-motion:reduce){.mtog.hint{animation:none;box-shadow:0 0 0 4px rgba(249,115,22,.2),0 0 12px rgba(249,115,22,.35)}}
 .wc-wrap .card{position:relative}
 .wc-wrap .mtog{position:absolute;top:10px;left:10px;z-index:3}
 .chat-card{padding:0!important;overflow:hidden;display:flex;flex-direction:column}
@@ -1807,8 +1812,10 @@ const LOBBY_KEY = "dt_lobby_mode";
 const lobbyMode = () => localStorage.getItem(LOBBY_KEY) === "cloud" ? "cloud" : "chat";
 const ICON_CLOUD = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 const ICON_CHAT = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const TOG_SEEN_KEY = "dt_tog_seen";
 function modeToggleHTML(m, id) {
-  return `<div class="mtog" id="${id}" role="switch" aria-checked="${m === "chat"}" title="눌러서 워드클라우드 ↔ 채팅 전환"><button data-lm="cloud" class="${m === "cloud" ? "on" : ""}" title="워드클라우드" aria-label="워드클라우드">${ICON_CLOUD}</button><button data-lm="chat" class="${m === "chat" ? "on" : ""}" title="채팅·후원" aria-label="채팅·후원">${ICON_CHAT}</button></div>`;
+  const hint = id === "lobTog" && !localStorage.getItem(TOG_SEEN_KEY);
+  return `<div class="mtog${hint ? " hint" : ""}" id="${id}" role="switch" aria-checked="${m === "chat"}" title="눌러서 워드클라우드 ↔ 채팅 전환"><button data-lm="cloud" class="${m === "cloud" ? "on" : ""}" title="워드클라우드" aria-label="워드클라우드">${ICON_CLOUD}</button><button data-lm="chat" class="${m === "chat" ? "on" : ""}" title="채팅·후원" aria-label="채팅·후원">${ICON_CHAT}</button></div>`;
 }
 const fmtAmt = n => Number(n || 0).toLocaleString("ko-KR") + C.chat.unit;
 // 채팅 기본 닉네임: "익명의 ○○" (동물 이름, 참가자끼리 겹치지 않게 anonNicks/{동물}=pid 로 선점)
@@ -1853,7 +1860,7 @@ function buildLobby(body) {
     ${m === "cloud" ? `<div class="card"><div class="row"><input class="inp grow" id="wIn" maxlength="30" autocomplete="off" placeholder="자유롭게 한마디 남겨 주세요! 👏" style="flex:1"><button class="btn" id="wGo">보내기</button></div></div>
     <div class="card"><div class="cloud" id="pCloud" style="height:280px"></div></div>` : `<div class="card chat-card"><div class="chatlog" id="pChat"></div>
       <div class="chat-in"><button class="nick-chip" id="nickBtn" title="닉네임 바꾸기"></button><input class="inp" id="cIn" maxlength="${C.chat.maxLen}" autocomplete="off" placeholder="채팅 입력"><button class="btn" id="cGo">보내기</button><button class="btn acc don-btn" id="donBtn" title="후원">🎁</button></div></div>`}`;
-  $("#lobTog").onclick = () => { localStorage.setItem(LOBBY_KEY, m === "cloud" ? "chat" : "cloud"); buildLobby(body); patchLobby(); };
+  $("#lobTog").onclick = () => { localStorage.setItem(TOG_SEEN_KEY, "1"); localStorage.setItem(LOBBY_KEY, m === "cloud" ? "chat" : "cloud"); buildLobby(body); patchLobby(); };
   if (m === "cloud") {
     const go = async () => {
       const v = $("#wIn").value.trim(); if (!v) return;
