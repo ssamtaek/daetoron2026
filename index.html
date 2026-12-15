@@ -85,8 +85,9 @@ window.CONFIG = {
     { time: "16:05-16:15", title: "전체 토의: 최우수 현장 투표 · 결과 발표", who: "교육연구부장", place: "1층 시청각실" },
     { time: "16:15-16:30", title: "전체 토의: 기타 토의(급식지도 관련 논의)", who: "교육연구부장", place: "1층 시청각실" }
   ],
-  // 7-1-1) 관리자 '발표' 탭: 모둠당 발표 시간(초). 오른쪽 위 시계가 거꾸로 셉니다. 0이면 시계를 숨깁니다.
-  present: { sec: 120 },
+  // 7-1-1) 관리자 '발표' 탭: 모둠당 기본 발표 시간(초). 오른쪽 위 시계가 거꾸로 세고, 0이 되면 '띵' 소리 후 초과 시간을 +로 셉니다.
+  //        발표 탭 시계 옆 −/+ 로 30초씩 바꿀 수 있습니다(그 기기에 기억). 0이면 시계를 숨깁니다.
+  present: { sec: 180 },
 
   // 7-2) 제작 정보: 모든 화면 맨 아래 갈색 띠에 "created by ..." 표시, 제목 배지 3번 누르면 팝업에 tools 전체 표시
   //      웹앱을 만드는 데 쓴 프로그램만 적습니다. 새로 쓰게 되면 tools에 한 줄 추가하세요.
@@ -377,6 +378,11 @@ a.btn{text-decoration:none;display:inline-block}
 .pv-timer{white-space:nowrap;font:inherit;font-weight:900;font-size:24px;font-variant-numeric:tabular-nums;background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:3px 16px;cursor:pointer;color:var(--ink);min-width:112px}
 .pv-timer.warn{background:#fff4cf;border-color:var(--warn)}
 .pv-timer.over{background:#fde3e0;border-color:var(--away);color:var(--away)}
+.pv-timer.ding{animation:pvDing .9s ease-out}
+@keyframes pvDing{0%,100%{transform:none}15%{transform:scale(1.25) rotate(-6deg)}30%{transform:scale(1.2) rotate(6deg)}45%{transform:scale(1.15) rotate(-4deg)}60%{transform:scale(1.08)}}
+.pv-tset{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.pv-tadj{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:#fff;font:inherit;font-weight:900;font-size:16px;line-height:1;cursor:pointer;color:var(--ink);padding:0}
+html.pres-on .pv-tset{display:none}
 .pv-main{flex:1;min-height:0;display:flex;align-items:center;gap:44px;--W:420px}
 .pv-main.stack{flex:none;flex-direction:column;gap:18px;align-items:stretch}
 .pv:has(.pv-main.stack){flex:none}
@@ -2777,10 +2783,24 @@ function aShared(body) {
    Canva 기반: 원 둘레에 제출한 모둠 번호, 오른쪽에 그 모둠이 제출한 캔바 캡처. '보드'를 누르면 캔바 보드를 바로 봅니다.
    넘기기: 프리젠터 NEXT/PREV(우클릭/좌클릭), 화면의 ◀ ▶, 키보드 ←/→·PageUp/PageDown·Space. 마지막 다음은 투표 시작(확인창).
    발표 시간: 모둠이 바뀔 때마다 CONFIG.present.sec 초부터 거꾸로 셈(시계를 누르면 처음부터). 위치는 이 기기에만 기억(sessionStorage). */
-const PV = { rot: null, g: null, at: 0, board: false, stepKey: "" };
+const PV = { rot: null, g: null, at: 0, board: false, stepKey: "", rang: false };
 S.pv = (() => { try { return JSON.parse(sessionStorage.getItem("dt_pv")) || null; } catch (e) { return null; } })();
 function pvReset() { S.pv = null; PV.g = null; PV.rot = null; PV.board = false; sessionStorage.removeItem("dt_pv"); }
-const pvSec = () => Math.max(0, +((C.present || {}).sec) || 0);
+const pvSec = () => { const v = localStorage.getItem("dt_pv_sec"); return Math.max(0, v !== null && v !== "" && !isNaN(+v) ? +v : +((C.present || {}).sec) || 0); };
+const pvFmt = a => `${Math.floor(a / 60)}:${String(a % 60).padStart(2, "0")}`;
+// 시간 종료 '띵' 소리(Web Audio로 직접 만든 종소리, 파일 없음). 브라우저 정책상 화면을 한 번이라도 누른 뒤에 소리가 납니다.
+let pvAC = null;
+const pvAudio = () => { try { pvAC = pvAC || new (window.AudioContext || window.webkitAudioContext)(); if (pvAC.state === "suspended") pvAC.resume(); } catch (e) { } return pvAC; };
+["pointerdown", "keydown", "contextmenu"].forEach(t => addEventListener(t, () => { if (S.admin) pvAudio(); }, true));
+function pvDing() {
+  const ac = pvAudio(); if (!ac) return;
+  const t0 = ac.currentTime + .02, out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+  [[1318.5, 1, 2.2], [2637, .35, 1.2], [3951, .15, .7], [1975.5, .2, 1.6]].forEach(([f, v, d]) => {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * .5, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+    o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + d + .05);
+  });
+}
 const pvText = (g, k) => String(((S.shared["g" + g] || {})[k]) || "").trim();
 function pvSteps() {
   const out = [];
@@ -2815,7 +2835,8 @@ function aPresent(body) {
   body.onclick = e => {
     if (e.target.closest("#pvPrev")) { pvStep(-1); return; }
     if (e.target.closest("#pvNext")) { if (!pvStep(1) && phase() === "present") startVoting(); return; }
-    if (e.target.closest("#pvTimer")) { PV.at = Date.now(); pvTick(); return; }
+    if (e.target.closest("#pvTimer")) { PV.at = Date.now(); PV.rang = false; pvTick(); return; }
+    const ta = e.target.closest("[data-pvt]"); if (ta) { localStorage.setItem("dt_pv_sec", String(Math.max(0, Math.min(1200, pvSec() + +ta.dataset.pvt)))); PV.rang = pvSec() - (Date.now() - PV.at) / 1000 <= 0; pvTick(); return; }
     if (e.target.closest("#pvBoard")) { PV.board = !PV.board; PV.stepKey = ""; pvPaint(0); return; }
     const ch = e.target.closest("[data-pvg]"); if (ch) { const g = +ch.dataset.pvg, st = pvSteps(), cur = pvIndex(st), j = st.findIndex(s => s.g === g); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); return; }
     const nd = e.target.closest("[data-pvn]"); if (nd) { const st = pvSteps(), cur = pvIndex(st), k = nd.dataset.pvn; const j = canvaMode() ? st.findIndex(s => s.g === +k) : st.findIndex(s => s.g === st[cur].g && s.c === k); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); }
@@ -2827,7 +2848,7 @@ function pvBuild(body) {
   PV.rot = null; PV.g = null; PV.stepKey = "";
   body.innerHTML = `<div class="pv" id="pvStage">
     <div class="pv-top"><div class="pv-chips" id="pvChips">${sharedGroups().map(g => `<button data-pvg="${g}">${g}모둠</button>`).join("")}</div><span class="grow"></span>
-      ${canvaMode() && canvaCfg().embed ? `<button class="btn sm ghost" id="pvBoard">🎨 보드</button>` : ""}${pvSec() ? `<button class="pv-timer" id="pvTimer" title="누르면 처음부터"></button>` : ""}</div>
+      ${canvaMode() && canvaCfg().embed ? `<button class="btn sm ghost" id="pvBoard">🎨 보드</button>` : ""}<span class="pv-tset"><button class="pv-tadj" data-pvt="-30" aria-label="30초 줄이기">−</button><span id="pvTLen"></span><button class="pv-tadj" data-pvt="30" aria-label="30초 늘리기">+</button></span><button class="pv-timer" id="pvTimer" title="누르면 처음부터"></button></div>
     <div class="pv-main" id="pvMain">
       <div class="pv-wheel ${canvaMode() ? "cv" : ""}" style="--n:${N}"><div class="pv-track"></div>
         <div class="pv-ring" id="pvRing">${nodes.map((x, i) => `<div class="pv-node" data-pvn="${x.k}" style="--a:${(360 / N * i).toFixed(3)}deg"><div class="pv-lab"><b>${x.n}</b><span>${esc(x.l.replace(/\(/, "\n("))}</span></div></div>`).join("")}</div>
@@ -2885,7 +2906,7 @@ function pvPaint(dir) {
   if (PV.g !== g || !$("#pvHub").innerHTML) {
     const lid = leaderOf(g), hub = $("#pvHub");
     hub.innerHTML = `<div class="pv-hub-in ${first ? "" : "flip"}"><div class="pv-hub-n">${g}<small>모둠</small></div><div class="pv-hub-r">${esc(roomOf(g))}</div>${lid ? `<div class="pv-hub-l">👑 ${nmHTML(lid)}</div>` : ""}</div>`;
-    if (PV.g !== g) PV.at = Date.now();
+    if (PV.g !== g) { PV.at = Date.now(); PV.rang = false; }
     PV.g = g;
   }
   // 위쪽 모둠 표시
@@ -2911,10 +2932,13 @@ function pvPaint(dir) {
   pvTick();
 }
 function pvTick() {
-  const t = $("#pvTimer"); if (!t || !pvSec()) return;
-  const left = Math.round(pvSec() - (Date.now() - PV.at) / 1000), a = Math.abs(left), txt = `${Math.floor(a / 60)}:${String(a % 60).padStart(2, "0")}`;
-  const h = `⏱ ${left < 0 ? "+" : ""}${txt}`; if (t.textContent !== h) t.textContent = h;
-  t.classList.toggle("warn", left >= 0 && left <= 15); t.classList.toggle("over", left < 0);
+  const t = $("#pvTimer"); if (!t) return;
+  const sec = pvSec(), ln = $("#pvTLen"); if (ln) { const h = sec ? pvFmt(sec) : "끔"; if (ln.textContent !== h) ln.textContent = h; }
+  t.classList.toggle("hidden", !sec); if (!sec) return;
+  const left = Math.ceil(sec - (Date.now() - PV.at) / 1000), a = Math.abs(left);
+  const h = `⏱ ${left < 0 ? "+" : ""}${pvFmt(a)}`; if (t.textContent !== h) t.textContent = h;
+  t.classList.toggle("warn", left > 0 && left <= 15); t.classList.toggle("over", left <= 0);
+  if (left <= 0 && !PV.rang) { PV.rang = true; if (S.atab === "present") { pvDing(); t.classList.remove("ding"); void t.offsetWidth; t.classList.add("ding"); } }
 }
 setInterval(pvTick, 500);
 document.addEventListener("keydown", e => {
