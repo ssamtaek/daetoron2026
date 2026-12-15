@@ -388,6 +388,10 @@ a.btn{text-decoration:none;display:inline-block}
 .pv-tset{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
 .pv-tadj{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:#fff;font:inherit;font-weight:900;font-size:16px;line-height:1;cursor:pointer;color:var(--ink);padding:0}
 html.pres-on .pv-tset{display:none}
+.pv-tctl{display:inline-flex;align-items:center;gap:6px}
+.pv-tbtn{font:inherit;font-weight:800;font-size:15px;height:38px;padding:0 14px;border-radius:999px;border:2.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+.pv-tbtn.on{background:var(--board);color:#fff}
+.pv-timer.paused:not(.over){color:var(--sub)}
 .pv-main{flex:1;min-height:0;display:flex;align-items:center;gap:44px;--W:420px}
 /* 노트북·프로젝터: 원판을 왼쪽 가장자리에 반쯤 집어넣어 오른쪽 반만 보이게(가운데 글씨는 보이는 쪽으로) */
 .pv-main:not(.stack){overflow:hidden;margin-left:-26px}
@@ -2401,7 +2405,7 @@ const presGo = fn => { const t = Date.now(); if (t - presLock < 250) return; pre
 document.addEventListener("contextmenu", e => { if (!S.admin || !presOn()) return; e.preventDefault(); presGo(presNext); }, true);
 ["mousedown", "mouseup", "click"].forEach(type => document.addEventListener(type, e => {
   if (!S.admin || !presOn() || !e.isTrusted || e.button !== 0) return;
-  if (e.target.closest && e.target.closest("#presSw")) return;   // 스위치는 마우스로 끌 수 있게
+  if (e.target.closest && e.target.closest("#presSw,.pv-tctl")) return;   // 스위치·발표 시계 버튼은 마우스로 누를 수 있게
   e.preventDefault(); e.stopPropagation();
   if (type === "mousedown") presGo(presPrev);
 }, true));
@@ -2808,7 +2812,11 @@ function aShared(body) {
    Canva 기반: 원 둘레에 제출한 모둠 번호, 오른쪽에 그 모둠이 제출한 캔바 캡처. '보드'를 누르면 캔바 보드를 바로 봅니다.
    넘기기: 프리젠터 NEXT/PREV(우클릭/좌클릭), 화면의 ◀ ▶, 키보드 ←/→·PageUp/PageDown·Space. 마지막 다음은 투표 시작(확인창).
    발표 시간: 모둠이 바뀔 때마다 CONFIG.present.sec 초부터 거꾸로 셈(시계를 누르면 처음부터). 위치는 이 기기에만 기억(sessionStorage). */
-const PV = { rot: null, g: null, at: 0, board: false, stepKey: "", rang: false };
+const PV = { rot: null, g: null, at: 0, acc: 0, run: false, board: false, stepKey: "", rang: false };
+// 발표 시계: 시작·일시정지·초기화. 모둠이 바뀌면 처음 시간으로 돌아가 멈춘 상태(시작 버튼으로 시작)
+const pvElapsed = () => PV.acc + (PV.run ? Date.now() - PV.at : 0);
+function pvTimerToggle() { if (PV.run) { PV.acc += Date.now() - PV.at; PV.run = false; } else { PV.at = Date.now(); PV.run = true; } pvTick(); }
+function pvTimerReset() { PV.acc = 0; PV.run = false; PV.at = Date.now(); PV.rang = false; pvTick(); }
 S.pv = (() => { try { return JSON.parse(sessionStorage.getItem("dt_pv")) || null; } catch (e) { return null; } })();
 function pvReset() { S.pv = null; PV.g = null; PV.rot = null; PV.board = false; sessionStorage.removeItem("dt_pv"); }
 const pvSec = () => { const v = localStorage.getItem("dt_pv_sec"); return Math.max(0, v !== null && v !== "" && !isNaN(+v) ? +v : +((C.present || {}).sec) || 0); };
@@ -2860,8 +2868,9 @@ function aPresent(body) {
   body.onclick = e => {
     if (e.target.closest("#pvPrev")) { pvStep(-1); return; }
     if (e.target.closest("#pvNext")) { if (!pvStep(1) && phase() === "present") startVoting(); return; }
-    if (e.target.closest("#pvTimer")) { PV.at = Date.now(); PV.rang = false; pvTick(); return; }
-    const ta = e.target.closest("[data-pvt]"); if (ta) { localStorage.setItem("dt_pv_sec", String(Math.max(0, Math.min(1200, pvSec() + +ta.dataset.pvt)))); PV.rang = pvSec() - (Date.now() - PV.at) / 1000 <= 0; pvTick(); return; }
+    if (e.target.closest("#pvTimer,#pvTGo")) { pvTimerToggle(); return; }
+    if (e.target.closest("#pvTReset")) { pvTimerReset(); return; }
+    const ta = e.target.closest("[data-pvt]"); if (ta) { localStorage.setItem("dt_pv_sec", String(Math.max(0, Math.min(1200, pvSec() + +ta.dataset.pvt)))); PV.rang = pvSec() - pvElapsed() / 1000 <= 0; pvTick(); return; }
     if (e.target.closest("#pvBoard")) { PV.board = !PV.board; PV.stepKey = ""; pvPaint(0); return; }
     const ch = e.target.closest("[data-pvg]"); if (ch) { const g = +ch.dataset.pvg, st = pvSteps(), cur = pvIndex(st), j = st.findIndex(s => s.g === g); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); return; }
     const nd = e.target.closest("[data-pvn]"); if (nd) { const st = pvSteps(), cur = pvIndex(st), k = nd.dataset.pvn; const j = canvaMode() ? st.findIndex(s => s.g === +k) : st.findIndex(s => s.g === st[cur].g && s.c === k); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); }
@@ -2873,7 +2882,7 @@ function pvBuild(body) {
   PV.rot = null; PV.g = null; PV.stepKey = "";
   body.innerHTML = `<div class="pv" id="pvStage">
     <div class="pv-top"><div class="pv-chips" id="pvChips">${sharedGroups().map(g => `<button data-pvg="${g}">${g}모둠</button>`).join("")}</div><span class="grow"></span>
-      ${canvaMode() && canvaCfg().embed ? `<button class="btn sm ghost" id="pvBoard">🎨 보드</button>` : ""}<span class="pv-tset"><button class="pv-tadj" data-pvt="-30" aria-label="30초 줄이기">−</button><span id="pvTLen"></span><button class="pv-tadj" data-pvt="30" aria-label="30초 늘리기">+</button></span><button class="pv-timer" id="pvTimer" title="누르면 처음부터"></button></div>
+      ${canvaMode() && canvaCfg().embed ? `<button class="btn sm ghost" id="pvBoard">🎨 보드</button>` : ""}<span class="pv-tset"><button class="pv-tadj" data-pvt="-30" aria-label="30초 줄이기">−</button><span id="pvTLen"></span><button class="pv-tadj" data-pvt="30" aria-label="30초 늘리기">+</button></span><span class="pv-tctl"><button class="pv-tbtn" id="pvTGo"></button><button class="pv-tbtn" id="pvTReset">초기화</button><button class="pv-timer" id="pvTimer" title="누르면 시작·일시정지"></button></span></div>
     <div class="pv-main" id="pvMain">
       <div class="pv-wheel ${canvaMode() ? "cv" : ""}" style="--n:${N}"><div class="pv-track"></div>
         <div class="pv-ring" id="pvRing">${nodes.map((x, i) => `<div class="pv-node" data-pvn="${x.k}" style="--a:${(360 / N * i).toFixed(3)}deg"><div class="pv-lab"><b>${x.n}</b><span>${esc(x.l.replace(/\(/, "\n("))}</span></div></div>`).join("")}</div>
@@ -2931,7 +2940,7 @@ function pvPaint(dir) {
   if (PV.g !== g || !$("#pvHub").innerHTML) {
     const lid = leaderOf(g), hub = $("#pvHub");
     hub.innerHTML = `<div class="pv-hub-in ${first ? "" : "flip"}"><div class="pv-hub-n">${g}<small>모둠</small></div><div class="pv-hub-r">${esc(roomOf(g))}</div>${lid ? `<div class="pv-hub-l">👑 ${nmHTML(lid)}</div>` : ""}</div>`;
-    if (PV.g !== g) { PV.at = Date.now(); PV.rang = false; }
+    if (PV.g !== g) { PV.acc = 0; PV.run = false; PV.at = Date.now(); PV.rang = false; }
     PV.g = g;
   }
   // 위쪽 모둠 표시
@@ -2959,8 +2968,10 @@ function pvPaint(dir) {
 function pvTick() {
   const t = $("#pvTimer"); if (!t) return;
   const sec = pvSec(), ln = $("#pvTLen"); if (ln) { const h = sec ? pvFmt(sec) : "끔"; if (ln.textContent !== h) ln.textContent = h; }
-  t.classList.toggle("hidden", !sec); if (!sec) return;
-  const left = Math.ceil(sec - (Date.now() - PV.at) / 1000), a = Math.abs(left);
+  t.parentElement.classList.toggle("hidden", !sec); if (!sec) return;
+  const go = $("#pvTGo"); if (go) { const h = PV.run ? "⏸ 일시정지" : "▶ 시작"; if (go.textContent !== h) go.textContent = h; go.classList.toggle("on", !PV.run); }
+  t.classList.toggle("paused", !PV.run);
+  const left = Math.ceil(sec - pvElapsed() / 1000), a = Math.abs(left);
   const h = `⏱ ${left < 0 ? "+" : ""}${pvFmt(a)}`; if (t.textContent !== h) t.textContent = h;
   t.classList.toggle("warn", left > 0 && left <= 15); t.classList.toggle("over", left <= 0);
   if (left <= 0 && !PV.rang) { PV.rang = true; if (S.atab === "present") { pvDing(); t.classList.remove("ding"); void t.offsetWidth; t.classList.add("ding"); } }
