@@ -5,7 +5,7 @@
  *  2) Gemini 무료 API로 모둠 의견 AI 정리 (doPost, action=ai)  ※ API 키는 이 스크립트 안에만 보관되어 화면에 노출되지 않습니다.
  *  3) 결과를 새 시트 탭에 저장 (doPost, action=saveResults)
  *  4) 기기 임시키 (doPost, action=devCheck / devUnlock): 2026-12-16부터 참가자는 비밀번호 없이 들어오고 임시키가 자동 발급됩니다(OPEN_ENTRY).
- *     비밀번호(APP_PASSWORD)로 받은 임시키(관리자 기기)만 명단 '비고' 표시(편성제외)를 함께 받습니다.
+ *     명단 전체·'비고' 표시(편성제외)는 구글 로그인한 관리자(Firebase admins 확인) 또는 비밀번호로 받은 임시키만 받습니다.
  *  5) 성함 입력 입장 (doPost, action=find): 입력한 성함과 같은 분만 알려 줍니다(명단 전체는 관리자 기기만).
  *  6) 본인 확인 (doPost, action=chk): 명단 '비고'가 '불참'인 분인지 그 한 사람만 알려 줍니다.
  *
@@ -30,16 +30,7 @@ const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'data';
   try {
-    if (action === 'data') {
-      const row = devFind_(String(e.parameter.dev || ''));
-      if (appPassword_() && !row) return json_({ ok: false, denied: true, error: '접근 권한이 없습니다.' });
-      const d = readData_();
-      // '비고' 표시(편성제외)는 비밀번호로 등록한 기기(관리자)에만
-      const full = !appPassword_() || (row && devKind_(row) !== '자동');
-      // 참가자(자동 발급 임시키)는 명단을 통째로 받지 않고, 입장 때 성함을 한 분씩 확인합니다(action=find)
-      const roster = !full ? [] : d.roster.map(function (p) { const q = { subject: p.subject, dept: p.dept, rank: p.rank, name: p.name }; if (p.out) q.out = true; return q; });
-      return json_({ ok: true, roster: roster, rooms: d.rooms, full: !!full });
-    }
+    if (action === 'data') return json_(dataResp_(String(e.parameter.dev || ''), ''));
     if (action === 'ping') return json_({ ok: true, time: new Date().toISOString() });
     return json_({ ok: false, error: '알 수 없는 요청: ' + action });
   } catch (err) {
@@ -57,6 +48,7 @@ function doPost(e) {
     if (body.action === 'devUnlock') return json_(devUnlock_(body));
     if (body.action === 'chk') return json_(chk_(body));
     if (body.action === 'find') return json_(find_(body));
+    if (body.action === 'data') return json_(dataResp_(String(body.dev || ''), String(body.idt || '')));
     if (body.action === 'ai') return json_(ai_(body));
     if (body.action === 'saveResults') return json_(saveResults_(body));
     return json_({ ok: false, error: '알 수 없는 요청' });
@@ -131,6 +123,36 @@ function json_(obj) {
 }
 
 /* ---------------- 명단·교실 ---------------- */
+// 명단 전체 + '비고' 편성제외 표시는 관리자에게만:
+//  ① 구글 로그인한 관리자(앱이 보낸 Firebase 로그인 정보로 Firebase 에 admins/{uid} 를 직접 물어봄) 또는
+//  ② 비밀번호로 받은 임시키. 참가자(자동 임시키)는 명단을 받지 않고 성함을 한 분씩 확인합니다(action=find)
+const FIREBASE_DB_URL = 'https://daetoron2026-default-rtdb.asia-southeast1.firebasedatabase.app';
+function dataResp_(dev, idt) {
+  const row = devFind_(dev);
+  const admin = idt ? isFbAdmin_(idt) : false;
+  if (appPassword_() && !row && !admin) return { ok: false, denied: true, error: '접근 권한이 없습니다.' };
+  const d = readData_();
+  const full = !appPassword_() || admin || (row && devKind_(row) !== '자동');
+  const roster = !full ? [] : d.roster.map(function (p) { const q = { subject: p.subject, dept: p.dept, rank: p.rank, name: p.name }; if (p.out) q.out = true; return q; });
+  return { ok: true, roster: roster, rooms: d.rooms, full: !!full };
+}
+// Firebase 로그인 정보(ID 토큰)가 진짜이고 그 계정이 admins 에 등록돼 있으면 true.
+// 토큰 확인은 Firebase 가 합니다(가짜 토큰이면 Firebase 가 거절). 결과는 10분 캐시
+function isFbAdmin_(idt) {
+  try {
+    const part = String(idt).split('.')[1]; if (!part) return false;
+    const pay = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(part + '==='.slice((part.length + 3) % 4))).getDataAsString());
+    const uid = String(pay.user_id || pay.sub || ''); if (!/^[A-Za-z0-9_-]{6,128}$/.test(uid)) return false;
+    const cache = CacheService.getScriptCache();
+    const key = 'adm_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, idt)).slice(0, 40);
+    const hit = cache.get(key); if (hit) return hit === '1';
+    const res = UrlFetchApp.fetch(FIREBASE_DB_URL + '/admins/' + encodeURIComponent(uid) + '.json?auth=' + encodeURIComponent(idt), { muteHttpExceptions: true });
+    const ok = res.getResponseCode() === 200 && String(res.getContentText()).trim() === 'true';
+    cache.put(key, ok ? '1' : '0', 600);
+    return ok;
+  } catch (err) { return false; }
+}
+
 function readData_() {
   const cache = CacheService.getScriptCache();
   const hit = cache.get('data');
