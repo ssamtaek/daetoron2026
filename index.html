@@ -288,6 +288,7 @@ body{position:fixed;inset:0;width:100%}
 .picon{width:1.05em;height:1.05em;vertical-align:-.15em;margin-left:.25em;flex:none}
 .pp-ic{margin-left:auto;flex:none;width:30px;height:30px;border:1.5px dashed var(--edge);border-radius:8px;background:#fff;color:var(--sub);font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .pp-ic:hover{border-color:var(--ink);color:var(--ink)}
+.me-ic{display:inline-flex;vertical-align:middle;margin:0 0 0 6px;width:24px;height:24px;font-size:15px;border-radius:7px;position:relative;top:-1px}
 .ipk-prev{display:flex;align-items:center;justify-content:center;font-size:22px;padding:6px 0 12px}
 .ipk-cols{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px}
 .ipk-c{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--edge);padding:0;cursor:pointer}
@@ -1590,7 +1591,7 @@ function buildPhone() {
   const me = S.participants[S.pid], ph = phase(), g = myGroup();
   app.onclick = null;
   app.innerHTML = `<div class="phone">${topDeco(true)}<div class="pwrap"><nav class="pside" id="pside"></nav><div class="pmain">
-    <header class="mebar"><button class="hamb" id="menuBtn" aria-label="메뉴"><i></i><i></i><i></i></button><button class="sidebtn" id="sideBtn" aria-label="메뉴 펼치기" title="메뉴 펼치기">${PANEL_ICON}</button><div class="me"><div class="me-name">${esc(displayFull(me))}${picon(S.pid)}</div><div class="me-sub" id="meSub"></div></div>
+    <header class="mebar"><button class="hamb" id="menuBtn" aria-label="메뉴"><i></i><i></i><i></i></button><button class="sidebtn" id="sideBtn" aria-label="메뉴 펼치기" title="메뉴 펼치기">${PANEL_ICON}</button><div class="me"><div class="me-name">${meNameHTML(me)}</div><div class="me-sub" id="meSub"></div></div>
       <div class="me-right"><span class="conn"></span><button class="btn-away" id="awayBtn"></button></div></header>
     <div class="notice hidden" id="notice"></div>
     <main id="pbody" class="scroller"></main></div></div>
@@ -1640,6 +1641,8 @@ function picon(pid) {
   return iconSVG(ic.k, ICON_COLORS.includes(ic.c) ? ic.c : ICON_COLORS[0]);
 }
 const nmHTML = pid => { const p = (S.participants || {})[pid]; return p ? esc(p.name) + picon(pid) : ""; };
+// 맨 위 내 성함 옆 아이콘 버튼(참가현황의 + 와 같은 창)
+const meNameHTML = me => `${esc(displayFull(me))}${picon(S.pid)}<button class="pp-ic me-ic" data-myicon="1" title="내 아이콘 달기" aria-label="내 아이콘 달기">${me.icon ? "✎" : "+"}</button>`;
 async function openIconPicker() {
   const cur = (S.participants[S.pid] || {}).icon || {};
   let k = ICONS[cur.k] ? cur.k : null, c = ICON_COLORS.includes(cur.c) ? cur.c : ICON_COLORS[0];
@@ -1859,7 +1862,7 @@ function patchPhone() {
   checkLeaderNotice();
   const g = myGroup();
   checkMyRoles(g);
-  const mn = $(".me-name"); if (mn) { const h = esc(displayFull(me)) + picon(S.pid); if (mn.innerHTML !== h) mn.innerHTML = h; }
+  const mn = $(".me-name"); if (mn) { const h = meNameHTML(me); if (mn.innerHTML !== h) mn.innerHTML = h; }
   const sub = $("#meSub"); if (sub) sub.textContent = g ? `${g}모둠 · ${roomOf(g)}` : "입장 완료";
   const ab = $("#awayBtn"); if (ab) { ab.textContent = me.away ? "자리비움 해제" : "자리비움"; ab.classList.toggle("on", !!me.away); }
   const nt = $("#notice"); if (nt) { nt.innerHTML = S.state.notice ? noticeInner() : ""; nt.classList.toggle("hidden", !S.state.notice); }
