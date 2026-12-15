@@ -1454,7 +1454,6 @@ async function confirmEntry(p) {
   const go = await modal({ title: "본인 확인", html: `<div class="confirm-name">${esc(displayShort(p))}</div>${note}<p style="text-align:center;margin:0">본인이 맞으십니까?</p>`,
     buttons: blocked ? [{ label: "다시 입력", cls: "ghost", value: false }] : [{ label: "다시 입력", cls: "ghost", value: false }, { label: "입장", cls: "acc", value: true }] });
   if (!go) { const inp = $("#nmIn"); if (inp) inp.select(); return; }
-  try { localStorage.setItem("dt_chk_" + pid, "1"); } catch (e) { }
   const { subject, dept, rank, name } = p;
   await join({ subject, dept, rank, name }).catch(err => {
     const m = $("#nmMsg"); if (m) m.textContent = String(err && err.message) === "VOTE_LOCK" ? "투표 중에는 처음 접속하실 수 없습니다." : "입장하지 못했습니다. " + errText(err);
@@ -1518,7 +1517,8 @@ async function join(p) {
   const w = DB.update(upd); w.catch(e => { failed = e; });
   await Promise.race([w, sleep(2500)]);       // 서버 응답이 늦어도 2.5초 뒤 화면 진행(저장은 계속 시도)
   if (failed) throw failed;
-  S.pid = pid; try { localStorage.setItem(LS_PID, pid); } catch (e) { console.warn(e); }
+  S.pid = pid; try { localStorage.setItem(LS_PID, pid); localStorage.removeItem("dt_chk_" + pid); } catch (e) { console.warn(e); }
+  chkFor = null;   // 새로 입장할 때마다 '불참' 표시 성함이면 본인 확인 창을 다시 띄움
   try { DB.presence(pid); subscribeMine(); } catch (e) { console.warn(e); }
   app.onclick = null; phoneKey = "";
   renderPhone();
@@ -1667,7 +1667,7 @@ async function logoutSelf() {
   try { await DB.update(upd); } catch (err) { toast(errText(err), 3000); return; }
   localStorage.removeItem(LS_PID); location.reload();
 }
-// 명단 시트 '비고'가 '불참'인 성함으로 접속하면 본인 확인 창을 한 번 띄움(계속하기를 누르면 이 기기에서는 다시 묻지 않음).
+// 명단 시트 '비고'가 '불참'인 성함으로 입장하면 본인 확인 창을 한 번 띄움(계속하기를 누르면 그 입장 동안은 다시 묻지 않음, 새로 입장하면 다시 물음).
 // 표시는 Apps Script 가 이 한 분만 알려 주며 Firebase·코드에는 남기지 않습니다.
 let chkFor = null;
 async function checkSelf() {
