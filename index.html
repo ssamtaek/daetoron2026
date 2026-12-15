@@ -398,7 +398,7 @@ html.pres-on .pv-tset{display:none}
 .pv-main:not(.stack) .pv-wheel{margin-left:calc(var(--W) * -.5)}
 .pv-main:not(.stack) .pv-hub{width:calc(var(--W) * .5);height:calc(var(--W) * .5);justify-content:flex-end}
 .pv-main:not(.stack) .pv-hub-in{width:50%;box-sizing:border-box;padding:0 calc(var(--W) * .02) 0 calc(var(--W) * .045)}
-.pv-main:not(.stack) .pv-hub-n{font-size:calc(var(--W) * .085)}
+.pv-main:not(.stack) .pv-hub-n{font-size:calc(var(--W) * .1)}
 .pv-main:not(.stack) .pv-hub-r{font-size:calc(var(--W) * .028)}
 .pv-main:not(.stack) .pv-hub-l{font-size:calc(var(--W) * .03);white-space:normal}
 .pv-main:not(.stack) .pv-node{width:calc(var(--W) * .17);height:calc(var(--W) * .17);margin:calc(var(--W) * -.085) 0 0 calc(var(--W) * -.085);transform:rotate(var(--a)) translateX(calc(var(--W) * .4)) rotate(calc(-1 * var(--a)))}
@@ -2897,7 +2897,7 @@ function pvSize() {
   const m = $("#pvMain"); if (!m) return;
   const w = m.clientWidth, h = m.clientHeight, stack = w < 760;
   m.classList.toggle("stack", stack);
-  const W = stack ? Math.max(200, Math.min(w * .8, 300)) : Math.max(320, Math.min(h * 1.25, w * .6, 1000));
+  const W = stack ? Math.max(200, Math.min(w * .8, 300)) : Math.max(300, Math.min(h - 6, w * .6, 1000));
   m.style.setProperty("--W", W.toFixed(0) + "px");
   if (!stack) $$(".pv-text", m).forEach(pvFit);
 }
@@ -2938,8 +2938,8 @@ function pvPaint(dir) {
   PV.rot = rot;
   // 가운데: 모둠 번호·교실·조장
   if (PV.g !== g || !$("#pvHub").innerHTML) {
-    const lid = leaderOf(g), hub = $("#pvHub");
-    hub.innerHTML = `<div class="pv-hub-in ${first ? "" : "flip"}"><div class="pv-hub-n">${g}<small>모둠</small></div><div class="pv-hub-r">${esc(roomOf(g))}</div>${lid ? `<div class="pv-hub-l">👑 ${nmHTML(lid)}</div>` : ""}</div>`;
+    const hub = $("#pvHub");
+    hub.innerHTML = `<div class="pv-hub-in ${first ? "" : "flip"}"><div class="pv-hub-n">${g}<small>모둠</small></div></div>`;
     if (PV.g !== g) { PV.acc = 0; PV.run = false; PV.at = Date.now(); PV.rang = false; }
     PV.g = g;
   }
