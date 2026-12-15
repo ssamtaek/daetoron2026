@@ -818,6 +818,64 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .ui-laptop .vote-wrap{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start}
 .ui-laptop .vote-wrap>.card{position:sticky;top:70px}
 .ui-laptop .vote-wrap h3.vh{margin-top:0!important}
+/* ---------- 화이트보드 방식 ---------- */
+.wb-host{margin-bottom:16px}
+.share-dock.wb-dock{position:static}
+.wb{position:relative;display:flex;flex-direction:column;background:#fff;border:2px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.wb-thumb{border-width:1.5px;border-radius:6px;box-shadow:none;cursor:zoom-in}
+.wb-stage{position:relative;width:100%;aspect-ratio:16/10;max-height:max(240px,calc(100vh - 360px));max-height:max(240px,calc(100dvh - 360px));touch-action:none;overflow:hidden;background:#e7e3d6;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wb-thumb .wb-stage{max-height:none;background:#fff}
+.wb-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wb-stage[data-tool=pen]{cursor:crosshair}.wb-stage[data-tool=eraser]{cursor:cell}.wb-stage[data-tool=text]{cursor:text}.wb-stage[data-tool=view]{cursor:grab}
+.wb-tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.wb-tag{position:absolute;transform:translate(10px,-50%);background:var(--tc);color:#fff;font-size:11.5px;font-weight:700;line-height:1.3;padding:2px 8px;border-radius:999px;white-space:nowrap;transition:opacity .7s,left .15s linear,top .15s linear;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.wb-ta{position:absolute;transform-origin:0 0;border:0;outline:1.5px dashed #2f5bd3;outline-offset:3px;background:rgba(255,255,255,.8);resize:none;overflow:hidden;padding:0;margin:0;line-height:1.35;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;z-index:3;border-radius:0;min-height:1em}
+.wb-lock{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(42,42,39,.85);color:#fff;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}
+.wb-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 8px;background:var(--cream);border-bottom:2px solid var(--ink)}
+.wb-tools,.wb-right,.wb-ctx{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.wb-ctx{flex:1;min-width:0;gap:8px}
+.wb-b{width:38px;height:38px;border-radius:10px;border:1.5px solid transparent;background:transparent;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);padding:0;flex:none}
+.wb-b:hover{background:rgba(0,0,0,.06)}
+.wb-b.on{background:var(--pri);color:#fff;border-color:var(--ink)}
+.wb-b:disabled{opacity:.3;cursor:default;background:transparent}
+.wb-T{font-size:21px;font-weight:900;font-family:Georgia,"Times New Roman",serif;line-height:1}
+.wb-col{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--edge);background:#fff;padding:5px;flex:none;margin-left:2px}
+.wb-col i{display:block;width:100%;height:100%;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
+.wb-seg{display:inline-flex;border:1.5px solid var(--edge);border-radius:999px;overflow:hidden;background:#fff;flex:none}
+.wb-seg button{border:0;background:transparent;padding:6px 11px;font-size:13.5px;font-weight:700;min-height:32px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}
+.wb-seg button+button{border-left:1px solid var(--line)}
+.wb-seg button.on{background:var(--pri);color:#fff}
+.wb-wid button{width:36px;padding:0}
+.wb-wid i{display:block;border-radius:50%;background:currentColor}
+.wb-fs{border:1.5px solid var(--edge);border-radius:8px;padding:5px 6px;background:#fff;font-size:14px;font-weight:700;min-height:32px}
+.wb-by{font-size:12.5px;color:var(--sub);font-weight:700}
+.wb-full{position:fixed;inset:0;z-index:9400;border-radius:0;border:0;box-shadow:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--cream)}
+.wb-full .wb-stage{flex:1;aspect-ratio:auto;max-height:none}
+html.wb-noscroll,html.wb-noscroll body{overflow:hidden}
+.wb-pal{position:fixed;z-index:9650;width:min(300px,calc(100vw - 16px));background:var(--cream);border:2px solid var(--ink);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px}
+.wb-sw{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.wb-sw button,.wb-rc{aspect-ratio:1;border-radius:6px;border:1px solid rgba(0,0,0,.18);padding:0;min-width:0}
+.wb-rc{width:26px;flex:none}
+.wb-sw button.on,.wb-rc.on{outline:3px solid var(--acc);outline-offset:1px}
+.wb-pal-ft{display:flex;align-items:center;gap:4px;margin-top:8px;flex-wrap:wrap;min-height:30px}
+.wb-cust{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;cursor:pointer}
+.wb-cust input{width:36px;height:30px;border:1.5px solid var(--edge);border-radius:6px;padding:0 2px;background:#fff;cursor:pointer}
+.wb-ov{position:fixed;inset:0;z-index:9450;background:var(--cream);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wb-ovbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:2px solid var(--ink)}
+.wb-ovh{flex:1;min-height:0;display:flex}
+.wb-ovh .wb,.wb-big .wb{flex:1;border:0;border-radius:0;box-shadow:none}
+.wb-ovh .wb-stage{flex:1;aspect-ratio:auto;max-height:none}
+.wb-big{display:flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden;margin:8px 0 10px}.wb-big .wb-stage{max-height:72vh}
+.wb-th{margin-top:8px}
+.pv-wb{flex:1;min-height:0;display:flex;border-radius:12px;overflow:hidden}
+.pv-wb .wb{flex:1;border:0;border-radius:0;box-shadow:none}.pv-wb .wb-stage{flex:1;aspect-ratio:auto;max-height:none;background:#fff}
+.pv-main.stack .pv-wb .wb-stage{flex:none;aspect-ratio:16/10}
+.pv-cv{padding:14px}
+.pv-main .pv-wheel.cv .pv-lab b{font-size:calc(var(--W) * .075)}
+.pv-main .pv-wheel.cv .pv-lab span{font-size:calc(var(--W) * .03)}
+.modesw{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ui-phone .wb-b,.ui-phone .wb-col{width:34px;height:34px}.ui-phone .wb-bar{gap:4px 6px;padding:6px}.ui-phone .wb-seg button{padding:5px 9px;min-height:30px}.ui-phone .wb-wid button{width:30px}
+.ui-phone .wb-ctx,.ui-tablet .wb-ctx{order:3;flex:1 1 100%}.ui-phone .wb-right,.ui-tablet .wb-right{margin-left:auto}.wb-ctx:empty{display:none}
 </style>
 </head>
 <body>
@@ -1417,7 +1475,7 @@ function renderPhone() {
   if (myUid() && me.session === DEVICE && me.uid !== myUid()) DB.set(`participants/${S.pid}/uid`, myUid()).then(() => { subscribeMine(); DB.presence(S.pid); }).catch(e => console.warn(e));
   const ph = phase(), g = myGroup();
   if (!S.tab || S.tabPhase !== ph) { S.tab = defaultTab(ph); S.tabPhase = ph; }
-  const key = [ph, g, S.tab, offline() ? "OFF" : "", CATS.map(c => c.key).join(","), g && recorderOf(g) === S.pid ? "R" : ""].join("|");
+  const key = [ph, g, S.tab, offline() ? "OFF" : "", boardMode() ? "B" : "", CATS.map(c => c.key).join(","), g && recorderOf(g) === S.pid ? "R" : ""].join("|");
   if (key !== phoneKey || !$("#pbody")) { phoneKey = key; buildPhone(); }
   patchPhone();
 }
@@ -1884,6 +1942,7 @@ const AI_FEEDBACK = `현재 모둠 결과물을 읽고, 모둠이 결과물을 �
 각 부분 앞에 위 소제목을 한 줄로 그대로 붙이세요. 전체 350자 이내.`;
 const saveDraft = {};
 function buildGroup(tb, g) {
+  if (boardMode()) return buildBoardGroup(tb, g);
   const isRec = recorderOf(g) === S.pid, ro = phase() !== "discussion" || !isRec;
   tb.innerHTML = `<div class="card rolecard" id="roleCard"></div><div class="card"><h3>✍️ 모둠 결과물</h3>
       <button class="btn sec" id="aiAll" style="width:100%">✨ 모둠 전체 AI 피드백 (${CATS.length}개 항목)</button></div><div class="cgrid">` +
@@ -1918,6 +1977,16 @@ function buildGroup(tb, g) {
     if (e.target.id === "withdrawBtn") withdrawGroup(g);
   };
 }
+// 화이트보드 방식: 역할 카드 + 모둠 보드(모둠원 모두 편집) + 제출(기록자)
+function buildBoardGroup(tb, g) {
+  const isRec = recorderOf(g) === S.pid;
+  tb.innerHTML = `<div class="card rolecard" id="roleCard"></div><div class="wb-host" id="wbHost"></div>` +
+    (isRec ? `<div class="share-dock wb-dock"><div id="shareSt" class="small"></div><div id="shareAct"></div></div>` : `<div class="card" style="margin-top:16px"><h3>📤 제출</h3>
+      <div id="shareSt" class="small" style="margin-bottom:8px"></div><div id="shareAct"></div></div>`);
+  bindRoleCard(tb, g);
+  S.wbV = wbView($("#wbHost", tb), g, { edit: true });
+  tb.onclick = e => { if (e.target.id === "shareBtn") shareGroup(g); if (e.target.id === "withdrawBtn") withdrawGroup(g); };
+}
 let leadPopT = 0;
 function leadOnlyPop(ta) {
   if (Date.now() - leadPopT < 600) return; leadPopT = Date.now();
@@ -1935,6 +2004,11 @@ function patchStatus() {
   for (let g = 1; g <= n; g++) {
     const sh = (S.shared || {})["g" + g], d = S.drafts["g" + g] || {}, src = sh || d, lid = leaderOf(g), rid = recorderOf(g);
     const who = [lid ? `👑 ${nmHTML(lid)}` : "", rid ? `✍️ ${nmHTML(rid)}` : ""].filter(Boolean).map(x => " · " + x).join("");
+    if (boardMode()) {   // 화이트보드: 다른 모둠 보드는 눌러서 볼 때만 받아 옴
+      cards.push(`<div class="card shared-card st-card ${g === my ? "mine" : ""}"><div class="st-hd"><h3>${g}모둠${g === my ? " (우리)" : ""}</h3>${sh ? `<span class="pill ok">제출 완료</span>` : `<span class="pill warn">작성 중</span>`}</div>
+        <div class="small muted" style="margin:-4px 0 10px">${esc(roomOf(g))}${who}</div><button class="btn sm sec" data-wbopen="${g}">🖍 보드 보기</button></div>`);
+      continue;
+    }
     const filled = CATS.filter(c => String(src[c.key] || "").trim()).length;
     cards.push(`<div class="card shared-card st-card ${g === my ? "mine" : ""}"><div class="st-hd"><h3>${g}모둠${g === my ? " (우리)" : ""}</h3>${sh ? `<span class="pill ok">제출 완료</span>` : `<span class="pill warn">작성 중 ${filled}/${CATS.length}</span>`}</div>
       <div class="small muted" style="margin:-4px 0 8px">${esc(roomOf(g))}${who}</div>
@@ -1945,7 +2019,8 @@ function patchStatus() {
 }
 function patchGroup(g) {
   patchRoleCard(g);
-  CATS.forEach(c => {
+  if (boardMode()) { if (S.wbV) wbPatchEdit(S.wbV); }
+  else CATS.forEach(c => {
     const ta = $(`textarea[data-draft="${c.key}"]`);
     if (ta && document.activeElement !== ta && !$("#dst-" + c.key).textContent.startsWith("저장 중")) {
       const v = ((S.drafts["g" + g] || {})[c.key]) || ""; if (ta.value !== v) { ta.value = v; autosize(ta); }
@@ -2035,13 +2110,21 @@ function demoAI(json, d) {
 async function withdrawGroup(g) {
   if (recorderOf(g) !== S.pid) { toast("기록자님만 회수하실 수 있습니다."); return; }
   if (phase() !== "discussion" || S.state.withdrawLock) { toast("지금은 회수하실 수 없습니다."); return; }
-  if (!(await confirmBox("회수", `${g}모둠 결과물 제출을 취소하시겠습니까? 전체 공유 칸에서 빠지고, 모둠 결과물 작성 내용은 그대로 남습니다.`, "회수하기", "danger"))) return;
+  if (!(await confirmBox("회수", boardMode() ? `${g}모둠 화이트보드 제출을 취소하시겠습니까? 전체 공유 칸에서 빠지고, 보드를 다시 고치실 수 있습니다.` : `${g}모둠 결과물 제출을 취소하시겠습니까? 전체 공유 칸에서 빠지고, 모둠 결과물 작성 내용은 그대로 남습니다.`, "회수하기", "danger"))) return;
   if (phase() !== "discussion" || S.state.withdrawLock) { toast("지금은 회수하실 수 없습니다."); return; }
   await DB.remove(`shared/g${g}`); toast("제출이 회수되었습니다.");
 }
 async function shareGroup(g) {
   if (recorderOf(g) !== S.pid) { toast("기록자님만 제출하실 수 있습니다."); return; }
   if (phase() !== "discussion") { toast("제출 기간이 끝났습니다."); return; }
+  if (boardMode()) {
+    if (S.wbV && S.wbV.editId) wbCommitText(S.wbV);
+    if (!wbHas(g)) { toast("보드에 아직 아무것도 없습니다."); return; }
+    if (!(await confirmBox("의견공유", `${g}모둠 화이트보드를 전체 공유 칸으로 제출하시겠습니까?<br><br>제출하시면 보드가 잠깁니다. 고치시려면 회수해 주세요.`, "제출하기", "acc"))) return;
+    if (phase() !== "discussion") { toast("제출 기간이 끝났습니다."); return; }
+    try { await DB.set(`shared/g${g}`, { board: true, at: TS, by: S.participants[S.pid].name }); } catch (e) { toast(errText(e), 3000); return; }
+    toast("전체 공유 칸으로 제출되었습니다."); return;
+  }
   const d = {}; CATS.forEach(c => { const ta = $(`textarea[data-draft="${c.key}"]`); d[c.key] = (ta ? ta.value : (S.drafts["g" + g] || {})[c.key] || "").trim(); });
   if (!CATS.some(c => d[c.key])) { toast("모둠 결과물을 먼저 작성해 주세요."); return; }
   const empty = CATS.filter(c => !d[c.key]).map(c => c.label);
@@ -2054,6 +2137,7 @@ async function shareGroup(g) {
 /* ---- 전체 공유 ---- */
 function sharedCardHTML(g, big) {
   const sh = S.shared["g" + g] || {};
+  if (sh.board) return `<div class="card shared-card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${g}모둠</h3><span class="small muted">${fmtTime(sh.at)} 제출</span></div><div class="wb-th" data-wbthumb="${g}"></div></div>`;
   return `<div class="card shared-card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${g}모둠</h3><span class="small muted">${fmtTime(sh.at)} 제출</span></div>
     ${CATS.map(c => sh[c.key] ? `<div class="cat"><b>${esc(c.label)}</b><div>${esc(sh[c.key])}</div></div>` : "").join("")}</div>`;
 }
@@ -2062,6 +2146,7 @@ function patchShared() {
   const gs = sharedGroups();
   const html = gs.length ? `<div class="cgrid">${gs.map(g => sharedCardHTML(g)).join("")}</div>` : `<div class="card big-center"><div class="emo">📭</div><p class="muted">아직 공유된 모둠 결과물이 없습니다.</p></div>`;
   if (box._h !== html) { box._h = html; box.innerHTML = html; }
+  wbMountThumbs(box);
 }
 
 /* ---- 투표 ---- */
@@ -2106,6 +2191,672 @@ async function submitVote() {
 }
 
 /* =====================================================================
+   화이트보드 방식 (state/mode = "board"): 모둠별 실시간 협업 보드
+   - 모둠원 모두 그리기·글상자·그림 넣기, 기록자가 제출(제출되면 보드 잠김, 회수하면 다시 열림)
+   - 데이터: boards/g{n}/items/{id} 획·글상자·그림 정보, boards/g{n}/imgs/{id} 그림 데이터(압축 JPEG)
+     공통: t("s" 획 | "x" 글상자 | "i" 그림), by(만든 분), e(마지막으로 고친 분), z(겹침 순서), del(지움 표시)
+     획: pen("pencil" 연필 | "fountain" 만년필 | "ball" 볼펜), c(색), w(굵기), p/{0,1,…}("x,y,압력 …" 묶음), ox/oy(옮긴 거리)
+     글상자: x, y, w(줄바꿈 너비), s(글자 크기), b(굵게), i(기울임), c, txt
+     그림: x, y, w, h (그림 데이터는 imgs/{id}.src)
+   - 보드 크기는 1920×1200 고정(모든 기기에서 같은 좌표), 화면에 맞춰 확대·축소
+   - 실시간: 획은 그리는 동안 0.15초마다 이어 붙여 저장 → 다른 분 화면에 바로 그려지고, 그리는 분 이름이 옆에 작게 뜸
+   ===================================================================== */
+const boardMode = () => S.state.mode === "board";
+const WB_W = 1920, WB_H = 1200;
+const WB_FONT = `"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif`;
+const WB = { held: {}, data: {}, subs: {}, views: new Set(), img: {}, act: {}, sig: {}, pc: {}, tc: {}, undo: {}, grain: {}, pen: localStorage.getItem("dt_wb_pen") === "1", last: null };
+// 준비된 색 64개: 맨 윗줄 무채색 8개 + 8가지 색상 × 7단계
+const WB_PAL = (() => {
+  const hsl = (h, s, l) => { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return "#" + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join(""); };
+  const out = ["#000000", "#262626", "#4d4d4d", "#737373", "#999999", "#bfbfbf", "#e0e0e0", "#ffffff"];
+  const hues = [[0, 1], [26, 1], [48, .95], [130, .8], [175, .85], [212, .95], [268, .8], [330, .85]];
+  [[93, 80], [83, 82], [71, 80], [58, 74], [47, 72], [36, 70], [25, 62]].forEach(([l, s]) => hues.forEach(([h, m]) => out.push(hsl(h, s * m, l))));
+  return out;
+})();
+const WB_PENS = [["pencil", "연필"], ["fountain", "만년필"], ["ball", "볼펜"]];
+const WB_WIDTHS = [2, 4, 8];                       // 화면에서 보이는 굵기(px). 보드 좌표로는 그릴 때 확대 배율로 나눔
+const WB_SIZES = [20, 28, 40, 56, 80, 112, 160];   // 글자 크기(보드 좌표)
+const wbPref = { tool: "pen", pen: localStorage.getItem("dt_wb_pt") || "ball", wi: +(localStorage.getItem("dt_wb_wi") || 1), c: localStorage.getItem("dt_wb_c") || "#262626", fs: 0, b: false, i: false,
+  recent: (() => { try { return JSON.parse(localStorage.getItem("dt_wb_rc")) || []; } catch (e) { return []; } })() };
+const wbId = () => "w" + now().toString(36) + Math.random().toString(36).slice(2, 7);
+const wbPath = (g, id) => `boards/g${g}/items/${id}`;
+const wbItems = g => (WB.data[g] || {}).items || {};
+const wbLive = (g) => Object.entries(wbItems(g)).filter(([, it]) => it && !it.del && it.t);
+const wbHas = g => wbLive(g).length > 0;
+const wbName = pid => ((S.participants || {})[pid] || {}).name || "";
+const wbColorOf = pid => { const ic = ((S.participants || {})[pid] || {}).icon; return ic && ICON_COLORS.includes(ic.c) ? ic.c : nickColor(pid); };
+
+/* ---- 구독: 보는 화면이 있을 때만(다른 모둠 보드는 열어 볼 때만 받음) ---- */
+function wbSub(g) {
+  g = +g; if (!g) return;
+  const s = WB.subs[g] || (WB.subs[g] = { n: 0, off: [] });
+  if (s.n++ > 0) return;
+  WB.data[g] = { items: {}, imgs: {}, loaded: false };
+  s.off = [
+    DB.on(`boards/g${g}/items`, v => { wbTrack(g, v || {}); WB.data[g].items = v || {}; WB.data[g].loaded = true; wbDirty(g); }),
+    DB.on(`boards/g${g}/imgs`, v => { WB.data[g].imgs = v || {}; wbDirty(g); })
+  ];
+}
+function wbUnsub(g) {
+  const s = WB.subs[+g]; if (!s || --s.n > 0) return;
+  s.off.forEach(f => typeof f === "function" && f()); delete WB.subs[+g]; WB.sig[+g] = null;
+}
+// 화면에서 사라진 보드는 정리(구독 해제)
+setInterval(() => WB.views.forEach(V => { if (!V.el.isConnected) wbDestroy(V); }), 1500);
+
+// 다른 분이 고친 항목: 그 자리 옆에 이름을 잠깐 띄움
+function wbItemSig(it) {
+  if (!it) return "";
+  if (it.t === "s") { const p = it.p || {}, ks = Object.keys(p); return `${it.del ? 1 : 0}|${ks.length}|${(p[ks[ks.length - 1]] || "").length}|${it.ox || 0},${it.oy || 0}|${it.c}`; }
+  return JSON.stringify(it);
+}
+function wbTrack(g, items) {
+  const prev = WB.sig[g], next = {};
+  for (const id in items) {
+    const it = items[id]; next[id] = wbItemSig(it);
+    if (prev && prev[id] !== next[id] && it && it.e && it.e !== S.pid && !it.del) {
+      const a = wbAnchor(g, id, it); if (a) (WB.act[g] = WB.act[g] || {})[it.e] = { x: a[0], y: a[1], t: Date.now() };
+    }
+  }
+  WB.sig[g] = next;
+}
+function wbAnchor(g, id, it) {
+  if (it.t === "s") { const p = wbPts(id, it); if (!p.length) return null; return [p[p.length - 3] + (it.ox || 0), p[p.length - 2] + (it.oy || 0)]; }
+  if (it.t === "x") return [it.x + Math.min(it.w || 400, 300), it.y];
+  if (it.t === "i") return [it.x + it.w, it.y];
+  return null;
+}
+// 획 좌표 풀기(캐시): [x, y, 압력(0-1), …]
+function wbPts(id, it) {
+  const p = it.p || {}, ks = Object.keys(p).sort((a, b) => a - b), key = ks.length + ":" + (p[ks[ks.length - 1]] || "").length;
+  const c = WB.pc[id]; if (c && c.key === key) return c.pts;
+  const pts = [];
+  ks.forEach(k => String(p[k] || "").split(" ").forEach(t => { if (!t) return; const a = t.split(","); pts.push(+a[0], +a[1], a[2] === undefined ? .5 : +a[2] / 9); }));
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < pts.length; i += 3) { x0 = Math.min(x0, pts[i]); y0 = Math.min(y0, pts[i + 1]); x1 = Math.max(x1, pts[i]); y1 = Math.max(y1, pts[i + 1]); }
+  pts.bb = [x0, y0, x1, y1];
+  WB.pc[id] = { key, pts }; return pts;
+}
+const wbEnc = (x, y, p) => `${Math.round(x * 2) / 2},${Math.round(y * 2) / 2},${Math.max(0, Math.min(9, Math.round(p * 9)))}`;
+
+/* ---- 그리기 ---- */
+function wbGrain(ctx, col) {
+  let c = WB.grain[col];
+  if (!c) {
+    c = document.createElement("canvas"); c.width = c.height = 48; const x = c.getContext("2d"), d = x.createImageData(48, 48);
+    const r = parseInt(col.slice(1, 3), 16), gg = parseInt(col.slice(3, 5), 16), b = parseInt(col.slice(5, 7), 16);
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < d.data.length; i += 4) { d.data[i] = r; d.data[i + 1] = gg; d.data[i + 2] = b; d.data[i + 3] = rnd() < .22 ? 40 + rnd() * 80 : 170 + rnd() * 85; }
+    x.putImageData(d, 0, 0); WB.grain[col] = c;
+  }
+  return ctx.createPattern(c, "repeat");
+}
+function wbDrawStroke(ctx, it, pts) {
+  const n = pts.length / 3; if (!n) return;
+  const col = /^#[0-9a-f]{6}$/i.test(it.c || "") ? it.c : "#262626", w = Math.max(.5, +it.w || 4), pen = it.pen;
+  ctx.save(); ctx.translate(it.ox || 0, it.oy || 0); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const pencil = pen === "pencil", fountain = pen === "fountain";
+  const style = pencil ? wbGrain(ctx, col) : col;
+  ctx.strokeStyle = style; ctx.fillStyle = style;
+  if (pencil) ctx.globalAlpha = .9;
+  const wAt = i => fountain ? w * (.3 + 1.25 * pts[i * 3 + 2]) : pencil ? w * .9 : w;
+  if (n === 1) { ctx.beginPath(); ctx.arc(pts[0], pts[1], wAt(0) / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return; }
+  if (!fountain) {   // 볼펜·연필: 한 번에 매끄럽게(연필은 결이 있는 무늬)
+    ctx.lineWidth = wAt(0); ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
+    for (let i = 1; i < n - 1; i++) { const mx = (pts[i * 3] + pts[i * 3 + 3]) / 2, my = (pts[i * 3 + 1] + pts[i * 3 + 4]) / 2; ctx.quadraticCurveTo(pts[i * 3], pts[i * 3 + 1], mx, my); }
+    ctx.lineTo(pts[(n - 1) * 3], pts[(n - 1) * 3 + 1]); ctx.stroke(); ctx.restore(); return;
+  }
+  // 만년필: 구간마다 굵기를 달리함(펜 압력, 손가락·마우스는 빠르기)
+  let px = pts[0], py = pts[1];
+  for (let i = 0; i < n - 1; i++) {
+    const x1 = pts[i * 3], y1 = pts[i * 3 + 1], mx = (x1 + pts[i * 3 + 3]) / 2, my = (y1 + pts[i * 3 + 4]) / 2;
+    ctx.lineWidth = wAt(i); ctx.beginPath(); ctx.moveTo(px, py);
+    if (i === 0) ctx.lineTo(mx, my); else ctx.quadraticCurveTo(x1, y1, mx, my);
+    ctx.stroke(); px = mx; py = my;
+  }
+  ctx.lineWidth = wAt(n - 1); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(pts[(n - 1) * 3], pts[(n - 1) * 3 + 1]); ctx.stroke();
+  ctx.restore();
+}
+const wbFontOf = it => `${it.i ? "italic " : ""}${it.b ? 700 : 500} ${Math.max(8, +it.s || 40)}px ${WB_FONT}`;
+let wbMeasure = null;
+function wbTextBox(it) {
+  const key = [it.txt, it.s, it.b, it.i, it.w].join("\u0001"), c = WB.tc[key]; if (c) return c;
+  const ctx = wbMeasure || (wbMeasure = document.createElement("canvas").getContext("2d")); ctx.font = wbFontOf(it);
+  const W = Math.max(40, +it.w || 520), lines = [];
+  String(it.txt || "").split("\n").forEach(par => {
+    let line = "";
+    for (const ch of par) {
+      const t = line + ch;
+      if (line && ctx.measureText(t).width > W) {
+        const sp = line.lastIndexOf(" ");
+        if (sp > 0 && ch !== " ") { lines.push(line.slice(0, sp)); line = line.slice(sp + 1) + ch; } else { lines.push(line); line = ch === " " ? "" : ch; }
+      } else line = t;
+    }
+    lines.push(line);
+  });
+  const lh = (+it.s || 40) * 1.35, box = { lines, lh, w: W, h: Math.max(1, lines.length) * lh };
+  if (Object.keys(WB.tc).length > 400) WB.tc = {};
+  WB.tc[key] = box; return box;
+}
+function wbDrawText(ctx, it) {
+  const tb = wbTextBox(it); ctx.save(); ctx.font = wbFontOf(it); ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(it.c || "") ? it.c : "#262626"; ctx.textBaseline = "top";
+  tb.lines.forEach((l, i) => ctx.fillText(l, it.x, it.y + i * tb.lh + (+it.s || 40) * .12)); ctx.restore();
+}
+function wbImgEl(g, id) {
+  const src = (((WB.data[g] || {}).imgs || {})[id] || {}).src; if (!src || !/^data:image\//.test(src)) return null;
+  let el = WB.img[id];
+  if (!el || el._src !== src) { el = new Image(); el._src = src; el.onload = () => wbDirty(g); el.src = src; WB.img[id] = el; }
+  return el.complete && el.naturalWidth ? el : null;
+}
+function wbBBox(g, id, it) {
+  if (it.t === "s") { const p = wbPts(id, it), m = (+it.w || 4) * (it.pen === "fountain" ? .9 : .6); return [p.bb[0] + (it.ox || 0) - m, p.bb[1] + (it.oy || 0) - m, p.bb[2] + (it.ox || 0) + m, p.bb[3] + (it.oy || 0) + m]; }
+  if (it.t === "x") { const tb = wbTextBox(it); return [it.x, it.y, it.x + tb.w, it.y + tb.h]; }
+  return [it.x, it.y, it.x + it.w, it.y + it.h];
+}
+// 보드 그리기: 배경 → 종이 → 항목(겹침 순서) → 선택 표시
+function wbPaint(V, ctx, cw, ch, dpr, skip) {
+  const g = V.g, s = V.s;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = V.thumb || V.clean ? "#fff" : "#e7e3d6"; ctx.fillRect(0, 0, cw, ch);
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * V.tx, dpr * V.ty);
+  if (V.clean) { ctx.strokeStyle = "#e2ddcf"; ctx.lineWidth = 2 / s; ctx.strokeRect(0, 0, WB_W, WB_H); }
+  else if (!V.thumb) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,.18)"; ctx.shadowBlur = 14 * dpr; ctx.shadowOffsetY = 3 * dpr; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, WB_W, WB_H); ctx.restore(); }
+  // 점 격자(종이 느낌)
+  if (s * 48 > 7) { ctx.fillStyle = "#dcd8cb"; const r = Math.max(1.2, 1.1 / s); for (let x = 48; x < WB_W; x += 48) for (let y = 48; y < WB_H; y += 48) { ctx.fillRect(x - r / 2, y - r / 2, r, r); } }
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, WB_W, WB_H); ctx.clip();
+  const list = Object.entries(wbItems(g)).filter(([id, it]) => it && it.t && !it.del && id !== skip).map(([id, it]) => [id, V.over && V.over.id === id ? { ...it, ...V.over.patch } : it]);
+  list.sort((a, b) => (+a[1].z || 0) - (+b[1].z || 0) || (a[0] < b[0] ? -1 : 1));
+  for (const [id, it] of list) {
+    if (V.editId === id) continue;
+    try {
+      if (it.t === "s") wbDrawStroke(ctx, it, wbPts(id, it));
+      else if (it.t === "x") wbDrawText(ctx, it);
+      else if (it.t === "i") { const el = wbImgEl(g, id); if (el) ctx.drawImage(el, it.x, it.y, it.w, it.h); else { ctx.fillStyle = "#f0ede4"; ctx.fillRect(it.x, it.y, it.w, it.h); } }
+    } catch (e) { console.warn(e); }
+  }
+  ctx.restore();
+  // 선택한 항목: 점선 테두리·크기 손잡이·만든 분
+  const sel = V.sel && wbItems(g)[V.sel];
+  if (sel && !sel.del) {
+    const it = V.over && V.over.id === V.sel ? { ...sel, ...V.over.patch } : sel, bb = wbBBox(g, V.sel, it);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const x0 = V.tx + bb[0] * s - 6, y0 = V.ty + bb[1] * s - 6, x1 = V.tx + bb[2] * s + 6, y1 = V.ty + bb[3] * s + 6;
+    ctx.strokeStyle = "#2f5bd3"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.setLineDash([]);
+    if (it.t !== "s") { ctx.fillStyle = "#fff"; ctx.strokeStyle = "#2f5bd3"; ctx.lineWidth = 2; ctx.fillRect(x1 - 8, y1 - 8, 16, 16); ctx.strokeRect(x1 - 8, y1 - 8, 16, 16); }
+    V.selBox = [x0, y0, x1, y1];
+  } else V.selBox = null;
+}
+
+/* ---- 보드 화면(편집·보기·작은 그림 공용) ---- */
+const WB_IC = {
+  pen: `<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>`,
+  eraser: `<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>`,
+  select: `<path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/>`,
+  image: `<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>`,
+  undo: `<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>`,
+  fit: `<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="8" width="10" height="8" rx="1"/>`,
+  full: `<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>`,
+  shrink: `<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>`,
+  trash: `<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>`,
+  back: `<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>`
+};
+const wbIcon = k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WB_IC[k]}</svg>`;
+// opt: { edit: 편집 화면, thumb: 작은 그림(누르기만), pan: 확대·이동 가능한 보기 }
+function wbView(host, g, opt = {}) {
+  g = +g;
+  if (opt.edit) {   // 크게 보기 중에 화면이 다시 그려지면 그 보드를 그대로 이어서 씀
+    const F = [...WB.views].find(v => v.edit && v.g === g && v.el.isConnected && v.el.classList.contains("wb-full"));
+    if (F) { host.innerHTML = ""; const ph = document.createComment("wb"); host.appendChild(ph); if (F.el._ph) F.el._ph.remove(); F.el._ph = ph; wbPatchEdit(F); return F; }
+  }
+  host.innerHTML = "";
+  const V = { g, edit: !!opt.edit, thumb: !!opt.thumb, clean: !!opt.clean, pan: !!(opt.edit || opt.pan), s: 1, tx: 0, ty: 0, fit: true, ptrs: new Map(), act: null, sel: null, over: null, editId: null, dirty: true };
+  const el = document.createElement("div"); el.className = "wb" + (V.thumb ? " wb-thumb" : "") + (V.edit ? " wb-edit" : "") + (opt.cls ? " " + opt.cls : "");
+  el.innerHTML = (V.edit ? `<div class="wb-bar" id="wbBar"></div>` : "") + `<div class="wb-stage"><canvas></canvas><div class="wb-tags"></div>${V.edit ? `<textarea class="wb-ta hidden" rows="1" spellcheck="false"></textarea><div class="wb-lock hidden">🔒 제출되어 보기만 가능합니다</div>` : ""}</div>`;
+  host.appendChild(el);
+  V.el = el; V.stage = $(".wb-stage", el); V.cv = $("canvas", el); V.ctx = V.cv.getContext("2d"); V.tags = $(".wb-tags", el);
+  WB.views.add(V); wbSub(g);
+  V.ro = new ResizeObserver(() => { if (V.fit) wbFit(V); else wbClamp(V); wbRender(V, true); }); V.ro.observe(V.stage);
+  if (V.pan) wbBindInput(V);
+  if (V.edit) { wbBar(V); wbBindTA(V); WB.last = V; }
+  wbFit(V); wbRender(V, true);
+  return V;
+}
+function wbDestroy(V) {
+  if (!WB.views.has(V)) return;
+  WB.views.delete(V); try { V.ro.disconnect(); } catch (e) { }
+  if (V.editId) wbCommitText(V);
+  wbUnsub(V.g); if (WB.last === V) WB.last = null;
+}
+function wbFit(V) {
+  const r = V.stage.getBoundingClientRect(), m = V.thumb ? 0 : 12; if (!r.width || !r.height) return;
+  V.s = Math.min((r.width - m * 2) / WB_W, (r.height - m * 2) / WB_H); V.fs0 = V.s;
+  V.tx = (r.width - WB_W * V.s) / 2; V.ty = (r.height - WB_H * V.s) / 2; V.fit = true;
+}
+function wbClamp(V) {
+  const r = V.stage.getBoundingClientRect(), pw = WB_W * V.s, ph = WB_H * V.s, m = 60;
+  V.tx = pw <= r.width ? (r.width - pw) / 2 : Math.min(m, Math.max(r.width - pw - m, V.tx));
+  V.ty = ph <= r.height ? (r.height - ph) / 2 : Math.min(m, Math.max(r.height - ph - m, V.ty));
+}
+function wbZoomAt(V, ns, sx, sy) {
+  const lo = (V.fs0 || V.s) * .6, hi = Math.max((V.fs0 || V.s) * 8, 2.5); ns = Math.max(lo, Math.min(hi, ns));
+  const bx = (sx - V.tx) / V.s, by = (sy - V.ty) / V.s; V.s = ns; V.tx = sx - bx * ns; V.ty = sy - by * ns; V.fit = false; wbClamp(V); wbRender(V, true);
+}
+let wbRaf = 0;
+function wbDirty(g) { WB.views.forEach(V => { if (g === undefined || V.g === +g) V.dirty = true; }); if (!wbRaf) wbRaf = requestAnimationFrame(() => { wbRaf = 0; WB.views.forEach(V => { if (V.dirty) wbRender(V, true); }); }); }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { WB.tc = {}; wbDirty(); });
+function wbRender(V, full) {
+  if (!V.el.isConnected) return;
+  const r = V.stage.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const dpr = Math.min(devicePixelRatio || 1, V.thumb ? 1.5 : 2), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+  if (V.cv.width !== W || V.cv.height !== H) { V.cv.width = W; V.cv.height = H; full = true; }
+  const ctx = V.ctx, a = V.act && V.act.kind === "stroke" ? V.act : null;
+  if (full || !a || !V.snap) {
+    wbPaint(V, ctx, r.width, r.height, dpr, a ? a.id : null);
+    if (a) { V.snap = V.snap || document.createElement("canvas"); V.snap.width = W; V.snap.height = H; V.snap.getContext("2d").drawImage(V.cv, 0, 0); }
+  } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(V.snap, 0, 0); }
+  if (a) { ctx.save(); ctx.setTransform(dpr * V.s, 0, 0, dpr * V.s, dpr * V.tx, dpr * V.ty); ctx.beginPath(); ctx.rect(0, 0, WB_W, WB_H); ctx.clip(); wbDrawStroke(ctx, a.it, a.pts); ctx.restore(); }
+  V.dirty = false;
+  wbTags(V); if (V.editId) wbPlaceTA(V);
+}
+// 다른 분이 그리는 곳 옆에 이름(3초 동안)
+function wbTags(V) {
+  if (V.thumb) { if (V.tags.innerHTML) V.tags.innerHTML = ""; return; }
+  const act = WB.act[V.g] || {}, t = Date.now();
+  const h = Object.entries(act).filter(([, a]) => t - a.t < 3000).map(([pid, a]) => {
+    const x = V.tx + a.x * V.s, y = V.ty + a.y * V.s, op = t - a.t > 2200 ? .0 : 1;
+    return `<span class="wb-tag" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;opacity:${op};--tc:${wbColorOf(pid)}">${esc(wbName(pid))}</span>`;
+  }).join("");
+  if (V.tags._h !== h) { V.tags._h = h; V.tags.innerHTML = h; }
+}
+setInterval(() => WB.views.forEach(V => { if (!V.thumb && Object.keys(WB.act[V.g] || {}).length) wbTags(V); }), 400);
+
+/* ---- 편집 가능 여부: 화이트보드 방식 · 분임토의 단계 · 우리 모둠 · 제출 전 ---- */
+const wbCanEdit = g => boardMode() && phase() === "discussion" && myGroup() === +g && !(S.shared || {})["g" + g] && !!S.pid;
+function wbPatchEdit(V) {
+  if (!V || !V.edit) return;
+  const can = wbCanEdit(V.g);
+  if (V.can !== can) { V.can = can; if (!can) { if (V.editId) wbCommitText(V); V.sel = null; wbAbort(V); } wbBar(V); wbRender(V, true); }
+  const lk = $(".wb-lock", V.el); if (lk) lk.classList.toggle("hidden", can || !(S.shared || {})["g" + V.g]);
+}
+
+/* ---- 도구 막대 ---- */
+function wbBar(V) {
+  const bar = $(".wb-bar", V.el); if (!bar) return;
+  const can = V.can !== undefined ? V.can : wbCanEdit(V.g); V.can = can;
+  const full = V.el.classList.contains("wb-full"), P = wbPref, tool = P.tool;
+  const tb = (k, ic, lb, on) => `<button class="wb-b ${on ? "on" : ""}" data-wt="${k}" title="${lb}" aria-label="${lb}">${ic}</button>`;
+  let ctxH = "";
+  if (can && tool === "pen") ctxH = `<div class="wb-seg">${WB_PENS.map(([k, l]) => `<button class="${P.pen === k ? "on" : ""}" data-wpen="${k}">${l}</button>`).join("")}</div>
+    <div class="wb-seg wb-wid">${WB_WIDTHS.map((w, i) => `<button class="${P.wi === i ? "on" : ""}" data-wwi="${i}" aria-label="굵기 ${i + 1}"><i style="width:${4 + i * 4}px;height:${4 + i * 4}px"></i></button>`).join("")}</div>`;
+  if (can && tool === "text") { const ed = V.editId && V.edit && V.tItem, fs = ed ? V.tItem.s : wbTextSize(V), b = ed ? V.tItem.b : P.b, it = ed ? V.tItem.i : P.i;
+    ctxH = `<select class="wb-fs" data-wfs aria-label="글자 크기">${WB_SIZES.map(s => `<option value="${s}" ${s === fs ? "selected" : ""}>${s}</option>`).join("")}${WB_SIZES.includes(fs) ? "" : `<option value="${fs}" selected>${fs}</option>`}</select>
+    <div class="wb-seg"><button class="${b ? "on" : ""}" data-wfb="b" style="font-weight:900">B</button><button class="${it ? "on" : ""}" data-wfb="i" style="font-style:italic;font-family:serif;font-weight:700">I</button></div>`; }
+  if (can && tool === "select" && V.sel) { const it = wbItems(V.g)[V.sel];
+    ctxH = `<span class="wb-by">${it && it.by ? esc(wbName(it.by)) + " 작성" : ""}</span><button class="wb-b" data-wa="back" title="맨 뒤로" aria-label="맨 뒤로">${wbIcon("back")}</button><button class="wb-b" data-wa="del" title="지우기" aria-label="지우기">${wbIcon("trash")}</button>`; }
+  const colorBtn = can && tool !== "eraser" ? `<button class="wb-col" data-wa="color" title="색" aria-label="색 고르기"><i style="background:${P.c}"></i></button>` : "";
+  const h = (can ? `<div class="wb-tools">${tb("pen", wbIcon("pen"), "펜", tool === "pen")}${tb("eraser", wbIcon("eraser"), "지우개", tool === "eraser")}${tb("text", `<b class="wb-T">T</b>`, "글상자", tool === "text")}${tb("select", wbIcon("select"), "선택·이동", tool === "select")}
+      <button class="wb-b" data-wa="img" title="그림 넣기" aria-label="그림 넣기">${wbIcon("image")}</button>${colorBtn}</div><div class="wb-ctx">${ctxH}</div>` : `<div class="wb-ctx"></div>`) +
+    `<div class="wb-right">${can ? `<button class="wb-b" data-wa="undo" title="되돌리기" aria-label="되돌리기" ${(WB.undo[V.g] || []).length ? "" : "disabled"}>${wbIcon("undo")}</button>` : ""}<button class="wb-b" data-wa="fit" title="화면 맞춤" aria-label="화면 맞춤">${wbIcon("fit")}</button><button class="wb-b" data-wa="full" title="${full ? "작게 보기" : "크게 보기"}" aria-label="${full ? "작게 보기" : "크게 보기"}">${wbIcon(full ? "shrink" : "full")}</button></div>`;
+  if (bar._h !== h) { bar._h = h; bar.innerHTML = h; }
+  V.stage.dataset.tool = can ? tool : "view";
+  if (bar._bound) return; bar._bound = true;
+  bar.addEventListener("pointerdown", e => { if (e.target.closest("button")) e.preventDefault(); });
+  bar.addEventListener("change", e => { if (e.target.matches("[data-wfs]")) wbSetText(V, { s: +e.target.value }); });
+  bar.addEventListener("click", e => {
+    const t = e.target.closest("[data-wt]"); if (t) { wbTool(V, t.dataset.wt); return; }
+    const pn = e.target.closest("[data-wpen]"); if (pn) { wbPref.pen = pn.dataset.wpen; localStorage.setItem("dt_wb_pt", wbPref.pen); wbBarAll(); return; }
+    const wi = e.target.closest("[data-wwi]"); if (wi) { wbPref.wi = +wi.dataset.wwi; localStorage.setItem("dt_wb_wi", wbPref.wi); wbBarAll(); return; }
+    const fb = e.target.closest("[data-wfb]"); if (fb) { const k = fb.dataset.wfb; if (V.editId) wbSetText(V, { [k]: !V.tItem[k] }); else { wbPref[k] = !wbPref[k]; wbBarAll(); } return; }
+    const a = e.target.closest("[data-wa]"); if (!a || a.disabled) return;
+    const k = a.dataset.wa;
+    if (k === "undo") wbUndo(V);
+    else if (k === "fit") { wbFit(V); wbRender(V, true); }
+    else if (k === "full") wbFull(V, !V.el.classList.contains("wb-full"));
+    else if (k === "img") wbPickImage(V);
+    else if (k === "color") wbPalette(V, a);
+    else if (k === "del" && V.sel) { wbDelete(V, [V.sel]); V.sel = null; wbBar(V); wbRender(V, true); }
+    else if (k === "back" && V.sel) { const it = wbItems(V.g)[V.sel]; if (it) { const zs = wbLive(V.g).map(([, x]) => +x.z || 0); wbWrite(V, V.sel, { ...it, z: Math.min(...zs) - 1 }, it); } }
+  });
+}
+const wbBarAll = () => WB.views.forEach(V => V.edit && wbBar(V));
+function wbTool(V, k) {
+  if (V.editId) wbCommitText(V);
+  wbPref.tool = k; if (k !== "select") V.sel = null;
+  wbBar(V); wbRender(V, true);
+}
+// 글상자 기본 크기: 직접 고르지 않으셨으면 지금 확대 배율에서 화면 글자 약 22px
+function wbTextSize(V) { if (wbPref.fs) return wbPref.fs; const t = 22 / Math.max(V.s, .3); return WB_SIZES.reduce((a, b) => Math.abs(b - t) < Math.abs(a - t) ? b : a); }
+function wbFull(V, on) {
+  V.el.classList.toggle("wb-full", on); document.documentElement.classList.toggle("wb-noscroll", on);
+  if (on) { V.el._ph = document.createComment("wb"); V.el.parentNode.insertBefore(V.el._ph, V.el); document.body.appendChild(V.el); }
+  else if (V.el._ph && V.el._ph.parentNode) { V.el._ph.parentNode.insertBefore(V.el, V.el._ph); V.el._ph.remove(); V.el._ph = null; }
+  else if (!on) { V.el.remove(); wbDestroy(V); return; }
+  wbBar(V); requestAnimationFrame(() => { wbFit(V); wbRender(V, true); });
+}
+// 색 고르기: 준비된 64색 + 최근 색 + 직접 고르기
+function wbPalette(V, btn) {
+  $$(".wb-pal").forEach(x => x.remove());
+  const pop = document.createElement("div"); pop.className = "wb-pal";
+  const rc = wbPref.recent.filter(c => !WB_PAL.includes(c)).slice(0, 8);
+  pop.innerHTML = `<div class="wb-sw">${WB_PAL.map(c => `<button data-c="${c}" class="${c === wbPref.c ? "on" : ""}" style="background:${c}" aria-label="${c}"></button>`).join("")}</div>
+    <div class="wb-pal-ft">${rc.map(c => `<button class="wb-rc ${c === wbPref.c ? "on" : ""}" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}<span class="grow"></span><label class="wb-cust">직접 고르기<input type="color" value="${wbPref.c}"></label></div>`;
+  (V.el.classList.contains("wb-full") ? V.el : document.body).appendChild(pop);
+  const r = btn.getBoundingClientRect(), pw = Math.min(300, innerWidth - 16);
+  pop.style.left = Math.max(8, Math.min(innerWidth - pw - 8, r.left + r.width / 2 - pw / 2)) + "px";
+  const below = r.bottom + 8, ph = 330; pop.style.top = (below + ph < innerHeight ? below : Math.max(8, r.top - ph - 8)) + "px";
+  const pick = c => { wbPref.c = c; localStorage.setItem("dt_wb_c", c); if (V.editId) wbSetText(V, { c }); else if (V.sel && wbPref.tool === "select") { const it = wbItems(V.g)[V.sel]; if (it && it.t !== "i") wbWrite(V, V.sel, { ...it, c }, it); } wbBarAll(); };
+  pop.addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b) { pick(b.dataset.c); close(); } });
+  const inp = $("input[type=color]", pop);
+  inp.addEventListener("input", () => pick(inp.value));
+  inp.addEventListener("change", () => { const c = inp.value; wbPref.recent = [c, ...wbPref.recent.filter(x => x !== c)].slice(0, 8); localStorage.setItem("dt_wb_rc", JSON.stringify(wbPref.recent)); close(); });
+  const close = () => { pop.remove(); document.removeEventListener("pointerdown", out, true); };
+  const out = e => { if (!pop.contains(e.target) && !btn.contains(e.target)) close(); };
+  setTimeout(() => document.addEventListener("pointerdown", out, true), 0);
+}
+
+/* ---- 저장(쓰기) ---- */
+function wbWrite(V, id, it, before, noUndo) {
+  const v = { ...it, e: S.pid }; delete v._l;
+  WB.data[V.g].items[id] = v;   // 화면에 바로 반영
+  if (!noUndo) wbPushUndo(V.g, [{ id, before: before || null }]);
+  wbRender(V, true);
+  return DB.set(wbPath(V.g, id), v).catch(e => { toast(errText(e), 3000); });
+}
+function wbDelete(V, ids, collect) {
+  const its = wbItems(V.g), upd = {}, ops = [];
+  ids.forEach(id => { const it = its[id]; if (!it || it.del) return; ops.push({ id, before: it }); const tomb = { t: it.t, del: 1, e: S.pid, z: it.z || 0 }; upd[wbPath(V.g, id)] = tomb; its[id] = tomb; });
+  if (!ops.length) return;
+  if (collect) collect.push(...ops); else wbPushUndo(V.g, ops);
+  wbRender(V, true);
+  DB.update(upd).catch(e => toast(errText(e), 3000));
+}
+function wbPushUndo(g, ops) { const u = WB.undo[g] = WB.undo[g] || []; u.push(ops); if (u.length > 60) u.shift(); wbBarAll(); }
+function wbUndo(V) {
+  const u = WB.undo[V.g] || [], ops = u.pop(); if (!ops) return;
+  const upd = {}, its = wbItems(V.g);
+  ops.forEach(({ id, before }) => { const cur = its[id]; const v = before ? { ...before, e: S.pid } : { t: (cur || {}).t || "s", del: 1, e: S.pid, z: (cur || {}).z || 0 }; upd[wbPath(V.g, id)] = v; its[id] = v; });
+  V.sel = null; wbBar(V); wbRender(V, true);
+  DB.update(upd).catch(e => toast(errText(e), 3000));
+}
+
+/* ---- 입력(펜·손가락·마우스) ---- */
+function wbBindInput(V) {
+  const st = V.stage, pos = e => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const toB = (x, y) => [(x - V.tx) / V.s, (y - V.ty) / V.s];
+  st.addEventListener("contextmenu", e => { if (!S.admin) e.preventDefault(); });
+  st.addEventListener("pointerdown", e => {
+    if (e.target.closest(".wb-ta")) return;
+    if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1) return;
+    if (e.pointerType === "touch" && V.act && V.act.pen) return;   // 펜으로 쓰는 중 손바닥 닿음은 무시
+    if (e.pointerType === "pen") { [...V.ptrs].forEach(([k, p]) => { if (p.type === "touch") V.ptrs.delete(k); }); if (V.act && V.act.kind === "pan") V.act = null; }
+    e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (x) { }
+    if (e.pointerType === "pen" && !WB.pen) { WB.pen = true; localStorage.setItem("dt_wb_pen", "1"); }
+    if (V.editId && wbPref.tool !== "text") wbCommitText(V);
+    const [x, y] = pos(e); V.ptrs.set(e.pointerId, { x, y, type: e.pointerType });
+    if (V.ptrs.size >= 2) {   // 두 손가락: 확대·이동(방금 시작한 짧은 획은 취소)
+      if (V.act && V.act.kind === "stroke" && V.act.pts.length < 30 && Date.now() - V.act.t0 < 400) wbAbort(V); else if (V.act && V.act.kind !== "pinch") wbEnd(V);
+      const [a, b] = [...V.ptrs.values()];
+      V.act = { kind: "pinch", d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, m0: [(a.x + b.x) / 2, (a.y + b.y) / 2], s0: V.s, tx0: V.tx, ty0: V.ty }; return;
+    }
+    const can = V.edit && V.can, tool = wbPref.tool;
+    const palm = e.pointerType === "touch" && WB.pen && (tool === "pen" || tool === "eraser");   // 펜을 쓰는 태블릿: 손가락은 화면 이동
+    if (!can || palm || e.button === 1) { V.act = { kind: "pan", x0: x, y0: y, tx0: V.tx, ty0: V.ty }; return; }
+    const [bx, by] = toB(x, y);
+    if (tool === "pen") wbStartStroke(V, bx, by, e);
+    else if (tool === "eraser") { V.act = { kind: "erase", ops: [] }; wbEraseAt(V, bx, by); }
+    else if (tool === "text") V.act = { kind: "tap", x, y, bx, by };
+    else if (tool === "select") wbSelectDown(V, x, y, bx, by);
+  });
+  st.addEventListener("pointermove", e => {
+    if (!V.ptrs.has(e.pointerId)) return;
+    const [x, y] = pos(e), p = V.ptrs.get(e.pointerId); p.x = x; p.y = y;
+    const A = V.act; if (!A) return;
+    if (A.kind === "pinch") {
+      const [a, b] = [...V.ptrs.values()]; if (!b) return;
+      const d = Math.hypot(a.x - b.x, a.y - b.y), m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+      const lo = (V.fs0 || A.s0) * .6, hi = Math.max((V.fs0 || A.s0) * 8, 2.5), ns = Math.max(lo, Math.min(hi, A.s0 * d / A.d0));
+      const bx = (A.m0[0] - A.tx0) / A.s0, by = (A.m0[1] - A.ty0) / A.s0;
+      V.s = ns; V.tx = m[0] - bx * ns; V.ty = m[1] - by * ns; V.fit = false; wbClamp(V); wbRender(V, true); return;
+    }
+    if (A.kind === "pan") { V.tx = A.tx0 + x - A.x0; V.ty = A.ty0 + y - A.y0; V.fit = false; wbClamp(V); wbRender(V, true); return; }
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const list = evs.length ? evs : [e];
+    if (A.kind === "stroke") { list.forEach(ev => { const [cx, cy] = pos(ev); const [bx, by] = toB(cx, cy); wbAddPt(V, bx, by, ev); }); wbRender(V, false); return; }
+    const [bx, by] = toB(x, y);
+    if (A.kind === "erase") { list.forEach(ev => { const [cx, cy] = pos(ev); const [ex, ey] = toB(cx, cy); wbEraseAt(V, ex, ey); }); return; }
+    if (A.kind === "move" || A.kind === "resize") wbSelectMove(V, bx, by);
+    if (A.kind === "tap" && Math.hypot(x - A.x, y - A.y) > 10) A.kind = "none";
+  });
+  const up = e => {
+    if (!V.ptrs.has(e.pointerId)) return;
+    V.ptrs.delete(e.pointerId);
+    const A = V.act; if (!A) return;
+    if (A.kind === "pinch") { if (V.ptrs.size < 2) { V.act = null; const rest = [...V.ptrs.values()][0]; if (rest) V.act = { kind: "pan", x0: rest.x, y0: rest.y, tx0: V.tx, ty0: V.ty }; } return; }
+    if (A.kind === "tap" && e.type === "pointerup") { V.act = null; wbTextTap(V, A.bx, A.by); return; }
+    wbEnd(V);
+  };
+  st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
+  st.addEventListener("dblclick", e => { if (V.edit && V.can && wbPref.tool === "select") { const r = st.getBoundingClientRect(), [bx, by] = toB(e.clientX - r.left, e.clientY - r.top), id = wbHit(V, bx, by); const it = id && wbItems(V.g)[id]; if (it && it.t === "x") { wbPref.tool = "text"; wbOpenText(V, id, it); } } else if (!V.edit) { wbFit(V); wbRender(V, true); } });
+  st.addEventListener("wheel", e => {
+    const full = V.el.classList.contains("wb-full") || !V.edit;
+    if (!full && !e.ctrlKey && !e.metaKey) return;   // 페이지 안 작은 보드: 그냥 휠은 페이지 스크롤, Ctrl+휠은 확대
+    e.preventDefault();
+    const [x, y] = pos(e);
+    const zoom = e.ctrlKey || e.metaKey || e.deltaMode === 1 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+    if (zoom) wbZoomAt(V, V.s * Math.exp(-e.deltaY * (e.deltaMode === 1 ? .05 : .0022)), x, y);
+    else { V.tx -= e.deltaX; V.ty -= e.deltaY; V.fit = false; wbClamp(V); wbRender(V, true); }
+  }, { passive: false });
+}
+function wbEnd(V) {
+  const A = V.act; V.act = null; if (!A) return;
+  if (A.kind === "stroke") wbFinishStroke(V, A);
+  else if (A.kind === "erase") { if (A.ops.length) wbPushUndo(V.g, A.ops); }
+  else if (A.kind === "move" || A.kind === "resize") wbSelectUp(V, A);
+}
+function wbAbort(V) {
+  const A = V.act; V.act = null; V.snap = null; if (!A) return;
+  if (A.kind === "stroke") { clearInterval(A.timer); if (A.sent) { const v = { t: "s", del: 1, e: S.pid, z: A.it.z }; WB.data[V.g].items[A.id] = v; DB.set(wbPath(V.g, A.id), v).catch(() => { }); } }
+  wbRender(V, true);
+}
+// 획: 압력(태블릿 펜) 또는 빠르기(손가락·마우스)로 만년필 굵기
+function wbStartStroke(V, bx, by, e) {
+  const it = { t: "s", by: S.pid, pen: wbPref.pen, c: wbPref.c, w: +(WB_WIDTHS[wbPref.wi] / Math.max(V.s, .3)).toFixed(2), z: now() };   // 작은 화면에서 너무 굵어지지 않게
+  V.act = { kind: "stroke", id: wbId(), it, pts: [], enc: [], sent: 0, chunk: 0, t0: Date.now(), lt: 0, lp: .55, pen: e.pointerType === "pen" };
+  wbAddPt(V, bx, by, e);
+  V.snap = null; wbRender(V, true);
+  V.act.timer = setInterval(() => wbFlush(V, V.act, false), 150);
+}
+function wbAddPt(V, bx, by, e) {
+  const A = V.act, n = A.pts.length;
+  bx = Math.max(-20, Math.min(WB_W + 20, bx)); by = Math.max(-20, Math.min(WB_H + 20, by));
+  if (n) { const dx = bx - A.pts[n - 3], dy = by - A.pts[n - 2]; if (Math.hypot(dx, dy) * V.s < 1.2) return; }
+  let p;
+  if (e.pointerType === "pen" && e.pressure > 0) p = Math.min(1, e.pressure * 1.15);
+  else { const t = e.timeStamp || performance.now(), dt = Math.max(1, t - (A.lt || t - 16)), v = n ? Math.hypot(bx - A.pts[n - 3], by - A.pts[n - 2]) * V.s / dt : 0; const target = Math.max(.15, Math.min(.85, .85 - v * .28)); p = n ? A.lp * .7 + target * .3 : .6; A.lt = t; }
+  A.lp = p; A.pts.push(bx, by, Math.round(p * 9) / 9); A.enc.push(wbEnc(bx, by, p));
+}
+function wbFlush(V, A, last) {
+  if (!A || A.sent >= A.enc.length) return;
+  const str = A.enc.slice(A.sent).join(" "), k = A.chunk++;
+  A.sent = A.enc.length;
+  const g = V.g, path = wbPath(g, A.id);
+  let pr;
+  if (k === 0) { const v = { ...A.it, e: S.pid, p: { 0: str } }; WB.data[g].items[A.id] = v; pr = DB.set(path, v); }
+  else { const cur = WB.data[g].items[A.id]; if (cur && cur.p) cur.p[k] = str; pr = DB.set(`${path}/p/${k}`, str); }
+  pr.catch(e => { if (!A.err) { A.err = true; toast(errText(e), 3000); } });
+}
+function wbFinishStroke(V, A) {
+  clearInterval(A.timer); wbFlush(V, A, true); V.snap = null;
+  if (A.chunk) wbPushUndo(V.g, [{ id: A.id, before: null }]);
+  wbRender(V, true);
+}
+// 지우개: 닿은 획을 통째로 지움(되돌리기 가능)
+function wbHitItem(V, id, it, bx, by, r) {
+  const bb = wbBBox(V.g, id, it); if (bx < bb[0] - r || bx > bb[2] + r || by < bb[1] - r || by > bb[3] + r) return false;
+  if (it.t !== "s") return true;
+  const p = wbPts(id, it), ox = it.ox || 0, oy = it.oy || 0, rr = r + (+it.w || 4) / 2;
+  if (p.length === 3) return Math.hypot(bx - p[0] - ox, by - p[1] - oy) <= rr;
+  for (let i = 3; i < p.length; i += 3) {
+    const x1 = p[i - 3] + ox, y1 = p[i - 2] + oy, x2 = p[i] + ox, y2 = p[i + 1] + oy, dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, ((bx - x1) * dx + (by - y1) * dy) / L)) : 0;
+    if (Math.hypot(bx - x1 - t * dx, by - y1 - t * dy) <= rr) return true;
+  }
+  return false;
+}
+function wbHit(V, bx, by, r = 8 / V.s) {
+  const list = wbLive(V.g).sort((a, b) => (+b[1].z || 0) - (+a[1].z || 0) || (a[0] < b[0] ? 1 : -1));
+  for (const [id, it] of list) if (wbHitItem(V, id, it, bx, by, r)) return id;
+  return null;
+}
+function wbEraseAt(V, bx, by) {
+  const A = V.act, r = 10 / V.s, hit = wbLive(V.g).filter(([id, it]) => it.t === "s" && wbHitItem(V, id, it, bx, by, r)).map(([id]) => id);   // 지우개는 펜 획만(글상자·그림은 선택해서 지우기)
+  if (hit.length) wbDelete(V, hit, A.ops);
+}
+// 선택·이동: 항목을 끌어 옮기고, 글상자·그림은 오른쪽 아래 손잡이로 크기 조절. 빈 곳을 끌면 화면 이동
+function wbSelectDown(V, x, y, bx, by) {
+  if (V.sel && V.selBox) { const b = V.selBox, it = wbItems(V.g)[V.sel]; if (it && it.t !== "s" && Math.abs(x - b[2]) < 18 && Math.abs(y - b[3]) < 18) { V.act = { kind: "resize", id: V.sel, it, bx, by }; return; } }
+  const id = wbHit(V, bx, by);
+  if (!id) { V.sel = null; wbBar(V); V.act = { kind: "pan", x0: x, y0: y, tx0: V.tx, ty0: V.ty }; wbRender(V, true); return; }
+  const it = wbItems(V.g)[id];
+  if (V.sel !== id) { V.sel = id; wbBar(V); }
+  V.act = { kind: "move", id, it, bx, by, lw: 0 }; wbRender(V, true);
+}
+function wbSelectMove(V, bx, by) {
+  const A = V.act, it = A.it, dx = bx - A.bx, dy = by - A.by;
+  let patch;
+  if (A.kind === "move") patch = it.t === "s" ? { ox: Math.round((it.ox || 0) + dx), oy: Math.round((it.oy || 0) + dy) } : { x: Math.round(it.x + dx), y: Math.round(it.y + dy) };
+  else if (it.t === "i") { const k = Math.max(40 / it.w, (it.w + dx) / it.w); patch = { w: Math.round(it.w * k), h: Math.round(it.h * k) }; }
+  else patch = { w: Math.max(80, Math.round((it.w || 520) + dx)) };
+  V.over = { id: A.id, patch }; A.moved = true; wbRender(V, true);
+  if (Date.now() - A.lw > 150) { A.lw = Date.now(); const u = { [wbPath(V.g, A.id) + "/e"]: S.pid }; for (const k in patch) u[wbPath(V.g, A.id) + "/" + k] = patch[k]; DB.update(u).catch(() => { }); }
+}
+function wbSelectUp(V, A) {
+  const o = V.over; V.over = null;
+  if (A.moved && o) wbWrite(V, A.id, { ...A.it, ...o.patch }, A.it);
+  else wbRender(V, true);
+}
+
+/* ---- 글상자(T) ---- */
+function wbTextTap(V, bx, by) {
+  if (V.editId) { wbCommitText(V); return; }
+  const id = wbHit(V, bx, by), it = id && wbItems(V.g)[id];
+  if (it && it.t === "x") { wbOpenText(V, id, it); return; }
+  const fs = wbTextSize(V), w = Math.round(Math.min(WB_W - 40, Math.max(320, 360 / Math.max(V.s, .3))));
+  wbOpenText(V, wbId(), { t: "x", by: S.pid, x: Math.round(Math.max(0, Math.min(WB_W - w, bx))), y: Math.round(Math.max(0, Math.min(WB_H - fs, by - fs * .6))), w, s: fs, b: wbPref.b, i: wbPref.i, c: wbPref.c, txt: "", z: now() }, true);
+}
+function wbOpenText(V, id, it, isNew) {
+  V.editId = id; V.tItem = { ...it }; V.tNew = !!isNew; V.tOrig = isNew ? null : it;
+  const ta = $(".wb-ta", V.el); ta.value = it.txt || ""; ta.classList.remove("hidden");
+  wbPlaceTA(V); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length);   // 누른 순간 바로 초점(아이폰 키보드가 뜨도록)
+  wbBar(V); wbRender(V, true);
+}
+function wbPlaceTA(V) {
+  const ta = $(".wb-ta", V.el), it = V.tItem; if (!ta || !it) return;
+  const px = it.s * V.s, base = Math.max(16, px), k = px / base;   // iOS 확대 방지: 글자는 16px 이상으로 두고 줄여서 보여 줌
+  Object.assign(ta.style, { left: (V.tx + it.x * V.s) + "px", top: (V.ty + it.y * V.s) + "px", width: (it.w * V.s / k) + "px", fontSize: base + "px", transform: `scale(${k})`, fontWeight: it.b ? 700 : 500, fontStyle: it.i ? "italic" : "normal", color: it.c });
+  ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px";
+}
+function wbBindTA(V) {
+  const ta = $(".wb-ta", V.el);
+  const save = debounce(() => { if (V.editId && V.tItem.txt.trim()) { const v = { ...V.tItem, e: S.pid }; WB.data[V.g].items[V.editId] = v; DB.set(wbPath(V.g, V.editId), v).catch(e => toast(errText(e), 3000)); } }, 250);
+  ta.addEventListener("input", () => { if (!V.editId) return; V.tItem.txt = ta.value.slice(0, 2000); wbPlaceTA(V); save(); });
+  ta.addEventListener("blur", () => setTimeout(() => { if (V.editId && document.activeElement !== ta && !V.el.contains(document.activeElement) && !$(".wb-pal")) wbCommitText(V); }, 150));
+  ta.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); wbCommitText(V); } e.stopPropagation(); });
+}
+function wbSetText(V, patch) {
+  if (patch.s) wbPref.fs = patch.s;
+  if ("b" in patch) wbPref.b = patch.b; if ("i" in patch) wbPref.i = patch.i;
+  if (!V.editId) { wbBarAll(); return; }
+  Object.assign(V.tItem, patch); wbPlaceTA(V); wbBar(V);
+  if (V.tItem.txt.trim()) { const v = { ...V.tItem, e: S.pid }; WB.data[V.g].items[V.editId] = v; DB.set(wbPath(V.g, V.editId), v).catch(e => toast(errText(e), 3000)); }
+  setTimeout(() => { const ta = $(".wb-ta", V.el); if (ta && V.editId) ta.focus(); }, 0);
+}
+function wbCommitText(V) {
+  const id = V.editId; if (!id) return;
+  const it = V.tItem, ta = $(".wb-ta", V.el); V.editId = null; V.tItem = null;
+  if (ta) { ta.classList.add("hidden"); ta.blur(); }
+  const txt = (it.txt || "").replace(/\s+$/, "");
+  if (!txt) { if (!V.tNew && V.tOrig) wbDelete(V, [id]); else if (V.tNew && wbItems(V.g)[id]) { const tomb = { t: "x", del: 1, e: S.pid, z: it.z }; WB.data[V.g].items[id] = tomb; DB.set(wbPath(V.g, id), tomb).catch(() => { }); } }
+  else if (V.tNew || JSON.stringify({ ...V.tOrig, e: 0 }) !== JSON.stringify({ ...it, txt, e: 0 })) wbWrite(V, id, { ...it, txt }, V.tOrig);
+  wbBar(V); wbRender(V, true);
+}
+
+/* ---- 그림 넣기: 긴 변 1600px 이하 JPEG로 줄여 저장(약 0.4MB 이하) ---- */
+function wbPickImage(V) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) wbInsertImage(V, f); };
+  inp.click();
+}
+async function wbShrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("그림을 읽지 못했습니다.")); i.src = url; });
+    let max = 1600, q = .82, out = "", w = 0, h = 0;
+    for (let k = 0; k < 7; k++) {
+      const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); w = Math.max(1, Math.round(img.naturalWidth * sc)); h = Math.max(1, Math.round(img.naturalHeight * sc));
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+      out = c.toDataURL("image/jpeg", q); if (out.length <= 420000) break;
+      max = Math.round(max * .8); q = Math.max(.6, q - .06);
+    }
+    return { src: out, w, h };
+  } finally { URL.revokeObjectURL(url); }
+}
+async function wbInsertImage(V, file) {
+  if (!V.can) return;
+  if (!/^image\//.test(file.type || "")) { toast("그림 파일만 넣으실 수 있습니다."); return; }
+  let r; try { r = await wbShrink(file); } catch (e) { toast(e.message || "그림을 읽지 못했습니다.", 3000); return; }
+  if (!V.can) return;
+  const st = V.stage.getBoundingClientRect(), cx = (st.width / 2 - V.tx) / V.s, cy = (st.height / 2 - V.ty) / V.s;
+  const vw = Math.min(WB_W, st.width / V.s) * .6, vh = Math.min(WB_H, st.height / V.s) * .6, k = Math.min(vw / r.w, vh / r.h, 1.5);
+  const w = Math.round(r.w * k), h = Math.round(r.h * k), id = wbId();
+  const it = { t: "i", by: S.pid, x: Math.round(Math.max(0, Math.min(WB_W - w, cx - w / 2))), y: Math.round(Math.max(0, Math.min(WB_H - h, cy - h / 2))), w, h, z: now() };
+  WB.data[V.g].imgs[id] = { src: r.src, e: S.pid };
+  try { await DB.set(`boards/g${V.g}/imgs/${id}`, { src: r.src, e: S.pid }); } catch (e) { toast(errText(e), 3000); return; }
+  await wbWrite(V, id, it, null);
+  wbPref.tool = "select"; V.sel = id; wbBar(V); wbRender(V, true);
+}
+// 복사한 그림 붙여 넣기(노트북)
+document.addEventListener("paste", e => {
+  const V = WB.last; if (!V || !V.el.isConnected || !V.can || (e.target.matches && e.target.matches("input,textarea"))) return;
+  const f = [...((e.clipboardData || {}).files || [])].find(x => /^image\//.test(x.type)); if (f) { e.preventDefault(); wbInsertImage(V, f); }
+});
+document.addEventListener("keydown", e => {
+  const V = WB.last; if (!V || !V.el.isConnected || !V.can || (e.target.matches && e.target.matches("input,textarea,select"))) return;
+  if ((e.key === "Delete" || e.key === "Backspace") && V.sel) { e.preventDefault(); wbDelete(V, [V.sel]); V.sel = null; wbBar(V); wbRender(V, true); }
+  else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === "z" || e.key === "Z")) { e.preventDefault(); wbUndo(V); }
+  else if (e.key === "Escape" && V.el.classList.contains("wb-full")) wbFull(V, false);
+});
+
+/* ---- 크게 보기(읽기 전용) · 작은 그림 · 그림 파일로 저장 ---- */
+function wbOpenViewer(g, title) {
+  const ov = document.createElement("div"); ov.className = "wb-ov";
+  ov.innerHTML = `<div class="wb-ovbar"><b>${esc(title || g + "모둠 화이트보드")}</b><span class="grow"></span><button class="btn sm ghost" data-wo="fit">화면 맞춤</button><button class="btn sm" data-wo="x">닫기</button></div><div class="wb-ovh"></div>`;
+  document.body.appendChild(ov); document.documentElement.classList.add("wb-noscroll");
+  const V = wbView($(".wb-ovh", ov), g, { pan: true });
+  const close = () => { ov.remove(); wbDestroy(V); if (!$(".wb-ov") && !$(".wb-full")) document.documentElement.classList.remove("wb-noscroll"); removeEventListener("keydown", key, true); };
+  const key = e => { if (e.key === "Escape") { e.preventDefault(); close(); } };
+  addEventListener("keydown", key, true);
+  ov.addEventListener("click", e => { const b = e.target.closest("[data-wo]"); if (!b) return; if (b.dataset.wo === "x") close(); else { wbFit(V); wbRender(V, true); } });
+}
+// host 안의 [data-wbthumb="g"] 자리에 작은 그림(누르면 크게 보기)
+function wbMountThumbs(host) {
+  $$("[data-wbthumb]", host).forEach(h => { if (h._v && h._v.el.isConnected) return; h._v = wbView(h, +h.dataset.wbthumb, { thumb: true }); });
+  $$("[data-wbview]", host).forEach(h => { if (h._v && h._v.el.isConnected) return; h._v = wbView(h, +h.dataset.wbview, { pan: true, clean: true }); });
+}
+document.addEventListener("click", e => { const t = e.target.closest("[data-wbthumb],[data-wbopen]"); if (t && !e.defaultPrevented) wbOpenViewer(+(t.dataset.wbthumb || t.dataset.wbopen)); });
+async function wbSavePNG(g) {
+  wbSub(g);
+  for (let i = 0; i < 40 && !(WB.data[g] || {}).loaded; i++) await sleep(100);
+  const host = document.createElement("div"); host.style.cssText = `position:fixed;left:-99999px;top:0;width:${WB_W}px;height:${WB_H}px`; document.body.appendChild(host);
+  const V = wbView(host, g, { thumb: true });
+  for (let i = 0; i < 30 && Object.keys((WB.data[g] || {}).imgs || {}).some(id => !wbImgEl(g, id)); i++) await sleep(100);
+  const c = document.createElement("canvas"); c.width = WB_W; c.height = WB_H; V.s = 1; V.tx = 0; V.ty = 0; wbPaint(V, c.getContext("2d"), WB_W, WB_H, 1, null);
+  wbDestroy(V); host.remove(); wbUnsub(g);
+  const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = `대토론회_${g}모둠_화이트보드_${stamp()}.png`; a.click();
+}
+// 글상자 글만 모아 보기(결과 저장·보고서용)
+function wbTexts(g, items) {
+  return Object.values(items || wbItems(g)).filter(it => it && it.t === "x" && !it.del && String(it.txt || "").trim()).sort((a, b) => a.y - b.y || a.x - b.x).map(it => String(it.txt).trim());
+}
+
+/* =====================================================================
    관리자 화면
    ===================================================================== */
 const ATABS = [["people", "참석자"], ["cloud", "워드클라우드"], ["groups", "모둠 편성"], ["live", "실시간 현황"], ["shared", "전체결과물"], ["present", "발표"], ["vote", "투표·결과"], ["topics", "주제 추가"], ["settings", "설정"]];
@@ -2113,6 +2864,7 @@ const PHASES = [["lobby", "① 입장·워드클라우드"], ["grouping", "② �
 let adminBuilt = false;
 function adminOnData(kind) {
   if (kind === "chat") checkDonations();
+  if (boardMode()) for (let g = 1; g <= groupCount(); g++) if (!WB.held[g]) { WB.held[g] = 1; wbSub(g); }   // 관리자: 모든 모둠 보드를 받아 둠(현황·저장·리허설)
   if (kind === "participants" && phase() === "grouping" && !S.state.confirmed) autoPlaceNew();
   if (S.dragging) return;
   renderAdmin();
@@ -2566,6 +3318,15 @@ function aLive(body) {
   const g = groupCount();
   if (!g) { body.innerHTML = `<div class="card big-center"><p class="muted">모둠 편성 후 확인할 수 있습니다.</p></div>`; return; }
   const total = Array.from({ length: g }, (_, i) => i + 1);
+  if (boardMode()) {   // 화이트보드: 모둠별 보드를 작게 실시간으로(누르면 크게)
+    const html = `<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">실시간 현황 <span class="muted small">공유 ${sharedGroups().length}/${g}모둠</span></h2><span class="pill">🖍 화이트보드 방식</span></div><div style="height:12px"></div>
+      <div class="live wb-live">${total.map(n => { const mem = membersOf(n), sh = S.shared["g" + n];
+        return `<div class="card" data-wbopen="${n}" style="cursor:zoom-in"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${n}모둠 <span class="small muted">${esc(roomOf(n))}</span></h3>${sh ? `<span class="pill ok">공유 ${fmtTime(sh.at)}</span>` : `<span class="pill">작성 중</span>`}</div>
+        <div class="lv-mem">${mem.map(id => { const rl = Object.keys(ROLES).filter(k => roleOf(k, n) === id).map(k => ROLES[k][1]).join(""); return `<span class="lv-m"><i class="dot ${statusOf(id)}"></i>${nmHTML(id)}${rl ? ` ${rl}` : ""}</span>`; }).join("")}</div>
+        <div class="wb-th" data-wbmini="${n}"></div></div>`; }).join("")}</div>`;
+    if (body._lv !== html || !$(".wb-live", body)) { body._lv = html; body.innerHTML = html; $$("[data-wbmini]", body).forEach(h => wbView(h, +h.dataset.wbmini, { thumb: true })); }
+    return;
+  }
   body.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">실시간 현황 <span class="muted small">공유 ${sharedGroups().length}/${g}모둠</span></h2></div><div style="height:12px"></div>
     <div class="live">${total.map(n => {
       const mem = membersOf(n), d = S.drafts["g" + n] || {}, sh = S.shared["g" + n];
@@ -2596,11 +3357,13 @@ function aShared(body) {
   if (!gs.includes(S.presentG) && S.presentG !== "all") S.presentG = gs[0];
   const sel = S.presentG;
   const one = g => { const sh = S.shared["g" + g]; return `<div class="present" style="margin-bottom:16px"><h1>${g}모둠 <span class="muted" style="font-size:18px">${esc(roomOf(g))} · ${fmtTime(sh.at)} 제출</span></h1>
-    ${CATS.map(c => sh[c.key] ? `<div class="pc"><b>${esc(c.label)}</b><div>${esc(sh[c.key])}</div></div>` : "").join("")}</div>`; };
-  body.innerHTML = `<div class="row" style="margin-bottom:14px">${gs.map(g => `<button class="btn sm ${sel === g ? "" : "ghost"}" data-pg="${g}">${g}모둠</button>`).join("")}<button class="btn sm ${sel === "all" ? "" : "ghost"}" data-pg="all">전체 보기</button>
+    ${sh.board ? `<div class="wb-big" data-wbview="${g}"></div><div class="row"><button class="btn sm sec" data-wbpng="${g}">🖼 그림 파일로 저장</button></div>` : CATS.map(c => sh[c.key] ? `<div class="pc"><b>${esc(c.label)}</b><div>${esc(sh[c.key])}</div></div>` : "").join("")}</div>`; };
+  const html = `<div class="row" style="margin-bottom:14px">${gs.map(g => `<button class="btn sm ${sel === g ? "" : "ghost"}" data-pg="${g}">${g}모둠</button>`).join("")}<button class="btn sm ${sel === "all" ? "" : "ghost"}" data-pg="all">전체 보기</button>
     <span class="grow"></span><span class="muted small">공유 ${gs.length}/${groupCount()}모둠</span></div><div class="row" style="margin:-4px 0 14px">${withdrawToggleHTML()}</div>${sel === "all" ? gs.map(one).join("") : one(sel)}`;
+  // 화이트보드가 있으면 같은 내용일 때 다시 그리지 않음(확대·이동 상태 유지)
+  if (!html.includes("data-wbview") || body._sh !== html || !$("[data-wbview]", body)) { body._sh = html; body.innerHTML = html; wbMountThumbs(body); }
   bindWd();
-  body.onclick = e => { const b = e.target.closest("[data-pg]"); if (b) { S.presentG = b.dataset.pg === "all" ? "all" : +b.dataset.pg; renderAdmin(); } };
+  body.onclick = e => { const b = e.target.closest("[data-pg]"); if (b) { S.presentG = b.dataset.pg === "all" ? "all" : +b.dataset.pg; renderAdmin(); return; } const pn = e.target.closest("[data-wbpng]"); if (pn) wbSavePNG(+pn.dataset.wbpng); };
 }
 
 /* ---- 발표 (모둠 결과 발표 · 투사 화면) ----
@@ -2634,6 +3397,7 @@ const pvText = (g, k) => String(((S.shared["g" + g] || {})[k]) || "").trim();
 function pvSteps() {
   const out = [];
   sharedGroups().forEach(g => {
+    if (boardMode()) { out.push({ g, c: "wb" }); return; }   // 화이트보드: 모둠마다 한 장
     const cs = CATS.filter(c => pvText(g, c.key));
     if (cs.length) cs.forEach(c => out.push({ g, c: c.key })); else out.push({ g, c: null });
   });
@@ -2658,7 +3422,7 @@ function pvStep(dir) {
 function aPresent(body) {
   const steps = pvSteps();
   if (!steps.length) { body._pv = ""; body.innerHTML = `<div class="card big-center"><div class="emo">📭</div><p class="muted">아직 제출된 모둠 결과물이 없습니다.</p></div>`; return; }
-  const sig = [sharedGroups().join(","), CATS.map(c => c.key + ":" + c.label).join(",")].join("|");
+  const sig = [boardMode() ? "B" : "T", sharedGroups().join(","), CATS.map(c => c.key + ":" + c.label).join(",")].join("|");
   if (!$("#pvStage", body) || body._pv !== sig) { body._pv = sig; pvBuild(body); }
   pvPaint(0);
   body.onclick = e => {
@@ -2668,18 +3432,18 @@ function aPresent(body) {
     if (e.target.closest("#pvTReset")) { pvTimerReset(); return; }
     const ta = e.target.closest("[data-pvt]"); if (ta) { localStorage.setItem("dt_pv_sec", String(Math.max(0, Math.min(1200, pvSec() + +ta.dataset.pvt)))); PV.rang = pvSec() - pvElapsed() / 1000 <= 0; pvTick(); return; }
     const ch = e.target.closest("[data-pvg]"); if (ch) { const g = +ch.dataset.pvg, st = pvSteps(), cur = pvIndex(st), j = st.findIndex(s => s.g === g); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); return; }
-    const nd = e.target.closest("[data-pvn]"); if (nd) { const st = pvSteps(), cur = pvIndex(st), k = nd.dataset.pvn; const j = st.findIndex(s => s.g === st[cur].g && s.c === k); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); }
+    const nd = e.target.closest("[data-pvn]"); if (nd) { const st = pvSteps(), cur = pvIndex(st), k = nd.dataset.pvn; const j = boardMode() ? st.findIndex(s => s.g === +k) : st.findIndex(s => s.g === st[cur].g && s.c === k); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); }
   };
 }
 function pvBuild(body) {
-  const nodes = CATS.map((c, i) => ({ k: c.key, n: i + 1, l: c.label }));
+  const nodes = boardMode() ? sharedGroups().map(g => ({ k: String(g), n: g, l: "모둠" })) : CATS.map((c, i) => ({ k: c.key, n: i + 1, l: c.label }));
   const N = nodes.length;
   PV.rot = null; PV.g = null; PV.stepKey = "";
   body.innerHTML = `<div class="pv" id="pvStage">
     <div class="pv-top"><div class="pv-chips" id="pvChips">${sharedGroups().map(g => `<button data-pvg="${g}">${g}모둠</button>`).join("")}</div><span class="grow"></span>
       <span class="pv-tset"><button class="pv-tadj" data-pvt="-30" aria-label="30초 줄이기">−</button><span id="pvTLen"></span><button class="pv-tadj" data-pvt="30" aria-label="30초 늘리기">+</button></span><span class="pv-tctl"><button class="pv-tbtn" id="pvTGo"></button><button class="pv-tbtn" id="pvTReset">초기화</button><button class="pv-timer" id="pvTimer" title="누르면 시작·일시정지"></button></span></div>
     <div class="pv-main" id="pvMain">
-      <div class="pv-wheel" style="--n:${N}"><div class="pv-track"></div>
+      <div class="pv-wheel ${boardMode() ? "cv" : ""}" style="--n:${N}"><div class="pv-track"></div>
         <div class="pv-ring" id="pvRing">${nodes.map((x, i) => `<div class="pv-node" data-pvn="${x.k}" style="--a:${(360 / N * i).toFixed(3)}deg"><div class="pv-lab"><b>${x.n}</b><span>${esc(x.l.replace(/\(/, "\n("))}</span></div></div>`).join("")}</div>
         <div class="pv-hub" id="pvHub"></div></div>
       <div class="pv-panel" id="pvPanel"></div>
@@ -2712,23 +3476,23 @@ function pvFit(box) {
 function pvPaint(dir) {
   const stage = $("#pvStage"); if (!stage) return;
   const steps = pvSteps(); if (!steps.length) return;
-  const i = pvIndex(steps), st = steps[i], g = st.g;
+  const i = pvIndex(steps), st = steps[i], g = st.g, cv = boardMode();
   S.pv = { g: st.g, c: st.c };
   const ring = $("#pvRing"), nodes = $$(".pv-node", ring), keys = nodes.map(n => n.dataset.pvn), N = keys.length;
-  const k = Math.max(0, st.c ? keys.indexOf(st.c) : 0), target = -k * 360 / N;
+  const k = Math.max(0, cv ? keys.indexOf(String(g)) : st.c ? keys.indexOf(st.c) : 0), target = -k * 360 / N;
   const gChanged = PV.g !== null && PV.g !== g, first = PV.rot === null;
   const mod = x => ((x % 360) + 360) % 360;
   let rot = PV.rot;
   if (first) rot = target;
-  else if (dir > 0) { rot = PV.rot - mod(PV.rot - target); if (gChanged) rot -= 360; }
-  else if (dir < 0) { rot = PV.rot + mod(target - PV.rot); if (gChanged) rot += 360; }
+  else if (dir > 0) { rot = PV.rot - mod(PV.rot - target); if (gChanged && !cv) rot -= 360; }
+  else if (dir < 0) { rot = PV.rot + mod(target - PV.rot); if (gChanged && !cv) rot += 360; }
   else rot = PV.rot - (((PV.rot - target) % 360 + 540) % 360 - 180);
-  const dur = first ? "0s" : gChanged ? "1.5s" : ".95s";
+  const dur = first ? "0s" : gChanged && !cv ? "1.5s" : ".95s";
   ring.style.transitionDuration = dur; ring.style.transform = `rotate(${rot.toFixed(3)}deg)`;
   nodes.forEach((n, j) => {
     const lab = n.firstElementChild; lab.style.transitionDuration = dur; lab.style.transform = `rotate(${(-rot).toFixed(3)}deg)`;
-    n.classList.toggle("on", j === k && !!st.c);
-    n.classList.toggle("empty", !pvText(g, keys[j]));
+    n.classList.toggle("on", j === k && (cv || !!st.c));
+    n.classList.toggle("empty", !cv && !pvText(g, keys[j]));
   });
   PV.rot = rot;
   // 가운데: 모둠 번호
@@ -2744,16 +3508,18 @@ function pvPaint(dir) {
   // 오른쪽 본문
   const panel = $("#pvPanel");
   let html;
-  if (st.c) { const ci = CATS.findIndex(c => c.key === st.c); html = `<div class="pv-card"><div class="pv-kick"><span class="pv-no">${ci + 1}</span>${esc(CATS[ci].label)}</div><div class="pv-text">${pvLinesHTML(pvText(g, st.c))}</div></div>`; }
+  if (cv) { const sh = S.shared["g" + g] || {}; html = sh.board ? `<div class="pv-card pv-cv"><div class="pv-wb" data-wbview="${g}"></div></div>` : `<div class="pv-card"><div class="pv-text">${pvLinesHTML(CATS.filter(c => pvText(g, c.key)).map(c => `${c.label}\n${pvText(g, c.key)}`).join("\n") || "작성된 내용이 없습니다.")}</div></div>`; }
+  else if (st.c) { const ci = CATS.findIndex(c => c.key === st.c); html = `<div class="pv-card"><div class="pv-kick"><span class="pv-no">${ci + 1}</span>${esc(CATS[ci].label)}</div><div class="pv-text">${pvLinesHTML(pvText(g, st.c))}</div></div>`; }
   else html = `<div class="pv-card"><div class="pv-text pv-none"><p>작성된 내용이 없습니다.</p></div></div>`;
   const key = [g, st.c].join("|");
   if (panel._h !== html) {
     const moved = key !== PV.stepKey && !first;
     panel._h = html; panel.innerHTML = html; PV.stepKey = key;
-    const card = $(".pv-card", panel); if (moved && card) card.classList.add(dir < 0 ? "in-prev" : "in-next", ...(gChanged ? ["late"] : []));
+    const card = $(".pv-card", panel); if (moved && card) card.classList.add(dir < 0 ? "in-prev" : "in-next", ...(gChanged && !cv ? ["late"] : []));
+    if (cv) wbMountThumbs(panel);
     requestAnimationFrame(() => { if (!$("#pvMain").classList.contains("stack")) pvFit($(".pv-text", panel)); });
   }
-  const pos = $("#pvPos"); if (pos) { const inG = steps.filter(s => s.g === g), p = inG.findIndex(s => s.c === st.c); pos.textContent = !st.c ? `${gi + 1} / ${gs.length}모둠` : `${g}모둠 · ${p + 1} / ${inG.length}`; }
+  const pos = $("#pvPos"); if (pos) { const inG = steps.filter(s => s.g === g), p = inG.findIndex(s => s.c === st.c); pos.textContent = cv || !st.c ? `${gi + 1} / ${gs.length}모둠` : `${g}모둠 · ${p + 1} / ${inG.length}`; }
   { const pb = $("#pvPrev"), nb = $("#pvNext"); if (pb) pb.disabled = i === 0; if (nb) nb.disabled = i === steps.length - 1 && phase() !== "present"; }
   pvTick();
 }
@@ -2860,6 +3626,7 @@ function aSettings(body) {
       <button class="btn sm" id="sSync" ${syncBusy ? "disabled" : ""}>${syncBusy ? `<span class="spin spin-w"></span> 불러오는 중…` : "시트에서 명단·교실 다시 불러오기"}</button></div>
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sRank">투표 순위 엑셀(CSV)</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
 </div>
+    <div class="card"><h3>🧩 모둠 결과물 방식</h3>${modeSwitchHTML()}</div>
     <div class="card"><h3>📴 오프라인 모드</h3><div class="row"><button class="btn sm ${offline() ? "acc" : "sec"}" id="sOffline">${offline() ? "오프라인 모드 켜짐 · 끄기" : "오프라인 모드 켜기"}</button></div>
       ${offline() ? `<p class="small muted" style="margin:8px 0 0">시트 명단 전체로 모둠 편성 · 모둠 기기 한 대에서 모둠장·기록자 지정 후 기록자가 작성·제출(기록자는 모둠장 본인도 가능) · 투표는 QR로 접속해 점수만 · 아이스브레이킹 없음</p>` : ""}</div>
     <div class="card"><h3>🧪 리허설 모드</h3><div class="row"><button class="btn sm ${rhOn() ? "acc" : "sec"}" id="sRh">${rhOn() ? "리허설 모드 켜짐 · 끄기" : "리허설 모드 켜기"}</button></div></div>
@@ -2877,12 +3644,21 @@ function aSettings(body) {
   $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
   $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows(), print: printData() }); toast(j.printSheet ? `시트 '${j.sheet}'(원자료)와 '${j.printSheet}'(인쇄용) 탭에 저장했습니다.` : `시트 '${j.sheet}' 탭에 저장했습니다.`, 4000); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
   $("#sRh").onclick = rhToggle;
+  $$("[data-mode]", body).forEach(b => b.onclick = () => setResultMode(b.dataset.mode));
   $("#sOffline").onclick = async () => {
     const on = !offline();
     if (!(await confirmBox(on ? "오프라인 모드 켜기" : "오프라인 모드 끄기", on ? "시트 명단 전체로 모둠을 편성하고, 모둠마다 기기 한 대로 기록자가 결과물을 작성·제출합니다. 투표는 QR로 접속해 점수만 매깁니다.<br>아이스브레이킹은 쓰지 않습니다." : "평소 방식(입장한 분으로 편성, 모두 기기로 참여)으로 돌아갑니다.", on ? "켜기" : "끄기"))) return;
     await DB.set("state/offline", on); toast(on ? "오프라인 모드를 켰습니다." : "오프라인 모드를 껐습니다.");
   };
   $$("[data-reset]", body).forEach(b => b.onclick = () => { const k = "rs_" + b.dataset.reset; if (armed(k)) { S.armed = null; resetData(b.dataset.reset); renderAdmin(); } else { arm(k); renderAdmin(); } });
+}
+// 모둠 결과물 방식: 텍스트(기본) / 화이트보드(state/mode="board")
+function modeSwitchHTML() { const b = boardMode(); return `<div class="modesw"><button class="btn sm ${b ? "ghost" : ""}" data-mode="text">✍️ 텍스트</button><button class="btn sm ${b ? "" : "ghost"}" data-mode="board">🖍 화이트보드</button></div>`; }
+async function setResultMode(m) {
+  const on = m === "board"; if (on === boardMode()) return;
+  const n = sharedGroups().length;
+  if (!(await confirmBox("모둠 결과물 방식", `모둠 결과물을 <b>${on ? "🖍 화이트보드" : "✍️ 텍스트"}</b> 방식으로 바꿉니다. 참가자 화면이 바로 바뀝니다.${n ? `<br><br><span class="pill warn">이미 제출된 모둠 ${n}개는 그대로 남습니다</span>` : ""}`, "바꾸기"))) return;
+  await DB.set("state/mode", on ? "board" : null); toast(on ? "화이트보드 방식으로 바꿨습니다." : "텍스트 방식으로 바꿨습니다.");
 }
 // 초기화 버튼: 한 번 누르면 3초 동안 "한 번 더 누르면 초기화"로 바뀌고, 그 안에 다시 누르면 실행
 function armed(k) { return !!(S.armed && S.armed.k === k && Date.now() < S.armed.t); }
@@ -2892,7 +3668,7 @@ async function resetData(kind) {
   if (kind === "chat") { const upd = { chat: null }; Object.keys(S.participants).forEach(id => { upd[`participants/${id}/spent`] = null; }); await DB.update(upd); }
   if (kind === "votes") await DB.remove("votes");
   if (kind === "groups") await DB.update({ assign: null, "state/excluded": null, "state/groupCount": null, "state/confirmed": false, "state/phase": "lobby", ...ROLE_RESET });
-  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, chat: null, anonNicks: null, favNums: null, state: { phase: "lobby", topics: S.state.topics || null } });
+  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, boards: null, votes: null, words: null, chat: null, anonNicks: null, favNums: null, state: { phase: "lobby", topics: S.state.topics || null, mode: S.state.mode || null } });
   toast("초기화했습니다.");
 }
 /* ---- 리허설 모드: 가상 참가자(봇)가 Gemini로 만든 내용으로 실제 화면을 채움 ----
@@ -2963,6 +3739,7 @@ async function rhClear() {
   Object.entries(S.words || {}).forEach(([k, w]) => { if (w && w.rh) upd["words/" + k] = null; });
   Object.entries(S.drafts || {}).forEach(([k, d]) => { if (d && d.rh) upd["drafts/" + k] = null; });
   Object.entries(S.shared || {}).forEach(([k, s]) => { if (s && s.rh) upd["shared/" + k] = null; });
+  Object.entries((await DB.get("boards").catch(() => null)) || {}).forEach(([k, b]) => Object.entries((b || {}).items || {}).forEach(([id, it]) => { if (it && (it.rh || ids.has(it.by))) upd[`boards/${k}/items/${id}`] = null; }));
   if (Object.keys(upd).length) await DB.update(upd);
   // 가상 참가자가 맡은 모둠 역할(모둠장·기록자·발표자)도 비움
   const lu = {};
@@ -3029,7 +3806,7 @@ async function rhRoles(onlyOne) {
   rhLog(`👑 역할 정하기 ${done}개 모둠`); return done;
 }
 const botLedGroups = () => { const r = []; for (let g = 1; g <= groupCount(); g++) { const l = recorderOf(g); if (l && S.participants[l].test) r.push(g); } return r; };
-const hasDraft = g => { const d = S.drafts["g" + g] || {}; return CATS.some(c => (d[c.key] || "").trim()); };
+const hasDraft = g => { if (boardMode()) return wbHas(g); const d = S.drafts["g" + g] || {}; return CATS.some(c => (d[c.key] || "").trim()); };
 async function rhDrafts(onlyOne) {
   let done = 0;
   for (const g of botLedGroups()) {
@@ -3038,6 +3815,7 @@ async function rhDrafts(onlyOne) {
 ${g}모둠 기록자가 모둠원들이 말로 나눈 토의 내용을 '모둠 결과물'로 정리한다. 항목: ${CATS.map(c => `${c.key}="${c.label}"`).join(", ")}. 항목별로 모둠이 토의했을 법한 실행 가능한 제안 2-4줄을 "- "로 시작하는 줄로 쓴다(각 줄 20-80자). 모둠마다 관점이 다르게. 존댓말 평서문 또는 명사형 종결.
 JSON만 출력: {${CATS.map(c => `"${c.key}":"- ...\\n- ..."`).join(",")}}`;
     const j = await rhAI(prompt, () => { const o = {}; CATS.forEach(c => o[c.key] = "- " + fbOp(c.key) + "\n- 다음 학기부터 시범 운영 후 평가합니다."); return o; });
+    if (boardMode()) { await rhBoard(g, j || {}); done++; if (onlyOne) break; continue; }
     for (const c of CATS) {
       const v = String((j || {})[c.key] || "").trim().slice(0, 5000); if (!v) continue;
       if (S.shared["g" + g] || phase() !== "discussion") break;
@@ -3048,6 +3826,29 @@ JSON만 출력: {${CATS.map(c => `"${c.key}":"- ...\\n- ..."`).join(",")}}`;
   }
   rhLog(`📝 모둠 결과물 ${done}개 작성`); return done;
 }
+// 리허설(화이트보드): 기록자 봇이 항목별 글상자를 쓰고, 모둠원 봇이 밑줄·동그라미를 실시간으로 그림
+async function rhBoard(g, j) {
+  const mem = membersOf(g).filter(id => S.participants[id].test), rec = recorderOf(g), path = id => `boards/g${g}/items/${id}`;
+  const cols = ["#c0392b", "#1e6fd9", "#2e8b57", "#8e44ad", "#d35400", "#16a085"];
+  for (let i = 0; i < CATS.length; i++) {
+    const c = CATS[i], v = String(j[c.key] || "").trim().slice(0, 1500); if (!v) continue;
+    if (S.shared["g" + g] || phase() !== "discussion") break;
+    const x = 70 + (i % 2) * 920, y = 60 + Math.floor(i / 2) * 560, col = cols[i % cols.length], by = rec || pickOne(mem);
+    await DB.set(path(wbId()), { t: "x", by, e: by, x, y, w: 820, s: 46, b: true, i: false, c: col, txt: c.label, z: now(), rh: true });
+    await rhWait(rnd2(600, 1400));
+    await DB.set(path(wbId()), { t: "x", by, e: by, x, y: y + 90, w: 820, s: 28, b: false, i: false, c: "#262626", txt: v, z: now(), rh: true });
+    const drawer = pickOne(mem), id = wbId(), pts = [];
+    for (let k = 0; k <= 24; k++) { const t = k / 24; pts.push(wbEnc(x + t * 360, y + 66 + Math.sin(t * 9) * 5, .45 + .3 * Math.sin(t * 3))); }
+    const pen = pickOne(["pencil", "fountain", "ball"]);
+    for (let k = 0; k < 4; k++) {   // 0.15초마다 이어 붙이기(사람이 그리는 것처럼)
+      const part = pts.slice(k * 6, k === 3 ? 25 : k * 6 + 6).join(" ");
+      if (!k) await DB.set(path(id), { t: "s", by: drawer, e: drawer, pen, c: col, w: 6, z: now(), rh: true, p: { 0: part } });
+      else await DB.set(`${path(id)}/p/${k}`, part);
+      await rhWait(150);
+    }
+    await rhWait(rnd2(1200, 2600));
+  }
+}
 async function rhSubmit() {
   if (phase() !== "discussion") { rhLog("토의 단계에서만 제출할 수 있습니다"); return 0; }
   let n = 0;
@@ -3055,7 +3856,7 @@ async function rhSubmit() {
     if (S.shared["g" + g] || !hasDraft(g)) continue;
     const dr = S.drafts["g" + g] || {}, d = {}; CATS.forEach(c => d[c.key] = (dr[c.key] || "").trim());
     const by = S.participants[recorderOf(g)].name;
-    await DB.set(`shared/g${g}`, { ...d, at: TS, by, rh: true });
+    await DB.set(`shared/g${g}`, boardMode() ? { board: true, at: TS, by, rh: true } : { ...d, at: TS, by, rh: true });
     n++; await rhWait(rnd2(1500, 4000));
   }
   rhLog(`📤 모둠 결과물 ${n}개 제출`); return n;
@@ -3167,7 +3968,8 @@ function resultRows() {
   const ids = Object.keys(S.participants).sort((a, b) => (+S.assign[a] || 999) - (+S.assign[b] || 999) || byJoin(a, b));
   ids.forEach(id => { const p = S.participants[id], g = +S.assign[id] || ""; const rl = g ? Object.keys(ROLES).filter(k => roleOf(k, g) === id).map(k => ROLES[k][2]).join("·") : ""; rows.push(["모둠원", g, g ? roomOf(g) : "", p.dept, p.name, rankFull(p.rank), "역할", rl]); });
   for (let g = 1; g <= groupCount(); g++) { const d = S.drafts["g" + g] || {}; CATS.forEach(c => { if ((d[c.key] || "").trim()) rows.push(["모둠 결과물(작성본)", g, roomOf(g), "", "", "", c.label, d[c.key]]); }); }
-  sharedGroups().forEach(g => { const s = S.shared["g" + g]; CATS.forEach(c => { if ((s[c.key] || "").trim()) rows.push(["전체 결과물(제출본)", g, roomOf(g), "", s.by || "", "", c.label, s[c.key]]); }); });
+  for (let g = 1; g <= groupCount(); g++) { const t = wbTexts(g); if (t.length) rows.push([(S.shared["g" + g] || {}).board ? "전체 결과물(화이트보드 제출본)" : "모둠 결과물(화이트보드)", g, roomOf(g), "", "", "", "화이트보드 글상자", t.join("\n\n")]); }
+  sharedGroups().forEach(g => { const s = S.shared["g" + g]; if (s.board) return; CATS.forEach(c => { if ((s[c.key] || "").trim()) rows.push(["전체 결과물(제출본)", g, roomOf(g), "", s.by || "", "", c.label, s[c.key]]); }); });
   tally().forEach(x => rows.push(["투표 결과", x.g, roomOf(x.g), "", "", "", `${x.rank}위`, `${x.score}점 (1등 ${x.n1}, 2등 ${x.n2}, 3등 ${x.n3})`]));
   const wc = wordCounts(); if (wc.length) rows.push(["워드클라우드", "", "", "", "", "", "답변(횟수)", wc.map(w => `${w.text}(${w.n})`).join(", ")]);
   return rows;
@@ -3178,7 +3980,7 @@ function printData() {
   const groups = [];
   for (let g = 1; g <= groupCount(); g++) {
     const sh = (S.shared || {})["g" + g], d = S.drafts["g" + g] || {}, src = sh || d;
-    const items = CATS.map(c => ({ label: c.label, text: String(src[c.key] || "").trim() }));
+    const items = sh && sh.board || (!sh && boardMode()) ? [{ label: "화이트보드 글상자", text: wbTexts(g).join("\n\n") }] : CATS.map(c => ({ label: c.label, text: String(src[c.key] || "").trim() }));
     const members = membersOf(g).map(id => { const rl = Object.keys(ROLES).filter(k => roleOf(k, g) === id).map(k => ROLES[k][2]).join("·"); return S.participants[id].name + (rl ? `(${rl})` : ""); });
     if (!items.some(x => x.text) && !members.length) continue;
     groups.push({ g, room: roomOf(g), submitted: !!sh, members, items, rank: rk[g] ? rk[g].rank : null, score: rk[g] ? rk[g].score : null });
@@ -3190,7 +3992,7 @@ function reportText() {
   const L = [`${C.title} 결과 보고`, `주제: ${C.theme}`, `저장 시각: ${new Date().toLocaleString("ko-KR")}`, `참석 ${Object.keys(S.participants).length}명 · ${groupCount()}개 모둠 · 투표 ${Object.keys(S.votes).length}명`, ""];
   const t = tally(); if (t.length) { L.push("■ 투표 결과"); t.forEach(x => L.push(`  ${x.rank}위 ${x.g}모둠 ${x.score}점 (1등 ${x.n1}, 2등 ${x.n2}, 3등 ${x.n3})`)); L.push(""); }
   L.push("■ 전체 결과물(모둠 제출본)");
-  sharedGroups().forEach(g => { const s = S.shared["g" + g]; L.push("", `[${g}모둠 · ${roomOf(g)}] 모둠원: ${membersOf(g).map(id => S.participants[id].name).join(", ")}`); CATS.forEach(c => { if (s[c.key]) L.push(`- ${c.label}`, s[c.key], ""); }); });
+  sharedGroups().forEach(g => { const s = S.shared["g" + g]; L.push("", `[${g}모둠 · ${roomOf(g)}] 모둠원: ${membersOf(g).map(id => S.participants[id].name).join(", ")}`); if (s.board) { L.push("- 화이트보드 글상자", wbTexts(g).join("\n\n") || "(글상자 없음)", ""); return; } CATS.forEach(c => { if (s[c.key]) L.push(`- ${c.label}`, s[c.key], ""); }); });
   return L.join("\n");
 }
 

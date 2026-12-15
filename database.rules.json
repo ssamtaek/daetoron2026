@@ -1,8 +1,9 @@
 // =====================================================================
-// 2026 교직원 대토론회 Realtime Database 보안 규칙 (2026-12-15 모둠 역할 반영판)
+// 2026 교직원 대토론회 Realtime Database 보안 규칙 (2026-12-15 모둠 역할 + 화이트보드 반영판)
 // - 관리자: admins/{uid} = true 로 등록된 구글 계정만(콘솔에서 직접 등록)
 // - 참가자: 익명 로그인 기기. participants/{pid}/uid 에 적힌 기기만 그 사람 데이터를 씀
 // - 모둠 역할: 모둠장(누구나 맡기·가져오기) → 기록자·발표자 지정. 모둠 결과물 작성·제출·회수는 기록자만
+// - 화이트보드 방식: 보드(boards)는 모둠원 모두 그리기·쓰기, 제출·회수는 기록자만(제출되면 보드 잠김)
 // - 쓰기는 기본 금지, 아래 항목별로만 허용(관리자는 행사 데이터 전체 쓰기 가능)
 // =====================================================================
 {
@@ -170,6 +171,37 @@
           "$g": {
             // 그 모둠의 현재 기록자만, 분임토의 단계에서만 제출·회수 가능(회수 정지 중에는 회수 불가)
             ".write": "auth != null && root.child('events').child($eventId).child('state').child('phase').val() === 'discussion' && (newData.exists() || root.child('events').child($eventId).child('state').child('withdrawLock').val() !== true) && root.child('events').child($eventId).child('participants').child(root.child('events').child($eventId).child('state').child('recorders').child($g).val()).child('uid').val() === auth.uid && 'g' + root.child('events').child($eventId).child('assign').child(root.child('events').child($eventId).child('state').child('recorders').child($g).val()).val() === $g"
+          }
+        },
+
+        // 화이트보드 방식(state/mode = 'board'): 모둠별 실시간 협업 보드
+        "boards": {
+          // 보드 보기(우리 모둠 편집 화면, 현황·전체 결과물·발표)
+          ".read": "auth != null",
+          "$g": {
+            // 획·글상자·그림 위치: 화이트보드 방식 · 분임토의 단계 · 그 모둠이 아직 제출하지 않았을 때, 그 모둠원 본인(e)만 쓸 수 있음(지우기는 del 표시로)
+            "items": {
+              "$id": {
+                ".write": "auth != null && root.child('events').child($eventId).child('state').child('phase').val() === 'discussion' && root.child('events').child($eventId).child('state').child('mode').val() === 'board' && !root.child('events').child($eventId).child('shared').child($g).exists() && root.child('events').child($eventId).child('participants').child(newData.child('e').val()).child('uid').val() === auth.uid && 'g' + root.child('events').child($eventId).child('assign').child(newData.child('e').val()).val() === $g",
+                // 종류(t)와 고친 분(e)은 꼭 있어야 함
+                ".validate": "newData.hasChildren(['t', 'e']) && newData.child('t').isString() && newData.child('t').val().length <= 2",
+                // 고친 분 참가자 id
+                "e": { ".validate": "newData.isString() && newData.val().length <= 40" },
+                // 글상자 글: 2000자 이하
+                "txt": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+                // 획 좌표 묶음: 묶음마다 20000자 이하
+                "p": { "$k": { ".validate": "newData.isString() && newData.val().length <= 20000" } },
+                // 그 밖의 값(색·굵기·위치·크기 등)은 짧은 글자·숫자·참거짓만
+                "$o": { ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 64)" }
+              }
+            },
+            // 그림 데이터(압축 JPEG): 같은 조건, 0.8MB 이하 data:image 만
+            "imgs": {
+              "$id": {
+                ".write": "auth != null && root.child('events').child($eventId).child('state').child('phase').val() === 'discussion' && root.child('events').child($eventId).child('state').child('mode').val() === 'board' && !root.child('events').child($eventId).child('shared').child($g).exists() && root.child('events').child($eventId).child('participants').child(newData.child('e').val()).child('uid').val() === auth.uid && 'g' + root.child('events').child($eventId).child('assign').child(newData.child('e').val()).val() === $g",
+                ".validate": "newData.hasChildren(['src', 'e']) && newData.child('src').isString() && newData.child('src').val().beginsWith('data:image/') && newData.child('src').val().length <= 800000 && newData.child('e').isString()"
+              }
+            }
           }
         },
 
