@@ -769,19 +769,17 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const app = $("#app");
-// 이름 표시 규칙(2026-12-11): 직급에 교장/교감/부장이 들어 있으면 교장선생님/교감선생님/부장님,
-// 그 외는 모두 '선생님'. 원래 직급이 선생님(교사)이 아닌 다른 말이면 괄호로 덧붙임: 선생님(주무관). 교과는 표시하지 않음.
-// 괄호 직급("선생님(주무관)")은 본인만 보는 곳(내 화면 위쪽 이름)과 관리자가 내려받는 결과 파일에만. 여럿이 보는 화면은 rankLabel(괄호 없음)
+// 호칭 규칙(2026-12-15): 교장선생님 / 교감선생님 / 선생님 세 가지만 씁니다(부장님·주무관 등 구분 없음). 교과는 표시하지 않음.
+// 명단의 원래 직급 값은 pid 계산에 그대로 쓰이므로 바꾸지 않고, 화면에 보일 때만 이 규칙으로 바꿉니다.
 function rankFull(rank) {
   const r = String(rank || "").trim();
   if (r.includes("교장")) return "교장선생님";
   if (r.includes("교감")) return "교감선생님";
-  if (r.includes("부장")) return "부장님";
-  return !r || r === "선생님" || r === "교사" ? "선생님" : `선생님(${r})`;
+  return "선생님";
 }
 const isHead = p => { const r = String((p || {}).rank || ""); return r.includes("교장") || r.includes("교감"); };
 // 교장·교감은 부서 없이 "이름 교장선생님", 나머지는 "부서 이름 직급"
-const rankLabel = rank => rankFull(rank).replace(/\(.*\)$/, "");
+const rankLabel = rankFull;
 const rankShort = rankLabel;
 const displayFull = p => p ? (isHead(p) ? [p.name, rankFull(p.rank)] : [p.dept, p.name, rankFull(p.rank)]).filter(Boolean).join(" ") : "";
 const displayShort = p => p ? (isHead(p) ? [p.name, rankShort(p.rank)] : [p.dept, p.name, rankShort(p.rank)]).filter(Boolean).join(" ") : "";
@@ -1090,7 +1088,26 @@ addEventListener("unhandledrejection", e => showErrBar(e.reason));
    ===================================================================== */
 const phase = () => S.state.phase || "lobby";
 const groupCount = () => +S.state.groupCount || 0;
-const roomOf = g => S.rooms["g" + g] || "교실 추후 안내";
+// 협의 장소: 교장실은 교장선생님이 들어 있는 모둠에만. 그 모둠은 언제나 교장실.
+// 이동교실 시트에서 교장실을 받은 모둠은 교장선생님 모둠의 원래 교실과 맞바꾸고, 교장선생님이 어느 모둠에도 없으면 남는 교실을 씁니다.
+const HEAD_ROOM = "교장실";
+const isHeadRoom = r => String(r || "").replace(/\s/g, "").includes(HEAD_ROOM);
+const baseRoom = g => String(S.rooms["g" + g] || "").trim();
+function principalGroup() {
+  const gc = groupCount();
+  for (const id in S.participants) { const g = +S.assign[id]; if (g >= 1 && g <= gc && String((S.participants[id] || {}).rank || "").includes("교장")) return g; }
+  return 0;
+}
+function roomOf(g) {
+  g = +g; const pg = principalGroup();
+  if (pg && g === pg) return Object.values(S.rooms || {}).find(isHeadRoom) || HEAD_ROOM;
+  const own = baseRoom(g);
+  if (!isHeadRoom(own)) return own || "교실 추후 안내";
+  if (pg && baseRoom(pg) && !isHeadRoom(baseRoom(pg))) return baseRoom(pg);
+  const gc = groupCount(), used = new Set(); for (let i = 1; i <= gc; i++) used.add(baseRoom(i));
+  const spare = Object.keys(S.rooms || {}).map(k => +k.slice(1)).filter(n => n > gc).sort((a, b) => a - b).map(baseRoom).find(r => r && !isHeadRoom(r) && !used.has(r));
+  return spare || "교실 추후 안내";
+}
 const byJoin = (a, b) => ((S.participants[a] || {}).joinedAt || 0) - ((S.participants[b] || {}).joinedAt || 0);
 const membersOf = g => Object.keys(S.participants).filter(id => +S.assign[id] === +g).sort(byJoin);
 // 오른쪽 날개(이름 없음): 제비뽑기 후 관리자가 모둠에서 뺀 분(state/excluded/{pid}=true). 다시 뽑기·늦은 입장 자동 배치에서도 빠짐
@@ -1269,7 +1286,6 @@ function renderEntry() {
     body = `<div class="card"><div class="step">직접 입력</div><h3>소속과 성함을 입력해 주세요</h3>
       <label class="lb">부서</label><input class="inp" id="eDept" value="${esc(E.dept || "")}" placeholder="예: 교육연구부">
       <label class="lb">성명 *</label><input class="inp" id="eName" placeholder="예: 홍길동">
-      <label class="lb">직급</label><input class="inp" id="eRank" placeholder="예: 선생님, 부장님, 주무관">
       <div style="margin-top:16px"><button class="btn big" id="eNext">다음</button></div>
       <div style="text-align:center;margin-top:8px"><button class="link" data-back="1">← 처음으로</button></div></div>`;
   } else if (E.step === 3) {
@@ -1293,7 +1309,7 @@ function renderEntry() {
     else if (t.dataset.back) { S.entry = { step: 1 }; renderEntry(); }
     else if (t.dataset.pi) { S.entry = { step: 3, dept: S.entry.dept, person: { ...S.roster[+t.dataset.pi] } }; renderEntry(); scrollInnerTop(); }
     else if (t.id === "eNext") {
-      const p = { dept: $("#eDept").value.trim() || "기타", name: $("#eName").value.trim(), rank: $("#eRank").value.trim(), subject: "", guest: true };
+      const p = { dept: $("#eDept").value.trim() || "기타", name: $("#eName").value.trim(), rank: "", subject: "", guest: true };
       if (!p.name) { toast("성함을 입력해 주세요."); return; }
       S.entry = { step: 3, person: p }; renderEntry();
     } else if (t.id === "eJoin") {
@@ -1354,7 +1370,7 @@ function entryState(pid) {
 }
 function nameBtnInner(p, pid) {
   const es = entryState(pid);
-  return `${es ? `<span class="nm-st">${es[1]}</span>` : ""}<b>${esc(p.name)}${picon(pid)}</b><span class="nm-sub">${esc(rankShort(p.rank))}</span>`;
+  return `${es ? `<span class="nm-st">${es[1]}</span>` : ""}<b>${esc(p.name)}${picon(pid)}</b>`;
 }
 function nameBtnHTML(p) {
   const pid = rosterPid(p), es = entryState(pid);
@@ -2507,7 +2523,7 @@ function playDraw(groups) {
   const per = Math.max(110, Math.min(600, 14000 / Math.max(1, order.length)));
   let skip = false, i = 0;
   const drum = $("#drum", ov);
-  // 이름 칩: 부서는 색 배지(교장·교감은 부서 없음), 직급은 괄호 없이 교장선생님/교감선생님/부장님/선생님
+  // 이름 칩: 부서는 색 배지(교장·교감은 부서 없음), 호칭은 교장선생님/교감선생님/선생님
   const place = (gi, id) => { const p = who(id); if (!p) return; const s = document.createElement("span"); s.className = "nm";
     s.innerHTML = `${p.dept && !isHead(p) ? `<i class="dpt" style="background:${deptColor(p.dept)}">${esc(p.dept)}</i>` : ""}${esc(p.name)} ${esc(rankShort(p.rank))}`; $("#db" + gi, ov).appendChild(s); };
   const finish = () => { drum.textContent = "🎉 편성 완료!"; $("#dSkip", ov).classList.add("hidden"); $("#dDone", ov).classList.remove("hidden"); };
@@ -2529,7 +2545,7 @@ function playDraw(groups) {
 function groupStats(ids) {
   const P = ids.map(id => S.participants[id] || {});
   const uniq = k => new Set(P.map(p => p[k]).filter(Boolean)).size;
-  return `부서 ${uniq("dept")}종 · 직급 ${new Set(P.map(p => rankLabel(p.rank))).size}종`;
+  return `부서 ${uniq("dept")}종`;
 }
 function aGroups(body) {
   const g = groupCount(), ph = phase();
