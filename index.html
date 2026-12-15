@@ -367,6 +367,11 @@ a.btn{text-decoration:none;display:inline-block}
 .cv-subimg{display:block;max-width:100%;border:2px solid var(--ink);border-radius:8px;cursor:zoom-in;background:#fff}
 .present-img{display:block;max-width:100%;max-height:calc(100dvh - 330px);margin:6px auto 12px;border:3px solid var(--ink);border-radius:10px;cursor:zoom-in;background:#fff}
 /* 발표 탭(모둠 결과 발표): 둥근 원판 + 본문 */
+/* 발표 화면 글꼴: Apple SD Gothic Neo (맥·아이폰은 기본 설치, 다른 컴퓨터는 글꼴을 설치해야 적용. 글꼴 파일은 저장소에 두지 않음) */
+@font-face{font-family:"PVSD";font-weight:100 600;src:local("AppleSDGothicNeo-Medium"),local("Apple SD Gothic Neo Medium"),local("AppleSDGothicNeoM00"),local("AppleSDGothicNeoM")}
+@font-face{font-family:"PVSD";font-weight:700 900;src:local("AppleSDGothicNeo-Bold"),local("Apple SD Gothic Neo Bold"),local("AppleSDGothicNeoB00"),local("AppleSDGothicNeoB")}
+.pv,.pv button{font-family:"PVSD","Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",sans-serif}
+.pv .pv-hub-n{font-family:"PVSD","Apple SD Gothic Neo","Pretendard",sans-serif;font-weight:900;line-height:1}
 .abody.pv-body{display:flex;flex-direction:column;padding:16px 26px 14px;overflow:hidden}
 .pv{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 .pv-top{display:flex;align-items:center;gap:10px;min-height:40px}
@@ -384,6 +389,19 @@ a.btn{text-decoration:none;display:inline-block}
 .pv-tadj{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:#fff;font:inherit;font-weight:900;font-size:16px;line-height:1;cursor:pointer;color:var(--ink);padding:0}
 html.pres-on .pv-tset{display:none}
 .pv-main{flex:1;min-height:0;display:flex;align-items:center;gap:44px;--W:420px}
+/* 노트북·프로젝터: 원판을 왼쪽 가장자리에 반쯤 집어넣어 오른쪽 반만 보이게(가운데 글씨는 보이는 쪽으로) */
+.pv-main:not(.stack){overflow:hidden;margin-left:-26px}
+.pv-main:not(.stack) .pv-wheel{margin-left:calc(var(--W) * -.5)}
+.pv-main:not(.stack) .pv-hub{width:calc(var(--W) * .5);height:calc(var(--W) * .5);justify-content:flex-end}
+.pv-main:not(.stack) .pv-hub-in{width:50%;box-sizing:border-box;padding:0 calc(var(--W) * .02) 0 calc(var(--W) * .045)}
+.pv-main:not(.stack) .pv-hub-n{font-size:calc(var(--W) * .085)}
+.pv-main:not(.stack) .pv-hub-r{font-size:calc(var(--W) * .028)}
+.pv-main:not(.stack) .pv-hub-l{font-size:calc(var(--W) * .03);white-space:normal}
+.pv-main:not(.stack) .pv-node{width:calc(var(--W) * .17);height:calc(var(--W) * .17);margin:calc(var(--W) * -.085) 0 0 calc(var(--W) * -.085);transform:rotate(var(--a)) translateX(calc(var(--W) * .4)) rotate(calc(-1 * var(--a)))}
+.pv-main:not(.stack) .pv-track{inset:10%}
+.pv-main:not(.stack) .pv-lab b{font-size:calc(var(--W) * .055)}
+.pv-main:not(.stack) .pv-lab span{font-size:calc(var(--W) * .025)}
+.pv-main:not(.stack) .pv-node.on .pv-lab{scale:1.3}
 .pv-main.stack{flex:none;flex-direction:column;gap:18px;align-items:stretch}
 .pv:has(.pv-main.stack){flex:none}
 .pv-wheel{position:relative;flex:0 0 auto;width:var(--W);height:var(--W);align-self:center}
@@ -2863,7 +2881,7 @@ function pvSize() {
   const m = $("#pvMain"); if (!m) return;
   const w = m.clientWidth, h = m.clientHeight, stack = w < 760;
   m.classList.toggle("stack", stack);
-  const W = stack ? Math.max(200, Math.min(w * .8, 300)) : Math.max(260, Math.min(h - 8, w * .42, 640));
+  const W = stack ? Math.max(200, Math.min(w * .8, 300)) : Math.max(320, Math.min(h * 1.25, w * .6, 1000));
   m.style.setProperty("--W", W.toFixed(0) + "px");
   if (!stack) $$(".pv-text", m).forEach(pvFit);
 }
