@@ -4,7 +4,9 @@
  *  1) 명단·이동교실 시트를 웹앱에 JSON으로 제공 (doGet)
  *  2) Gemini 무료 API로 모둠 의견 AI 정리 (doPost, action=ai)  ※ API 키는 이 스크립트 안에만 보관되어 화면에 노출되지 않습니다.
  *  3) 결과를 새 시트 탭에 저장 (doPost, action=saveResults)
- *  4) 접속 비밀번호 잠금 (doPost, action=devUnlock / devCheck): 비밀번호가 맞으면 기기별 임시키를 발급해 '기기' 탭에 기록
+ *  4) 기기 임시키 (doPost, action=devCheck / devUnlock): 2026-12-16부터 참가자는 비밀번호 없이 들어오고 임시키가 자동 발급됩니다(OPEN_ENTRY).
+ *     비밀번호(APP_PASSWORD)로 받은 임시키(관리자 기기)만 명단 '비고' 표시(편성제외)를 함께 받습니다.
+ *  5) 본인 확인 (doPost, action=chk): 명단 '비고'가 '불참'인 분인지 그 한 사람만 알려 줍니다.
  *
  * 처음 한 번: 상단 함수 선택에서 setup 을 골라 [실행] → 권한 허용 → '명단', '이동교실' 탭이 만들어집니다.
  * Gemini 키: [프로젝트 설정(톱니바퀴)] > [스크립트 속성] > 속성 GEMINI_API_KEY / 값 = 발급받은 키
@@ -12,9 +14,12 @@
  *   '기기' 탭의 줄을 지우면 그 기기는 다음 접속 때 비밀번호를 다시 물어봅니다.
  */
 
-const ROSTER_SHEET = '명단';      // 열: 부서 | 직급 | 성명 (교과 열은 쓰지 않음)
+const ROSTER_SHEET = '명단';      // 열: 부서 | 직급 | 성명 | 비고(선택) (교과 열은 쓰지 않음)
+//   비고 열: '편성제외' = 모둠 편성에서 빠짐, '불참' = 그 성함으로 접속하면 본인 확인 창을 한 번 띄움
+//   (이 표시는 비밀번호를 통과한 기기에만 명단과 함께 전달되고 Firebase·GitHub 에는 남지 않습니다)
 const ROOM_SHEET = '이동교실';     // 열: 모둠 | 교실
 const DEVICE_SHEET = '기기';       // 열: 임시키 | 발급 시각 | 마지막 접속 | 기기 정보 (자동 생성)
+const OPEN_ENTRY = true;          // true: 비밀번호 입력 없이 입장(임시키 자동 발급). false: 예전처럼 비밀번호 화면
 const LOCK_MAX_FAILS = 50;         // 10분 동안 비밀번호를 이만큼 틀리면 10분간 입력을 막음
 // 무료로 쓸 수 있는 Gemini 모델 후보(위에서부터 시도). 모델 이름이 바뀌어도 아래 자동 탐색이 대신 찾습니다.
 // 특정 모델을 쓰고 싶으면 스크립트 속성 GEMINI_MODEL 에 모델 이름을 넣으세요.
@@ -25,8 +30,13 @@ function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'data';
   try {
     if (action === 'data') {
-      if (appPassword_() && !devFind_(String(e.parameter.dev || ''))) return json_({ ok: false, denied: true, error: '접근 권한이 없습니다.' });
-      return json_(Object.assign({ ok: true }, readData_()));
+      const row = devFind_(String(e.parameter.dev || ''));
+      if (appPassword_() && !row) return json_({ ok: false, denied: true, error: '접근 권한이 없습니다.' });
+      const d = readData_();
+      // '비고' 표시(편성제외)는 비밀번호로 등록한 기기(관리자)에만
+      const full = !appPassword_() || (row && devKind_(row) !== '자동');
+      const roster = d.roster.map(function (p) { const q = { subject: p.subject, dept: p.dept, rank: p.rank, name: p.name }; if (full && p.out) q.out = true; return q; });
+      return json_({ ok: true, roster: roster, rooms: d.rooms, full: !!full });
     }
     if (action === 'ping') return json_({ ok: true, time: new Date().toISOString() });
     return json_({ ok: false, error: '알 수 없는 요청: ' + action });
@@ -43,6 +53,7 @@ function doPost(e) {
     if (token && body.token !== token) return json_({ ok: false, error: '토큰이 맞지 않습니다.' });
     if (body.action === 'devCheck') return json_(devCheck_(body));
     if (body.action === 'devUnlock') return json_(devUnlock_(body));
+    if (body.action === 'chk') return json_(chk_(body));
     if (body.action === 'ai') return json_(ai_(body));
     if (body.action === 'saveResults') return json_(saveResults_(body));
     return json_({ ok: false, error: '알 수 없는 요청' });
@@ -70,23 +81,37 @@ function devFind_(tok) {
   for (let i = 0; i < v.length; i++) if (String(v[i][0]) === tok) return i + 2;
   return 0;
 }
+function devKind_(row) { return String(devSheet_().getRange(row, 5).getValue() || ''); }
 function devCheck_(body) {
   if (!appPassword_()) return { ok: true, nolock: true };
   const row = devFind_(String(body.dev || ''));
-  if (!row) return { ok: false, invalid: true };
-  devSheet_().getRange(row, 3).setValue(new Date());
-  return { ok: true };
+  if (row) { devSheet_().getRange(row, 3).setValue(new Date()); return { ok: true }; }
+  if (!OPEN_ENTRY) return { ok: false, invalid: true };
+  // 비밀번호 없이 입장: 임시키를 자동 발급('기기' 탭 5번째 칸에 '자동')
+  const tok = newTok_();
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { const sh = devSheet_(); if (!sh.getRange(1, 5).getValue()) sh.getRange(1, 5).setValue('발급'); sh.appendRow([tok, new Date(), new Date(), String(body.ua || '').slice(0, 300), '자동']); } finally { lock.releaseLock(); }
+  return { ok: true, token: tok };
 }
+function newTok_() { return Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); }
 function devUnlock_(body) {
   const pw = appPassword_();
   if (!pw) return { ok: true, nolock: true };
   const cache = CacheService.getScriptCache(), fails = parseInt(cache.get('lockFails') || '0', 10);
   if (fails >= LOCK_MAX_FAILS) return { ok: false, blocked: true };
   if (String(body.pw || '').trim() !== pw) { cache.put('lockFails', String(fails + 1), 600); return { ok: false, wrong: true }; }
-  const tok = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  const tok = newTok_();
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
-  try { devSheet_().appendRow([tok, new Date(), new Date(), String(body.ua || '').slice(0, 300)]); } finally { lock.releaseLock(); }
+  try { devSheet_().appendRow([tok, new Date(), new Date(), String(body.ua || '').slice(0, 300), '비밀번호']); } finally { lock.releaseLock(); }
   return { ok: true, token: tok };
+}
+
+// 본인 확인: 보낸 한 분이 명단 '비고'가 '불참'인 분인지만 알려 줌(명단 전체 표시는 보내지 않음)
+function chk_(body) {
+  if (appPassword_() && !devFind_(String(body.dev || ''))) return { ok: false, denied: true };
+  const nm = String(body.name || '').trim(), dp = String(body.dept || '').trim(), rk = String(body.rank || '').trim();
+  const hit = readData_().roster.some(function (p) { return p.chk && p.name === nm && p.dept === dp && p.rank === rk; });
+  return { ok: true, chk: hit };
 }
 
 function json_(obj) {
@@ -105,15 +130,19 @@ function readData_() {
   const v = sh.getDataRange().getDisplayValues();
   const head = (v.shift() || []).map(function (s) { return String(s).trim(); });
   const idx = function (name) { return head.indexOf(name); };
-  const iS = idx('교과'), iD = idx('부서'), iR = idx('직급'), iN = idx('성명');
+  const iS = idx('교과'), iD = idx('부서'), iR = idx('직급'), iN = idx('성명'), iT = idx('비고');
   if (iN < 0) throw new Error("'명단' 탭 첫 줄에 '성명' 열이 필요합니다.");
   const roster = v.map(function (r) {
-    return {
+    const p = {
       subject: iS >= 0 ? String(r[iS]).trim() : '',
       dept: iD >= 0 ? String(r[iD]).trim() : '',
       rank: iR >= 0 ? String(r[iR]).trim() : '',
       name: String(r[iN]).trim()
     };
+    const note = iT >= 0 ? String(r[iT]).replace(/\s/g, '') : '';
+    if (/제외/.test(note)) p.out = true;      // 모둠 편성 제외
+    else if (/불참/.test(note)) p.chk = true; // 접속 때 본인 확인
+    return p;
   }).filter(function (p) { return p.name; });
 
   const rooms = [];
