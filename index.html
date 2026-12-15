@@ -367,11 +367,11 @@ a.btn{text-decoration:none;display:inline-block}
 .cv-subimg{display:block;max-width:100%;border:2px solid var(--ink);border-radius:8px;cursor:zoom-in;background:#fff}
 .present-img{display:block;max-width:100%;max-height:calc(100dvh - 330px);margin:6px auto 12px;border:3px solid var(--ink);border-radius:10px;cursor:zoom-in;background:#fff}
 /* 발표 탭(모둠 결과 발표): 둥근 원판 + 본문 */
-/* 발표 화면 글꼴: Apple SD Gothic Neo (맥·아이폰은 기본 설치, 다른 컴퓨터는 글꼴을 설치해야 적용. 글꼴 파일은 저장소에 두지 않음) */
-@font-face{font-family:"PVSD";font-weight:100 600;src:local("AppleSDGothicNeo-Medium"),local("Apple SD Gothic Neo Medium"),local("AppleSDGothicNeoM00"),local("AppleSDGothicNeoM")}
-@font-face{font-family:"PVSD";font-weight:700 900;src:local("AppleSDGothicNeo-Bold"),local("Apple SD Gothic Neo Bold"),local("AppleSDGothicNeoB00"),local("AppleSDGothicNeoB")}
-.pv,.pv button{font-family:"PVSD","Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",sans-serif}
-.pv .pv-hub-n{font-family:"PVSD","Apple SD Gothic Neo","Pretendard",sans-serif;font-weight:900;line-height:1}
+/* 발표 화면 글꼴: Pretendard(웹폰트, 설치 없이 모든 기기 동일) · 본문 Medium(500), 제목·강조 Bold(700) */
+.pv,.pv button{font-family:"Pretendard","Malgun Gothic","Noto Sans KR",sans-serif}
+.pv .pv-text{font-weight:500}
+.pv .pv-kick{font-weight:700}
+.pv .pv-hub-n{font-family:"Pretendard",sans-serif;font-weight:700;line-height:1}
 .abody.pv-body{display:flex;flex-direction:column;padding:16px 26px 14px;overflow:hidden}
 .pv{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 .pv-top{display:flex;align-items:center;gap:10px;min-height:40px}
