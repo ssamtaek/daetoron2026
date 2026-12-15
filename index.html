@@ -81,8 +81,12 @@ window.CONFIG = {
     { time: "14:20-14:35", title: "전체 모임(OT): 교장선생님 인사말 · 모둠 편성", who: "교장선생님", place: "1층 시청각실" },
     { time: "14:35-14:45", title: "전체 모임(OT): 학교평가 결과 보고서 내용 분석", who: "교육연구부장", place: "1층 시청각실" },
     { time: "14:45-15:30", title: "모둠 토의: 교육공동체별 논의 안건 제안 및 협의", who: "각 모둠", place: "모둠" },
-    { time: "15:40-16:30", title: "전체 토의: 모둠 결과 발표 · 최우수 현장 투표 · 기타 토의(급식지도 관련 논의)", who: "교육연구부장", place: "1층 시청각실" }
+    { time: "15:40-16:05", title: "전체 토의: 모둠 결과 발표", who: "각 모둠 조장", place: "1층 시청각실" },
+    { time: "16:05-16:15", title: "전체 토의: 최우수 현장 투표 · 결과 발표", who: "교육연구부장", place: "1층 시청각실" },
+    { time: "16:15-16:30", title: "전체 토의: 기타 토의(급식지도 관련 논의)", who: "교육연구부장", place: "1층 시청각실" }
   ],
+  // 7-1-1) 관리자 '발표' 탭: 모둠당 발표 시간(초). 오른쪽 위 시계가 거꾸로 셉니다. 0이면 시계를 숨깁니다.
+  present: { sec: 120 },
 
   // 7-2) 제작 정보: 모든 화면 맨 아래 갈색 띠에 "created by ..." 표시, 제목 배지 3번 누르면 팝업에 tools 전체 표시
   //      웹앱을 만드는 데 쓴 프로그램만 적습니다. 새로 쓰게 되면 tools에 한 줄 추가하세요.
@@ -361,6 +365,71 @@ a.btn{text-decoration:none;display:inline-block}
 #cvPickBox.hidden{display:none}
 .cv-subimg{display:block;max-width:100%;border:2px solid var(--ink);border-radius:8px;cursor:zoom-in;background:#fff}
 .present-img{display:block;max-width:100%;max-height:calc(100dvh - 330px);margin:6px auto 12px;border:3px solid var(--ink);border-radius:10px;cursor:zoom-in;background:#fff}
+/* 발표 탭(모둠 결과 발표): 둥근 원판 + 본문 */
+.abody.pv-body{display:flex;flex-direction:column;padding:16px 26px 14px;overflow:hidden}
+.pv{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.pv-top{display:flex;align-items:center;gap:10px;min-height:40px}
+.pv-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pv-chips button{border:2px solid var(--line);background:#fff;color:var(--sub);font:inherit;font-weight:800;font-size:14px;padding:4px 11px;border-radius:999px;cursor:pointer;transition:all .3s}
+.pv-chips button.done{background:var(--pri-l);border-color:var(--pri-l);color:var(--pri)}
+.pv-chips button.on{background:var(--board);border-color:var(--ink);color:#fff;transform:scale(1.08)}
+#pvBoard.on{background:var(--pri);color:#fff}
+.pv-timer{white-space:nowrap;font:inherit;font-weight:900;font-size:24px;font-variant-numeric:tabular-nums;background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:3px 16px;cursor:pointer;color:var(--ink);min-width:112px}
+.pv-timer.warn{background:#fff4cf;border-color:var(--warn)}
+.pv-timer.over{background:#fde3e0;border-color:var(--away);color:var(--away)}
+.pv-main{flex:1;min-height:0;display:flex;align-items:center;gap:44px;--W:420px}
+.pv-main.stack{flex:none;flex-direction:column;gap:18px;align-items:stretch}
+.pv:has(.pv-main.stack){flex:none}
+.pv-wheel{position:relative;flex:0 0 auto;width:var(--W);height:var(--W);align-self:center}
+.pv-track{position:absolute;inset:11%;border-radius:50%;border:3px dashed var(--sage)}
+.pv-ring{position:absolute;inset:0;transition:transform .95s cubic-bezier(.55,-.12,.25,1.12)}
+.pv-node{position:absolute;left:50%;top:50%;width:calc(var(--W) * .23);height:calc(var(--W) * .23);margin:calc(var(--W) * -.115) 0 0 calc(var(--W) * -.115);transform:rotate(var(--a)) translateX(calc(var(--W) * .39)) rotate(calc(-1 * var(--a)));cursor:pointer}
+.pv-lab{width:100%;height:100%;border-radius:50%;background:#fff;border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.18);transition:transform .95s cubic-bezier(.55,-.12,.25,1.12),background .45s,box-shadow .45s,scale .45s,opacity .45s}
+.pv-lab b{font-size:calc(var(--W) * .068);line-height:1;color:var(--board-d)}
+.pv-lab span{font-size:calc(var(--W) * .029);font-weight:800;line-height:1.2;margin-top:3px;white-space:pre-line;color:var(--ink);padding:0 6px;word-break:keep-all}
+.pv-wheel.cv .pv-lab b{font-size:calc(var(--W) * .075)}
+.pv-wheel.cv .pv-lab span{font-size:calc(var(--W) * .03)}
+.pv-node.empty .pv-lab{border-color:#b9b4a6;box-shadow:none}.pv-node.empty .pv-lab b,.pv-node.empty .pv-lab span{color:#b9b4a6}
+.pv-node.on .pv-lab{background:#ffd84d;scale:1.24;box-shadow:0 0 0 7px rgba(255,216,77,.35),0 6px 0 rgba(0,0,0,.22);opacity:1}
+.pv-hub{position:absolute;left:50%;top:50%;width:calc(var(--W) * .45);height:calc(var(--W) * .45);transform:translate(-50%,-50%);border-radius:50%;background:var(--board);border:4px solid var(--ink);box-shadow:inset 0 0 0 7px var(--board-d),inset 0 0 0 9px rgba(255,255,255,.25),0 6px 0 rgba(0,0,0,.2);color:#fff;display:flex;align-items:center;justify-content:center;perspective:600px}
+.pv-hub-in{text-align:center;padding:0 10px}
+.pv-hub-in.flip{animation:pvFlip .9s cubic-bezier(.3,1.4,.5,1) .35s both}
+.pv-hub-n{font-family:var(--chalk);font-size:calc(var(--W) * .2);line-height:.9}
+.pv-hub-n small{font-size:.42em;margin-left:2px}
+.pv-hub-r{font-size:calc(var(--W) * .033);font-weight:700;opacity:.85;margin-top:4px}
+.pv-hub-l{font-size:calc(var(--W) * .036);font-weight:800;margin-top:4px;color:#ffe48a;white-space:nowrap}
+.pv-hub-l .picon{width:1em;height:1em;vertical-align:-.12em;margin-left:3px;background:#fff;border-radius:4px}
+@keyframes pvFlip{0%{transform:rotateY(90deg) scale(.7);opacity:0}100%{transform:none;opacity:1}}
+.pv-panel{flex:1;min-width:0;height:100%;display:flex;align-items:stretch;position:relative}
+.pv-main:not(.stack) .pv-panel::before{content:"";position:absolute;left:-30px;top:50%;margin-top:-16px;border:16px solid transparent;border-right:22px solid var(--ink);border-left:0}
+.pv-main.stack .pv-panel{flex:none;height:auto;min-height:260px}
+.pv-card{flex:1;min-width:0;background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 rgba(0,0,0,.16);padding:24px 34px 26px;display:flex;flex-direction:column;min-height:0}
+.pv-card.in-next{animation:pvInN .7s cubic-bezier(.2,1,.3,1) .25s both}
+.pv-card.in-prev{animation:pvInP .7s cubic-bezier(.2,1,.3,1) .25s both}
+.pv-card.late{animation-delay:.75s}
+@keyframes pvInN{from{opacity:0;transform:translateY(34px) rotate(1.2deg)}to{opacity:1;transform:none}}
+@keyframes pvInP{from{opacity:0;transform:translateY(-34px) rotate(-1.2deg)}to{opacity:1;transform:none}}
+.pv-kick{display:flex;align-items:center;gap:12px;font-size:32px;font-weight:900;color:var(--pri-d);padding-bottom:12px;margin-bottom:14px;border-bottom:3px dashed var(--line)}
+.pv-no{flex:0 0 auto;width:48px;height:48px;border-radius:50%;background:#ffd84d;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--ink)}
+.pv-text{flex:1;min-height:0;overflow-y:auto;font-size:40px;line-height:1.55;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.pv-text p{margin:0 0 .45em}
+.pv-text p.li{display:flex;gap:.45em}
+.pv-text p.li i{flex:0 0 auto;font-style:normal;font-weight:900;color:var(--acc-d);min-width:.55em}
+.pv-text p.li i:empty::before{content:"";display:inline-block;width:.34em;height:.34em;border-radius:50%;background:var(--acc);vertical-align:.18em}
+.pv-none{display:flex;align-items:center;justify-content:center;color:var(--off)}
+.pv-cv{padding:14px}
+.pv-imgbox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.pv-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;cursor:zoom-in}
+.pv-main.stack .pv-img{max-height:60vh}
+.pv-frame{flex:1;min-height:320px;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
+.pv-frame iframe{width:100%;height:100%;border:0}
+.pv-nav{display:flex;align-items:center;justify-content:flex-end;gap:12px;font-weight:800;color:var(--sub);font-size:15px}
+.pv-arr{width:42px;height:42px;border-radius:50%;border:2.5px solid var(--ink);background:#fff;font-size:16px;cursor:pointer;color:var(--ink)}
+.pv-arr:disabled{opacity:.3;cursor:default}
+html.pres-on .pv-arr{visibility:hidden}
+.ui-phone .abody.pv-body{padding:12px 10px;overflow-y:auto}
+.ui-phone .pv-card{padding:16px 18px}.ui-phone .pv-kick{font-size:22px}.ui-phone .pv-text{font-size:19px}
+.pv-main.stack .pv-text{font-size:22px;overflow:visible}
 .bigimg{position:fixed;inset:0;z-index:9500;background:rgba(20,28,24,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
 .bigimg h3{color:#fff;margin:0 0 12px;font-size:26px}.bigimg img{max-width:96vw;max-height:86vh;background:#fff;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .bigimg-x{position:absolute;right:16px;top:12px;border:0;background:#fff;border-radius:999px;width:40px;height:40px;font-size:18px}
@@ -1418,7 +1487,7 @@ let phoneKey = "";
 // 오프라인 모드(state/offline): 시트 명단 전체로 모둠 편성, 조장만 기기로 결과물 작성·제출, 투표는 QR로 접속해 점수만.
 // 아이스브레이킹(워드클라우드·채팅), 좋아하는 숫자, 개인 의견은 쓰지 않음.
 const offline = () => !!(S.state && S.state.offline);
-function defaultTab(ph) { return ph === "voting" ? "vote" : offline() ? "group" : "mine"; }
+function defaultTab(ph) { return ph === "voting" ? "vote" : ph === "present" ? "shared" : offline() ? "group" : "mine"; }
 function renderPhone() {
   const me = S.pid && S.participants[S.pid];
   if (!me) {
@@ -1460,13 +1529,13 @@ function buildPhone() {
   if (ph === "lobby") buildLobby(body);
   else if (ph === "grouping") body.innerHTML = `<div class="card big-center"><div class="emo">🎲</div><h2>모둠 편성 중입니다</h2></div>`;
   else if (ph === "results") body.innerHTML = groupBanner(g) + `<div class="card big-center"><div class="emo">🏆</div><h2>투표가 마감되었습니다</h2></div>`;
-  else if (ph === "discussion" || ph === "voting") {
+  else if (ph === "discussion" || ph === "present" || ph === "voting") {
     if (!g && ph === "discussion") { body.innerHTML = `<div class="card big-center"><div class="emo">⏳</div><h2>모둠 배정을 기다리는 중입니다</h2></div>`; return; }
-    const tabs = (ph === "voting" ? [["vote", "투표하기"], ["shared", "전체 결과물"], ["mine", "내 의견"]] : [["mine", "내 의견"], ["group", "모둠 결과물"], ["status", "현황"]]).filter(([k]) => !(offline() && k === "mine"));
+    const tabs = (ph === "voting" ? [["vote", "투표하기"], ["shared", "전체 결과물"], ["mine", "내 의견"]] : ph === "present" ? [["shared", "전체 결과물"], ["mine", "내 의견"]] : [["mine", "내 의견"], ["group", "모둠 결과물"], ["status", "현황"]]).filter(([k]) => !(offline() && k === "mine"));
     body.innerHTML = groupBanner(g) + `<div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="tbody"></div>`;
     $$(".tabs button", body).forEach(b => b.onclick = () => { S.tab = b.dataset.tab; renderPhone(); scrollInnerTop(); });
     const tb = $("#tbody");
-    if (S.tab === "mine") buildMine(tb, ph === "voting");
+    if (S.tab === "mine") buildMine(tb, ph !== "discussion");
     else if (S.tab === "group") buildGroup(tb, g);
     else if (S.tab === "shared") tb.innerHTML = `<div id="sharedList"></div>`;
     else if (S.tab === "status") tb.innerHTML = `<div id="statusList"></div>`;
@@ -1838,7 +1907,7 @@ function patchLobby() {
 /* ---- 내 의견 ---- */
 const saveMine = {};
 function buildMine(tb, readonly) {
-  tb.innerHTML = (readonly ? `<p class="muted small" style="margin:0 0 10px">투표 중에는 읽기만 하실 수 있습니다.</p>` : "") + `<div class="cgrid">` +
+  tb.innerHTML = (readonly ? `<p class="muted small" style="margin:0 0 10px">${phase() === "present" ? "발표" : "투표"} 중에는 읽기만 하실 수 있습니다.</p>` : "") + `<div class="cgrid">` +
     CATS.map((c, i) => `<div class="card"><div class="cat-label"><span class="no">${i + 1}</span>${esc(c.label)}</div>
       <textarea class="inp" data-mine="${c.key}" ${readonly ? "readonly" : ""}></textarea><div class="save-st" id="st-${c.key}"></div></div>`).join("") + `</div>
     ${readonly ? "" : `<div class="final-note">📌 <b>이곳은 개인 의견을 적으시는 곳입니다.</b> 최종 결과물은 여기서 제출하지 않으며, <b>조장님</b>께서 <b>'모둠 결과물'</b> 탭에서 모둠원 의견을 모아 작성·제출하십니다.</div>`}`;
@@ -2196,8 +2265,8 @@ async function submitVote() {
 /* =====================================================================
    관리자 화면
    ===================================================================== */
-const ATABS = [["people", "참석자"], ["cloud", "워드클라우드"], ["groups", "모둠 편성"], ["live", "실시간 현황"], ["shared", "전체결과물"], ["vote", "투표·결과"], ["topics", "주제 추가"], ["settings", "설정"]];
-const PHASES = [["lobby", "① 입장·워드클라우드"], ["grouping", "② 모둠 편성"], ["discussion", "③ 분임토의"], ["voting", "④ 투표"], ["results", "⑤ 결과 발표"]];
+const ATABS = [["people", "참석자"], ["cloud", "워드클라우드"], ["groups", "모둠 편성"], ["live", "실시간 현황"], ["shared", "전체결과물"], ["present", "발표"], ["vote", "투표·결과"], ["topics", "주제 추가"], ["settings", "설정"]];
+const PHASES = [["lobby", "① 입장·워드클라우드"], ["grouping", "② 모둠 편성"], ["discussion", "③ 분임토의"], ["present", "④ 발표"], ["voting", "⑤ 투표"], ["results", "⑥ 결과 발표"]];
 let adminBuilt = false;
 function adminOnData(kind) {
   if (kind === "chat") checkDonations();
@@ -2240,31 +2309,32 @@ function renderAdmin(force) {
   const ph = phase();
   $("#aPhase").innerHTML = PHASES.map(([k, l]) => `<span data-ph="${k}" class="${k === ph ? "on" : ""}" style="cursor:pointer">${l}</span>`).join("");
   $("#aCount").textContent = `참석 ${Object.keys(S.participants).filter(id => !notJoined(id)).length}명`;
-  const main = { lobby: "▶ 대토론회 시작 (제비뽑기)", grouping: "✔ 모둠 확정", discussion: "🗳 투표 시작", voting: "■ 투표 마감", results: "🏆 결과 발표 화면" }[ph];
+  const main = { lobby: "▶ 대토론회 시작 (제비뽑기)", grouping: "✔ 모둠 확정", discussion: "🎤 발표 시작", present: "🗳 투표 시작", voting: "■ 투표 마감", results: "🏆 결과 발표 화면" }[ph];
   $("#aMain").textContent = main;
   $$(".anav button").forEach(b => b.classList.toggle("on", b.dataset.at === S.atab));
   $("#dockCur").textContent = (ATABS.find(([k]) => k === S.atab) || [, ""])[1];
   paintPres();
   { const lb = $("#qrLb"); if (lb) lb.textContent = offline() && ph === "voting" ? "QR로 투표해 주세요" : "QR로 입장하세요"; }
-  const body = $("#abody"); body.onclick = null;
+  const body = $("#abody"); body.onclick = null; body.classList.toggle("pv-body", S.atab === "present");
   { const w = $("#gWing"); if (w && S.atab !== "groups") { w.classList.add("hidden"); w.innerHTML = ""; } }
-  ({ people: aPeople, cloud: aCloud, groups: aGroups, live: aLive, shared: aShared, vote: aVote, topics: aTopics, settings: aSettings })[S.atab](body);
+  ({ people: aPeople, cloud: aCloud, groups: aGroups, live: aLive, shared: aShared, present: aPresent, vote: aVote, topics: aTopics, settings: aSettings })[S.atab](body);
   paintRh();
 }
 /* ---- 프리젠터 모드(SP-300 등): 마우스 없이 NEXT/PREV 두 버튼으로 진행 ----
    NEXT = 우클릭·PageDown·→·↓·Space·Enter, PREV = 좌클릭·PageUp·←·↑
    확인창이 떠 있으면 NEXT=확인, PREV=취소. 단계(phase)가 바뀌는 동작은 항상 확인창을 거침.
    PREV는 같은 단계 안의 화면만 되돌림(진행 단계를 거꾸로 돌리지 않음). 초기화·삭제는 연결하지 않음. */
-const PRES_VIEWS = { get lobby() { return offline() ? ["people"] : ["cloud"]; }, grouping: ["groups"], discussion: ["live", "shared"], voting: ["vote"], results: ["vote"] };
+const PRES_VIEWS = { get lobby() { return offline() ? ["people"] : ["cloud"]; }, grouping: ["groups"], discussion: ["live", "shared"], present: ["present"], voting: ["vote"], results: ["vote"] };
 const presOn = () => sessionStorage.getItem("dt_pres") === "1";
 function setPres(on) { sessionStorage.setItem("dt_pres", on ? "1" : ""); document.documentElement.classList.toggle("pres-on", on); if (on) { const v = PRES_VIEWS[phase()] || []; if (v.length && !v.includes(S.atab)) S.atab = v[0]; } renderAdmin(); toast(on ? "프리젠터 모드를 켰습니다. NEXT=다음, PREV=이전" : "프리젠터 모드를 껐습니다.", 2200); }
 const tabName = k => (ATABS.find(x => x[0] === k) || [, k])[1];
 function presNextLabel() {
   const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
   if (ph === "results") return S.atab !== "vote" ? "투표·결과" : revealNextLabel();
+  if (S.atab === "present") { const n = pvPeek(1); if (n) return n.label; }
   if (i >= 0 && i < v.length - 1) return tabName(v[i + 1]);
   if (i < 0 && v.length) return tabName(v[0]);
-  return { lobby: "제비뽑기 시작", grouping: "모둠 확정", discussion: "투표 시작", voting: "투표 마감" }[ph] || "";
+  return { lobby: "제비뽑기 시작", grouping: "모둠 확정", discussion: "발표 시작", present: "투표 시작", voting: "투표 마감" }[ph] || "";
 }
 function paintPres() {
   const on = presOn(), sw = $("#presSw"), h = $("#presHint"); if (!sw) return;
@@ -2278,6 +2348,7 @@ async function presNext() {
   const ov = $("#dDone") || $("#dSkip"); if (ov) { const d = $("#dDone"); if (d && !d.classList.contains("hidden")) d.click(); else if ($("#dSkip")) $("#dSkip").click(); return; }
   const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
   if (ph === "results") { if (S.atab !== "vote") { S.atab = "vote"; renderAdmin(); } else revealStep(1); return; }
+  if (S.atab === "present" && pvStep(1)) return;
   if (i < 0 && v.length) { S.atab = v[0]; renderAdmin(); return; }
   if (i < v.length - 1) { S.atab = v[i + 1]; renderAdmin(); return; }
   await mainAction();
@@ -2289,6 +2360,7 @@ function presPrev() {
   if ($("#dSkip") || $("#dDone")) return;
   const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
   if (ph === "results" && S.atab === "vote" && S.reveal > 0) { revealStep(-1); return; }
+  if (S.atab === "present" && pvStep(-1)) return;
   if (i > 0) { S.atab = v[i - 1]; renderAdmin(); return; }
   if (i < 0 && v.length) { S.atab = v[0]; renderAdmin(); return; }
   toast("이전 진행 단계로 되돌리려면 위쪽 단계 이름을 눌러 주세요.", 2200);
@@ -2322,9 +2394,20 @@ async function mainAction() {
   const ph = phase();
   if (ph === "lobby") return startEvent();
   if (ph === "grouping") return confirmGroups();
-  if (ph === "discussion") { if (await confirmBox("투표 시작", `공유된 모둠 결과물 ${sharedGroups().length}개로 투표를 시작합니다. 투표가 시작되면 모둠 결과물 수정·공유가 닫힙니다.`, "투표 시작")) { await DB.update({ "state/phase": "voting" }); S.atab = "vote"; renderAdmin(); if (offline()) setQR(true); } return; }
+  if (ph === "discussion") return startPresent();
+  if (ph === "present") return startVoting();
   if (ph === "voting") { if (await confirmBox("투표 마감", `현재 ${Object.keys(S.votes).length}명이 투표했습니다. 마감하시겠습니까?`, "마감", "danger")) { await DB.update({ "state/phase": "results" }); S.atab = "vote"; S.reveal = 0; S.revealPlayed = false; renderAdmin(); } return; }
   if (ph === "results") { S.atab = "vote"; renderAdmin(); }
+}
+async function startPresent() {
+  const gs = sharedGroups(), miss = Array.from({ length: groupCount() }, (_, i) => i + 1).filter(g => !gs.includes(g));
+  if (!(await confirmBox("발표 시작", `제출된 모둠 결과물 ${gs.length}개로 발표를 시작합니다. 발표가 시작되면 모둠 결과물 수정·제출·회수가 닫힙니다.${miss.length ? `<br><br><span class="pill warn">아직 제출하지 않은 모둠: ${miss.join(", ")}모둠</span>` : ""}`, "발표 시작"))) return;
+  pvReset(); await DB.update({ "state/phase": "present" }); S.atab = "present"; renderAdmin();
+}
+async function startVoting() {
+  const closeMsg = phase() === "discussion" ? " 투표가 시작되면 모둠 결과물 수정·공유가 닫힙니다." : "";
+  if (!(await confirmBox("투표 시작", `제출된 모둠 결과물 ${sharedGroups().length}개로 투표를 시작합니다.${closeMsg}`, "투표 시작"))) return;
+  await DB.update({ "state/phase": "voting" }); S.atab = "vote"; renderAdmin(); if (offline()) setQR(true);
 }
 async function setPhaseManual(p) {
   if (p === phase()) return;
@@ -2332,7 +2415,7 @@ async function setPhaseManual(p) {
   if (!(await confirmBox("단계 직접 변경", `진행 단계를 <b>${esc(label)}</b>(으)로 바꿉니다. 참가자 화면이 즉시 바뀝니다.`, "변경"))) return;
   const upd = { "state/phase": p };
   if (p === "lobby" || p === "grouping") upd["state/confirmed"] = false;
-  if (p === "discussion" || p === "voting" || p === "results") upd["state/confirmed"] = true;
+  if (p === "discussion" || p === "present" || p === "voting" || p === "results") upd["state/confirmed"] = true;
   await DB.update(upd);
 }
 
@@ -2688,6 +2771,159 @@ function aShared(body) {
   body.onclick = e => { const b = e.target.closest("[data-pg]"); if (b) { S.presentG = b.dataset.pg === "all" ? "all" : +b.dataset.pg; renderAdmin(); } };
 }
 
+/* ---- 발표 (모둠 결과 발표 · 투사 화면) ----
+   텍스트 기반: 가운데 원(모둠 번호) 둘레에 작성 항목을 둥글게 놓고, 다음 항목으로 넘기면 원이 돌아 그 항목이 오른쪽(본문 쪽)에 옵니다.
+                다음 모둠으로 넘어갈 때는 원이 한 바퀴 더 돌고 가운데 모둠 번호가 뒤집히며 바뀝니다. 내용이 없는 항목은 건너뜁니다.
+   Canva 기반: 원 둘레에 제출한 모둠 번호, 오른쪽에 그 모둠이 제출한 캔바 캡처. '보드'를 누르면 캔바 보드를 바로 봅니다.
+   넘기기: 프리젠터 NEXT/PREV(우클릭/좌클릭), 화면의 ◀ ▶, 키보드 ←/→·PageUp/PageDown·Space. 마지막 다음은 투표 시작(확인창).
+   발표 시간: 모둠이 바뀔 때마다 CONFIG.present.sec 초부터 거꾸로 셈(시계를 누르면 처음부터). 위치는 이 기기에만 기억(sessionStorage). */
+const PV = { rot: null, g: null, at: 0, board: false, stepKey: "" };
+S.pv = (() => { try { return JSON.parse(sessionStorage.getItem("dt_pv")) || null; } catch (e) { return null; } })();
+function pvReset() { S.pv = null; PV.g = null; PV.rot = null; PV.board = false; sessionStorage.removeItem("dt_pv"); }
+const pvSec = () => Math.max(0, +((C.present || {}).sec) || 0);
+const pvText = (g, k) => String(((S.shared["g" + g] || {})[k]) || "").trim();
+function pvSteps() {
+  const out = [];
+  sharedGroups().forEach(g => {
+    const cs = canvaMode() ? [] : CATS.filter(c => pvText(g, c.key));
+    if (cs.length) cs.forEach(c => out.push({ g, c: c.key })); else out.push({ g, c: null });
+  });
+  return out;
+}
+function pvIndex(steps) {
+  const cur = S.pv || {}; let i = steps.findIndex(s => s.g === cur.g && s.c === cur.c);
+  if (i < 0) i = steps.findIndex(s => s.g === cur.g);
+  return i < 0 ? 0 : i;
+}
+function pvPeek(dir) {
+  const steps = pvSteps(); if (!steps.length) return null;
+  const i = pvIndex(steps), n = steps[i + dir]; if (!n) return null;
+  return { ...n, label: n.g !== steps[i].g || !n.c ? `${n.g}모둠` : (CATS.find(c => c.key === n.c) || {}).label || "" };
+}
+function pvGo(step, dir) { S.pv = { g: step.g, c: step.c }; sessionStorage.setItem("dt_pv", JSON.stringify(S.pv)); pvPaint(dir); paintPres(); }
+function pvStep(dir) {
+  const steps = pvSteps(); if (!steps.length || !$("#pvStage")) return false;
+  const j = pvIndex(steps) + dir; if (j < 0 || j >= steps.length) return false;
+  pvGo(steps[j], dir); return true;
+}
+function aPresent(body) {
+  const steps = pvSteps();
+  if (!steps.length) { body._pv = ""; body.innerHTML = `<div class="card big-center"><div class="emo">📭</div><p class="muted">아직 제출된 모둠 결과물이 없습니다.</p></div>`; return; }
+  const sig = [canvaMode() ? "CV" : "TX", sharedGroups().join(","), CATS.map(c => c.key + ":" + c.label).join(",")].join("|");
+  if (!$("#pvStage", body) || body._pv !== sig) { body._pv = sig; pvBuild(body); }
+  pvPaint(0);
+  body.onclick = e => {
+    if (e.target.closest("#pvPrev")) { pvStep(-1); return; }
+    if (e.target.closest("#pvNext")) { if (!pvStep(1) && phase() === "present") startVoting(); return; }
+    if (e.target.closest("#pvTimer")) { PV.at = Date.now(); pvTick(); return; }
+    if (e.target.closest("#pvBoard")) { PV.board = !PV.board; PV.stepKey = ""; pvPaint(0); return; }
+    const ch = e.target.closest("[data-pvg]"); if (ch) { const g = +ch.dataset.pvg, st = pvSteps(), cur = pvIndex(st), j = st.findIndex(s => s.g === g); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); return; }
+    const nd = e.target.closest("[data-pvn]"); if (nd) { const st = pvSteps(), cur = pvIndex(st), k = nd.dataset.pvn; const j = canvaMode() ? st.findIndex(s => s.g === +k) : st.findIndex(s => s.g === st[cur].g && s.c === k); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); }
+  };
+}
+function pvBuild(body) {
+  const nodes = canvaMode() ? sharedGroups().map(g => ({ k: String(g), n: g, l: "모둠" })) : CATS.map((c, i) => ({ k: c.key, n: i + 1, l: c.label }));
+  const N = nodes.length;
+  PV.rot = null; PV.g = null; PV.stepKey = "";
+  body.innerHTML = `<div class="pv" id="pvStage">
+    <div class="pv-top"><div class="pv-chips" id="pvChips">${sharedGroups().map(g => `<button data-pvg="${g}">${g}모둠</button>`).join("")}</div><span class="grow"></span>
+      ${canvaMode() && canvaCfg().embed ? `<button class="btn sm ghost" id="pvBoard">🎨 보드</button>` : ""}${pvSec() ? `<button class="pv-timer" id="pvTimer" title="누르면 처음부터"></button>` : ""}</div>
+    <div class="pv-main" id="pvMain">
+      <div class="pv-wheel ${canvaMode() ? "cv" : ""}" style="--n:${N}"><div class="pv-track"></div>
+        <div class="pv-ring" id="pvRing">${nodes.map((x, i) => `<div class="pv-node" data-pvn="${x.k}" style="--a:${(360 / N * i).toFixed(3)}deg"><div class="pv-lab"><b>${x.n}</b><span>${esc(x.l.replace(/\(/, "\n("))}</span></div></div>`).join("")}</div>
+        <div class="pv-hub" id="pvHub"></div></div>
+      <div class="pv-panel" id="pvPanel"></div>
+    </div>
+    <div class="pv-nav"><button class="pv-arr" id="pvPrev" aria-label="이전">◀</button><span id="pvPos"></span><button class="pv-arr" id="pvNext" aria-label="다음">▶</button></div></div>`;
+  pvSize();
+}
+// 원 크기: 화면 높이·너비에 맞춤(좁으면 원을 위에, 본문을 아래에)
+function pvSize() {
+  const m = $("#pvMain"); if (!m) return;
+  const w = m.clientWidth, h = m.clientHeight, stack = w < 760;
+  m.classList.toggle("stack", stack);
+  const W = stack ? Math.max(200, Math.min(w * .8, 300)) : Math.max(260, Math.min(h - 8, w * .42, 640));
+  m.style.setProperty("--W", W.toFixed(0) + "px");
+  if (!stack) $$(".pv-text", m).forEach(pvFit);
+}
+addEventListener("resize", () => { if ($("#pvStage")) pvSize(); });
+function pvLinesHTML(t) {
+  return String(t).split(/\n+/).map(x => x.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^([-•·*▪◦○●□■▶※]|\d+[.)])\s*(.+)$/);
+    return m ? `<p class="li"><i>${/\d/.test(m[1]) ? esc(m[1]) : ""}</i><span>${esc(m[2])}</span></p>` : `<p>${esc(l)}</p>`;
+  }).join("");
+}
+// 글자 크기: 본문 칸을 넘지 않는 가장 큰 크기(46px부터 줄임)
+function pvFit(box) {
+  if (!box || !box.clientHeight) return;
+  let s = 46; box.style.fontSize = s + "px";
+  while (s > 17 && box.scrollHeight > box.clientHeight + 2) { s -= 2; box.style.fontSize = s + "px"; }
+}
+function pvPaint(dir) {
+  const stage = $("#pvStage"); if (!stage) return;
+  const steps = pvSteps(); if (!steps.length) return;
+  const i = pvIndex(steps), st = steps[i], g = st.g, cv = canvaMode();
+  S.pv = { g: st.g, c: st.c };
+  const ring = $("#pvRing"), nodes = $$(".pv-node", ring), keys = nodes.map(n => n.dataset.pvn), N = keys.length;
+  const k = Math.max(0, cv ? keys.indexOf(String(g)) : st.c ? keys.indexOf(st.c) : 0), target = -k * 360 / N;
+  const gChanged = PV.g !== null && PV.g !== g, first = PV.rot === null;
+  const mod = x => ((x % 360) + 360) % 360;
+  let rot = PV.rot;
+  if (first) rot = target;
+  else if (dir > 0) { rot = PV.rot - mod(PV.rot - target); if (gChanged && !cv) rot -= 360; }
+  else if (dir < 0) { rot = PV.rot + mod(target - PV.rot); if (gChanged && !cv) rot += 360; }
+  else rot = PV.rot - (((PV.rot - target) % 360 + 540) % 360 - 180);
+  const dur = first ? "0s" : gChanged && !cv ? "1.5s" : ".95s";
+  ring.style.transitionDuration = dur; ring.style.transform = `rotate(${rot.toFixed(3)}deg)`;
+  nodes.forEach((n, j) => {
+    const lab = n.firstElementChild; lab.style.transitionDuration = dur; lab.style.transform = `rotate(${(-rot).toFixed(3)}deg)`;
+    n.classList.toggle("on", j === k && (cv || !!st.c));
+    n.classList.toggle("empty", !cv && !pvText(g, keys[j]));
+  });
+  PV.rot = rot;
+  // 가운데: 모둠 번호·교실·조장
+  if (PV.g !== g || !$("#pvHub").innerHTML) {
+    const lid = leaderOf(g), hub = $("#pvHub");
+    hub.innerHTML = `<div class="pv-hub-in ${first ? "" : "flip"}"><div class="pv-hub-n">${g}<small>모둠</small></div><div class="pv-hub-r">${esc(roomOf(g))}</div>${lid ? `<div class="pv-hub-l">👑 ${nmHTML(lid)}</div>` : ""}</div>`;
+    if (PV.g !== g) PV.at = Date.now();
+    PV.g = g;
+  }
+  // 위쪽 모둠 표시
+  const gs = sharedGroups(), gi = gs.indexOf(g);
+  $$("#pvChips [data-pvg]").forEach(b => { const x = gs.indexOf(+b.dataset.pvg); b.classList.toggle("on", x === gi); b.classList.toggle("done", x < gi); });
+  { const b = $("#pvBoard"); if (b) b.classList.toggle("on", PV.board); }
+  // 오른쪽 본문
+  const sh = S.shared["g" + g] || {}, panel = $("#pvPanel");
+  let html;
+  if (cv && PV.board) html = `<div class="pv-card pv-cv"><div class="pv-kick"><span class="pv-no">🎨</span>캔바 보드 · ${g}모둠 구역</div><div class="pv-frame"><iframe src="${esc(canvaCfg().embed)}" allow="fullscreen" allowfullscreen></iframe></div></div>`;
+  else if (st.c) { const ci = CATS.findIndex(c => c.key === st.c); html = `<div class="pv-card"><div class="pv-kick"><span class="pv-no">${ci + 1}</span>${esc(CATS[ci].label)}</div><div class="pv-text">${pvLinesHTML(pvText(g, st.c))}</div></div>`; }
+  else if (safeImg(sh.img)) html = `<div class="pv-card pv-cv"><div class="pv-imgbox"><img class="pv-img" src="${sh.img}" data-bigimg="${g}" alt="${g}모둠 결과물" title="누르면 화면 가득 보기"></div></div>`;
+  else html = `<div class="pv-card"><div class="pv-text pv-none"><p>작성된 내용이 없습니다.</p></div></div>`;
+  const key = [g, st.c, PV.board ? "B" : ""].join("|");
+  if (panel._h !== html) {
+    const moved = key !== PV.stepKey && !first;
+    panel._h = html; panel.innerHTML = html; PV.stepKey = key;
+    const card = $(".pv-card", panel); if (moved && card) card.classList.add(dir < 0 ? "in-prev" : "in-next", ...(gChanged && !cv ? ["late"] : []));
+    requestAnimationFrame(() => { if (!$("#pvMain").classList.contains("stack")) pvFit($(".pv-text", panel)); });
+  }
+  const pos = $("#pvPos"); if (pos) { const inG = steps.filter(s => s.g === g), p = inG.findIndex(s => s.c === st.c); pos.textContent = cv || !st.c ? `${gi + 1} / ${gs.length}모둠` : `${g}모둠 · ${p + 1} / ${inG.length}`; }
+  { const pb = $("#pvPrev"), nb = $("#pvNext"); if (pb) pb.disabled = i === 0; if (nb) nb.disabled = i === steps.length - 1 && phase() !== "present"; }
+  pvTick();
+}
+function pvTick() {
+  const t = $("#pvTimer"); if (!t || !pvSec()) return;
+  const left = Math.round(pvSec() - (Date.now() - PV.at) / 1000), a = Math.abs(left), txt = `${Math.floor(a / 60)}:${String(a % 60).padStart(2, "0")}`;
+  const h = `⏱ ${left < 0 ? "+" : ""}${txt}`; if (t.textContent !== h) t.textContent = h;
+  t.classList.toggle("warn", left >= 0 && left <= 15); t.classList.toggle("over", left < 0);
+}
+setInterval(pvTick, 500);
+document.addEventListener("keydown", e => {
+  if (!S.admin || presOn() || S.atab !== "present" || !$("#pvStage") || $(".mback") || $(".bigimg")) return;
+  if (e.target.matches && e.target.matches("input,textarea,select,[contenteditable]")) return;
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); pvStep(1); }
+  else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); pvStep(-1); }
+});
+
 /* ---- 투표·결과 ---- */
 function aVote(body) {
   const ph = phase(), voters = Object.keys(S.votes).length, total = Object.keys(S.participants).length;
@@ -2697,7 +2933,7 @@ function aVote(body) {
       <div class="stat"><div class="s">투표 참여<b>${voters}</b> / ${total}명</div><div class="s">투표 대상<b>${sharedGroups().length}</b>모둠</div></div>
       <div class="card"><div class="bar" style="height:18px"><i style="width:${total ? voters / total * 100 : 0}%;background:var(--ok)"></i></div></div>
       <div class="row" style="margin-bottom:12px">${ph === "voting" ? `<button class="btn danger" id="vClose">■ 투표 마감</button>` : `<button class="btn" id="vOpen">🗳 투표 시작</button>`}</div>`;
-    if ($("#vOpen")) $("#vOpen").onclick = mainAction; if ($("#vClose")) $("#vClose").onclick = mainAction;
+    if ($("#vOpen")) $("#vOpen").onclick = startVoting; if ($("#vClose")) $("#vClose").onclick = mainAction;
     return;
   }
   // 결과 발표: 1위부터 한 모둠씩. 처음 한 번만 선물상자 연출, '다음'은 같은 자리에서 내용만 바뀜
