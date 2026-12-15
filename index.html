@@ -230,6 +230,14 @@ body{position:fixed;inset:0;width:100%}
 .ui-laptop .grid2{--cols:4}
 .ui-laptop .grid2,.ui-laptop .namegrid{--gap:10px}
 .btn-redept{width:100%}
+.name-in{text-align:center}
+.name-in h3{margin:4px 0 16px}
+.name-in form{display:flex;gap:8px;align-items:center;justify-content:center}
+.name-in input{width:200px;max-width:calc(100% - 60px);font-size:22px;letter-spacing:2px;text-align:center;padding:10px 12px;border:1.5px solid #bbb;border-radius:10px;outline:none;background:#fff;color:#222;font-family:inherit}
+.name-in input:focus{border-color:#555}
+.name-in input.bad{border-color:#e03131;box-shadow:0 0 0 3px rgba(224,49,49,.15)}
+.name-in form button{width:46px;height:46px;border-radius:10px;border:1.5px solid #bbb;background:#fff;color:#555;font-size:20px;padding:0;cursor:pointer}
+.nm-msg{min-height:1.4em;margin-top:8px;font-size:13.5px;color:#a33}
 .confirm-name{font-size:22px;font-weight:900;text-align:center;padding:22px 8px;background:var(--cream2);border:2px dashed var(--edge);border-radius:10px;color:var(--board-d);margin:8px 0 16px;line-height:1.4}
 .mebar{flex:none;position:relative;z-index:50;background:var(--cream);border-bottom:2px solid var(--ink);padding:12px 34px;display:flex;align-items:center;gap:10px;margin-top:12px}
 .mebar .me{flex:1;min-width:0}
@@ -1160,7 +1168,7 @@ function rosterFromParts() {
   if (S.rosterSource !== "none" && S.rosterSource !== "parts") return;
   const list = Object.values(S.participants || {}).filter(q => q && q.name && !q.guest && !q.test).map(q => ({ subject: "", dept: q.dept || "", rank: q.rank || "", name: q.name }));
   const before = JSON.stringify(S.roster); S.roster = list; S.rosterSource = list.length ? "parts" : "none";
-  if (before !== JSON.stringify(list) && !S.admin && !S.pid && S.entry.step === 1 && $(".entry")) renderEntry();
+  void before;   // 입장 화면은 성함 입력 방식이라 명단이 바뀌어도 다시 그리지 않음
 }
 let syncBusy = false;
 async function syncRosterFromSheet(silent) {
@@ -1354,10 +1362,11 @@ function depts() { const d = []; S.roster.forEach(p => { if (p.dept && !d.includ
 function renderEntry() {
   const E = S.entry; let body = "";
   if (E.step === 1) {
-    body = `<div class="card"><div class="step">1단계</div><h3>소속 부서를 선택해 주세요</h3>
-      <div class="grid2">${depts().map(d => `<button class="choice" data-dept="${esc(d)}">${esc(d)}</button>`).join("")}
-      <button class="choice etc" data-etc="1">기타(직접 입력)</button></div>
-      ${S.rosterSource === "none" && !offline() ? `<p class="pill warn" style="display:block;text-align:center;padding:8px;margin-top:12px">명단을 불러오지 못했습니다. <button class="link" data-reroster="1">다시 시도</button></p>` : ""}</div>`;
+    // 성함 입력 → 본인 확인 팝업(명단은 화면에 보이지 않음)
+    body = `<div class="card name-in"><h3>성함을 입력해 주세요</h3>
+      <form id="nmForm" autocomplete="off"><input id="nmIn" type="text" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="성함" value="${esc(E.typed || "")}"><button type="submit" aria-label="확인">→</button></form>
+      <div class="nm-msg" id="nmMsg"></div>
+      <div style="text-align:center;margin-top:6px"><button class="link" data-etc="1">명단에 성함이 없으신가요?</button></div></div>`;
   } else if (E.step === 2) {
     const list = S.roster.filter(p => p.dept === E.dept);
     const reBtn = `<button class="btn acc btn-redept" data-back="1">← 부서 다시 선택</button>`;
@@ -1384,6 +1393,7 @@ function renderEntry() {
   app.innerHTML = `<div class="phone">${topDeco()}${heroHTML()}<div class="entry scroller">${body}
     <p class="muted small" style="text-align:center">${S.rosterSource === "sample" ? "※ 샘플 명단으로 표시 중입니다." : ""}</p>
     <p class="pill warn hidden" id="netWarn" style="display:block;text-align:center;padding:8px;line-height:1.5">서버에 연결되지 않고 있습니다. 알 수 없는 오류입니다.</p></div>${panelFoot()}</div>`;
+  if (E.step === 1) bindNameInput();
   app.onclick = async e => {
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.reroster) { t.disabled = true; await loadRoster(); rosterFromParts(); renderEntry(); return; }
@@ -1403,6 +1413,52 @@ function renderEntry() {
       });
     }
   };
+}
+// 성함 입력: 띄어쓰기 무시. 참가자 기기는 Apps Script 가 그 성함만 알려 줌(find). 명단을 가진 기기(관리자·예전 Code.gs·오프라인 모드·샘플)는 기기 안에서 찾음
+const nmNorm = s => String(s || "").replace(/\s/g, "");
+async function findPerson(q) {
+  const local = () => S.roster.filter(p => nmNorm(p.name) === q).map(p => ({ subject: "", dept: p.dept, rank: p.rank || "", name: p.name }));
+  if (!C.sheetApiUrl || S.rosterSource === "parts" || S.rosterSource === "sample" || S.roster.length) return local();
+  try { const j = await sheetPost({ action: "find", dev: localStorage.getItem(LOCK_KEY) || "", name: q }); return (j.list || []).map(p => ({ subject: "", dept: String(p.dept || ""), rank: String(p.rank || ""), name: String(p.name || ""), ...(p.chk ? { chk: true } : {}) })); }
+  catch (e) {
+    if (/알 수 없는 요청/.test(e.message || "")) { await loadRoster(); rosterFromParts(); return local(); }   // 예전 Code.gs
+    if (S.rosterSource === "none" && offline()) { rosterFromParts(); return local(); }
+    throw e;
+  }
+}
+function bindNameInput() {
+  const f = $("#nmForm"), inp = $("#nmIn"), msg = $("#nmMsg"), btn = $("button", f); if (!f) return;
+  if (!matchMedia("(pointer:coarse)").matches) setTimeout(() => inp.focus(), 50);
+  inp.oninput = () => { inp.classList.remove("bad"); msg.textContent = ""; S.entry.typed = inp.value; };
+  f.onsubmit = async e => {
+    e.preventDefault(); const q = nmNorm(inp.value); if (!q || btn.disabled) return;
+    btn.disabled = true; msg.textContent = "";
+    let list = null; try { list = await findPerson(q); } catch (err) { console.warn(err); }
+    btn.disabled = false;
+    if (!list) { msg.textContent = navigator.onLine === false ? "인터넷에 연결되어 있지 않습니다." : "잠시 후 다시 시도해 주세요."; return; }
+    if (!list.length) { inp.classList.add("bad"); msg.textContent = "명단에 없는 성함입니다."; inp.focus(); return; }
+    let p = list[0];
+    if (list.length > 1) {   // 동명이인: 부서로 고르기
+      const k = await modal({ title: "같은 성함이 여러 분 계십니다", html: "소속을 골라 주세요.", buttons: [{ label: "다시 입력", cls: "ghost", value: -1 }, ...list.map((x, i) => ({ label: displayShort(x), value: i }))] });
+      if (k == null || k < 0) { inp.select(); return; }
+      p = list[k];
+    }
+    await confirmEntry(p);
+  };
+}
+// 본인 확인 팝업: [다시 입력] / [입장]
+async function confirmEntry(p) {
+  const pid = rosterPid(p), dup = S.participants[pid], blocked = voteBlocked(p);
+  const note = blocked ? `<p class="pill bad" style="display:block;text-align:center;padding:8px;line-height:1.5;margin:0 0 10px">투표 중에는 처음 접속하실 수 없습니다.<br>투표가 끝난 뒤 다시 시도해 주세요.</p>`
+    : dup && dup.session ? `<p class="pill warn" style="display:block;text-align:center;padding:8px;line-height:1.5;margin:0 0 10px">다른 기기에서 접속 중인 성함입니다.<br>입장하시면 그 기기는 로그아웃됩니다.</p>` : "";
+  const go = await modal({ title: "본인 확인", html: `<div class="confirm-name">${esc(displayShort(p))}</div>${note}<p style="text-align:center;margin:0">본인이 맞으십니까?</p>`,
+    buttons: blocked ? [{ label: "다시 입력", cls: "ghost", value: false }] : [{ label: "다시 입력", cls: "ghost", value: false }, { label: "입장", cls: "acc", value: true }] });
+  if (!go) { const inp = $("#nmIn"); if (inp) inp.select(); return; }
+  try { localStorage.setItem("dt_chk_" + pid, "1"); } catch (e) { }
+  const { subject, dept, rank, name } = p;
+  await join({ subject, dept, rank, name }).catch(err => {
+    const m = $("#nmMsg"); if (m) m.textContent = String(err && err.message) === "VOTE_LOCK" ? "투표 중에는 처음 접속하실 수 없습니다." : "입장하지 못했습니다. " + errText(err);
+  });
 }
 // 원인이 확실할 때만 구체적으로 안내하고, 나머지는 "알 수 없는 오류입니다."
 function errText(e) {

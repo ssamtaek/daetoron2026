@@ -6,7 +6,8 @@
  *  3) 결과를 새 시트 탭에 저장 (doPost, action=saveResults)
  *  4) 기기 임시키 (doPost, action=devCheck / devUnlock): 2026-12-16부터 참가자는 비밀번호 없이 들어오고 임시키가 자동 발급됩니다(OPEN_ENTRY).
  *     비밀번호(APP_PASSWORD)로 받은 임시키(관리자 기기)만 명단 '비고' 표시(편성제외)를 함께 받습니다.
- *  5) 본인 확인 (doPost, action=chk): 명단 '비고'가 '불참'인 분인지 그 한 사람만 알려 줍니다.
+ *  5) 성함 입력 입장 (doPost, action=find): 입력한 성함과 같은 분만 알려 줍니다(명단 전체는 관리자 기기만).
+ *  6) 본인 확인 (doPost, action=chk): 명단 '비고'가 '불참'인 분인지 그 한 사람만 알려 줍니다.
  *
  * 처음 한 번: 상단 함수 선택에서 setup 을 골라 [실행] → 권한 허용 → '명단', '이동교실' 탭이 만들어집니다.
  * Gemini 키: [프로젝트 설정(톱니바퀴)] > [스크립트 속성] > 속성 GEMINI_API_KEY / 값 = 발급받은 키
@@ -35,7 +36,8 @@ function doGet(e) {
       const d = readData_();
       // '비고' 표시(편성제외)는 비밀번호로 등록한 기기(관리자)에만
       const full = !appPassword_() || (row && devKind_(row) !== '자동');
-      const roster = d.roster.map(function (p) { const q = { subject: p.subject, dept: p.dept, rank: p.rank, name: p.name }; if (full && p.out) q.out = true; return q; });
+      // 참가자(자동 발급 임시키)는 명단을 통째로 받지 않고, 입장 때 성함을 한 분씩 확인합니다(action=find)
+      const roster = !full ? [] : d.roster.map(function (p) { const q = { subject: p.subject, dept: p.dept, rank: p.rank, name: p.name }; if (p.out) q.out = true; return q; });
       return json_({ ok: true, roster: roster, rooms: d.rooms, full: !!full });
     }
     if (action === 'ping') return json_({ ok: true, time: new Date().toISOString() });
@@ -54,6 +56,7 @@ function doPost(e) {
     if (body.action === 'devCheck') return json_(devCheck_(body));
     if (body.action === 'devUnlock') return json_(devUnlock_(body));
     if (body.action === 'chk') return json_(chk_(body));
+    if (body.action === 'find') return json_(find_(body));
     if (body.action === 'ai') return json_(ai_(body));
     if (body.action === 'saveResults') return json_(saveResults_(body));
     return json_({ ok: false, error: '알 수 없는 요청' });
@@ -106,6 +109,15 @@ function devUnlock_(body) {
   return { ok: true, token: tok };
 }
 
+// 성함 입력 입장: 띄어쓰기를 빼고 같은 성함인 분만 돌려줌(동명이인이면 여러 명). chk = 명단 '비고' 불참
+function find_(body) {
+  if (appPassword_() && !devFind_(String(body.dev || ''))) return { ok: false, denied: true };
+  const q = String(body.name || '').replace(/\s/g, '');
+  if (!q) return { ok: true, list: [] };
+  const list = readData_().roster.filter(function (p) { return p.name.replace(/\s/g, '') === q; })
+    .map(function (p) { const r = { subject: p.subject, dept: p.dept, rank: p.rank, name: p.name }; if (p.chk) r.chk = true; return r; });
+  return { ok: true, list: list };
+}
 // 본인 확인: 보낸 한 분이 명단 '비고'가 '불참'인 분인지만 알려 줌(명단 전체 표시는 보내지 않음)
 function chk_(body) {
   if (appPassword_() && !devFind_(String(body.dev || ''))) return { ok: false, denied: true };
