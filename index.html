@@ -821,6 +821,9 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 /* ---------- 화이트보드 방식 ---------- */
 .wb-host{margin-bottom:16px}
 .share-dock.wb-dock{position:static}
+.wb:not(.wb-full) .wb-nt{display:none}.wb-nt{margin:8px 10px 0}.wb-ov .wb-nt{margin:8px 12px}
+.pv-main.wb-only{margin-left:0!important;gap:0}.pv-main.wb-only .pv-wheel{display:none}.pv-main.wb-only .pv-panel::before{display:none}
+.pv-main.wb-only .pv-cv{padding:8px;position:relative}.pv-wbtag{position:absolute;left:18px;top:16px;background:var(--board-d);color:#fff;font-weight:800;font-size:clamp(16px,2vw,26px);padding:4px 14px;border-radius:999px;pointer-events:none}
 .wb{position:relative;display:flex;flex-direction:column;background:#fff;border:2px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.12)}
 .wb-thumb{border-width:1.5px;border-radius:6px;box-shadow:none;cursor:zoom-in}
 .wb-stage{position:relative;width:100%;aspect-ratio:16/10;max-height:max(240px,calc(100vh - 360px));max-height:max(240px,calc(100dvh - 360px));touch-action:none;overflow:hidden;background:#e7e3d6;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -1685,7 +1688,7 @@ function noticeBlocked() {
   const me = S.participants[S.pid] || {};
   const ae = document.activeElement;
   const typing = ae && ae.matches && ae.matches("input,textarea,select") && matchMedia("(pointer:coarse)").matches;
-  return document.hidden || !!me.away || !!document.querySelector(".mback") || !!typing;
+  return document.hidden || !!me.away || !!document.querySelector(".mback,.wb-full,.wb-ov") || !!typing;   // 화이트보드 크게 보기·보드 보기 중에도 띠가 가려지므로 팝업
 }
 let npSeen = null, npEl = null, npTimer = 0, npWatch = 0;
 function closeNoticePopup() { if (npEl) npEl.remove(); npEl = null; clearTimeout(npTimer); clearInterval(npWatch); }
@@ -1737,6 +1740,7 @@ function patchPhone() {
   const sub = $("#meSub"); if (sub) sub.textContent = g ? `${g}모둠 · ${roomOf(g)}` : "입장 완료";
   const ab = $("#awayBtn"); if (ab) { ab.textContent = me.away ? "자리비움 해제" : "자리비움"; ab.classList.toggle("on", !!me.away); }
   const nt = $("#notice"); if (nt) { nt.innerHTML = S.state.notice ? noticeInner() : ""; nt.classList.toggle("hidden", !S.state.notice); }
+  wbNotice();
   checkNoticePopup();
   const rm = $(".mygroup .room"); if (rm && g) rm.textContent = roomOf(g);
   const ll = $("#leadLine"); if (ll && g) { const h = rolesLineHTML(g); if (ll.innerHTML !== h) ll.innerHTML = h; }
@@ -1984,7 +1988,7 @@ function buildBoardGroup(tb, g) {
     (isRec ? `<div class="share-dock wb-dock"><div id="shareSt" class="small"></div><div id="shareAct"></div></div>` : `<div class="card" style="margin-top:16px"><h3>📤 제출</h3>
       <div id="shareSt" class="small" style="margin-bottom:8px"></div><div id="shareAct"></div></div>`);
   bindRoleCard(tb, g);
-  S.wbV = wbView($("#wbHost", tb), g, { edit: true });
+  S.wbV = wbView($("#wbHost", tb), g, { edit: true, world: true });
   tb.onclick = e => { if (e.target.id === "shareBtn") shareGroup(g); if (e.target.id === "withdrawBtn") withdrawGroup(g); };
 }
 let leadPopT = 0;
@@ -2353,19 +2357,37 @@ function wbBBox(g, id, it) {
   return [it.x, it.y, it.x + it.w, it.y + it.h];
 }
 // 보드 그리기: 배경 → 종이 → 항목(겹침 순서) → 선택 표시
-function wbPaint(V, ctx, cw, ch, dpr, skip) {
-  const g = V.g, s = V.s;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = V.thumb || V.clean ? "#fff" : "#e7e3d6"; ctx.fillRect(0, 0, cw, ch);
-  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * V.tx, dpr * V.ty);
+// 한 화면 보드(프리폼처럼): 모든 모둠 섹션을 바둑판으로 이어 놓음. 우리 모둠 섹션이 처음 보이고, 옮기면 다른 모둠도 실시간으로 보임.
+// 편집은 우리 모둠 섹션 안에서만. 좌표는 섹션마다 자기 기준(0-1920, 0-1200)으로 저장하므로 규칙·데이터는 모둠별 그대로.
+const WB_GAP = 200, WB_LBL = 130;
+function wbLayout(V) {
+  if (!V.world) { V.secs = [{ g: V.g, x: 0, y: 0 }]; V.WW = WB_W; V.WH = WB_H; V.wy = 0; return; }
+  const n = Math.max(groupCount(), V.g || 1), cols = Math.ceil(Math.sqrt(n));
+  if (V.nSec === n && V.secs) return; V.nSec = n;
+  V.secs = Array.from({ length: n }, (_, i) => ({ g: i + 1, x: (i % cols) * (WB_W + WB_GAP), y: Math.floor(i / cols) * (WB_H + WB_GAP + WB_LBL) + WB_LBL }));
+  V.WW = cols * (WB_W + WB_GAP) - WB_GAP; V.WH = Math.ceil(n / cols) * (WB_H + WB_GAP + WB_LBL) - WB_GAP; V.wy = 0;
+}
+const wbOwn = V => V.secs.find(s => s.g === V.g) || V.secs[0];
+function wbPaintSec(V, ctx, sec, dpr, skip) {
+  const g = sec.g, s = V.s, mine = sec.g === V.g;
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (V.tx + sec.x * s), dpr * (V.ty + sec.y * s));
+  if (V.world) {   // 섹션 이름표
+    const fs = Math.max(56, 15 / s); ctx.font = `800 ${fs}px ${WB_FONT}`; ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = mine && V.edit ? "#a35f2a" : "#2f4a3e"; ctx.fillText(`${g}모둠${mine && V.edit ? " · 우리 모둠" : ""}`, 6, -28);
+    const sh = (S.shared || {})["g" + g]; if (sh) { const w = ctx.measureText(`${g}모둠${mine && V.edit ? " · 우리 모둠" : ""}`).width; ctx.font = `700 ${fs * .6}px ${WB_FONT}`; ctx.fillStyle = "#2f8f4e"; ctx.fillText("✓ 제출", 6 + w + fs * .4, -28); }
+  }
   if (V.clean) { ctx.strokeStyle = "#e2ddcf"; ctx.lineWidth = 2 / s; ctx.strokeRect(0, 0, WB_W, WB_H); }
   else if (!V.thumb) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,.18)"; ctx.shadowBlur = 14 * dpr; ctx.shadowOffsetY = 3 * dpr; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, WB_W, WB_H); ctx.restore(); }
+  if (V.world && mine && V.edit && V.can) { ctx.strokeStyle = "#c27436"; ctx.lineWidth = Math.max(3, 3 / s); ctx.strokeRect(0, 0, WB_W, WB_H); }
   // 점 격자(종이 느낌)
   if (s * 48 > 7) { ctx.fillStyle = "#dcd8cb"; const r = Math.max(1.2, 1.1 / s); for (let x = 48; x < WB_W; x += 48) for (let y = 48; y < WB_H; y += 48) { ctx.fillRect(x - r / 2, y - r / 2, r, r); } }
+  if (!WB.data[g] || !WB.data[g].loaded) return;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, WB_W, WB_H); ctx.clip();
-  const list = Object.entries(wbItems(g)).filter(([id, it]) => it && it.t && !it.del && id !== skip).map(([id, it]) => [id, V.over && V.over.id === id ? { ...it, ...V.over.patch } : it]);
+  const over = mine ? V.over : null;
+  const list = Object.entries(wbItems(g)).filter(([id, it]) => it && it.t && !it.del && !(mine && id === skip)).map(([id, it]) => [id, over && over.id === id ? { ...it, ...over.patch } : it]);
   list.sort((a, b) => (+a[1].z || 0) - (+b[1].z || 0) || (a[0] < b[0] ? -1 : 1));
   for (const [id, it] of list) {
-    if (V.editId === id) continue;
+    if (mine && V.editId === id) continue;
     try {
       if (it.t === "s") wbDrawStroke(ctx, it, wbPts(id, it));
       else if (it.t === "x") wbDrawText(ctx, it);
@@ -2373,12 +2395,22 @@ function wbPaint(V, ctx, cw, ch, dpr, skip) {
     } catch (e) { console.warn(e); }
   }
   ctx.restore();
-  // 선택한 항목: 점선 테두리·크기 손잡이·만든 분
-  const sel = V.sel && wbItems(g)[V.sel];
+}
+// 화면에 보이는 섹션(조금 넉넉하게)
+function wbVisible(V, cw, ch, pad = 0) {
+  return V.secs.filter(sec => { const x0 = V.tx + sec.x * V.s, y0 = V.ty + (sec.y - WB_LBL) * V.s, x1 = V.tx + (sec.x + WB_W) * V.s, y1 = V.ty + (sec.y + WB_H) * V.s; return x1 > -pad && y1 > -pad && x0 < cw + pad && y0 < ch + pad; });
+}
+function wbPaint(V, ctx, cw, ch, dpr, skip) {
+  const s = V.s;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = V.thumb || V.clean ? "#fff" : "#e7e3d6"; ctx.fillRect(0, 0, cw, ch);
+  wbVisible(V, cw, ch).forEach(sec => wbPaintSec(V, ctx, sec, dpr, skip));
+  // 선택한 항목(우리 모둠): 점선 테두리·크기 손잡이
+  const own = wbOwn(V), sel = V.sel && wbItems(V.g)[V.sel];
   if (sel && !sel.del) {
-    const it = V.over && V.over.id === V.sel ? { ...sel, ...V.over.patch } : sel, bb = wbBBox(g, V.sel, it);
+    const it = V.over && V.over.id === V.sel ? { ...sel, ...V.over.patch } : sel, bb = wbBBox(V.g, V.sel, it);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const x0 = V.tx + bb[0] * s - 6, y0 = V.ty + bb[1] * s - 6, x1 = V.tx + bb[2] * s + 6, y1 = V.ty + bb[3] * s + 6;
+    const ox = V.tx + own.x * s, oy = V.ty + own.y * s;
+    const x0 = ox + bb[0] * s - 6, y0 = oy + bb[1] * s - 6, x1 = ox + bb[2] * s + 6, y1 = oy + bb[3] * s + 6;
     ctx.strokeStyle = "#2f5bd3"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.setLineDash([]);
     if (it.t !== "s") { ctx.fillStyle = "#fff"; ctx.strokeStyle = "#2f5bd3"; ctx.lineWidth = 2; ctx.fillRect(x1 - 8, y1 - 8, 16, 16); ctx.strokeRect(x1 - 8, y1 - 8, 16, 16); }
     V.selBox = [x0, y0, x1, y1];
@@ -2396,10 +2428,11 @@ const WB_IC = {
   full: `<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>`,
   shrink: `<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>`,
   trash: `<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>`,
-  back: `<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>`
+  back: `<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>`,
+  all: `<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>`
 };
 const wbIcon = k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WB_IC[k]}</svg>`;
-// opt: { edit: 편집 화면, thumb: 작은 그림(누르기만), pan: 확대·이동 가능한 보기 }
+// opt: { edit: 편집 화면, thumb: 작은 그림(누르기만), pan: 확대·이동 가능한 보기, world: 모든 모둠 섹션을 한 화면에, clean: 흰 바탕 }
 function wbView(host, g, opt = {}) {
   g = +g;
   if (opt.edit) {   // 크게 보기 중에 화면이 다시 그려지면 그 보드를 그대로 이어서 씀
@@ -2407,66 +2440,85 @@ function wbView(host, g, opt = {}) {
     if (F) { host.innerHTML = ""; const ph = document.createComment("wb"); host.appendChild(ph); if (F.el._ph) F.el._ph.remove(); F.el._ph = ph; wbPatchEdit(F); return F; }
   }
   host.innerHTML = "";
-  const V = { g, edit: !!opt.edit, thumb: !!opt.thumb, clean: !!opt.clean, pan: !!(opt.edit || opt.pan), s: 1, tx: 0, ty: 0, fit: true, ptrs: new Map(), act: null, sel: null, over: null, editId: null, dirty: true };
+  const V = { g, edit: !!opt.edit, thumb: !!opt.thumb, clean: !!opt.clean, world: !!opt.world, pan: !!(opt.edit || opt.pan), s: 1, tx: 0, ty: 0, fit: true, ptrs: new Map(), act: null, sel: null, over: null, editId: null, dirty: true, subd: new Map() };
   const el = document.createElement("div"); el.className = "wb" + (V.thumb ? " wb-thumb" : "") + (V.edit ? " wb-edit" : "") + (opt.cls ? " " + opt.cls : "");
-  el.innerHTML = (V.edit ? `<div class="wb-bar" id="wbBar"></div>` : "") + `<div class="wb-stage"><canvas></canvas><div class="wb-tags"></div>${V.edit ? `<textarea class="wb-ta hidden" rows="1" spellcheck="false"></textarea><div class="wb-lock hidden">🔒 제출되어 보기만 가능합니다</div>` : ""}</div>`;
+  el.innerHTML = (V.edit ? `<div class="wb-bar" id="wbBar"></div><div class="notice wb-nt hidden"></div>` : "") + `<div class="wb-stage"><canvas></canvas><div class="wb-tags"></div>${V.edit ? `<textarea class="wb-ta hidden" rows="1" spellcheck="false"></textarea><div class="wb-lock hidden">🔒 제출되어 보기만 가능합니다</div>` : ""}</div>`;
   host.appendChild(el);
   V.el = el; V.stage = $(".wb-stage", el); V.cv = $("canvas", el); V.ctx = V.cv.getContext("2d"); V.tags = $(".wb-tags", el);
-  WB.views.add(V); wbSub(g);
+  WB.views.add(V); wbLayout(V); V.subd.set(g, Infinity); wbSub(g);
   V.ro = new ResizeObserver(() => { if (V.fit) wbFit(V); else wbClamp(V); wbRender(V, true); }); V.ro.observe(V.stage);
   if (V.pan) wbBindInput(V);
   if (V.edit) { wbBar(V); wbBindTA(V); WB.last = V; }
-  wbFit(V); wbRender(V, true);
+  wbNotice(); wbFit(V); wbRender(V, true);
   return V;
 }
 function wbDestroy(V) {
   if (!WB.views.has(V)) return;
   WB.views.delete(V); try { V.ro.disconnect(); } catch (e) { }
   if (V.editId) wbCommitText(V);
-  wbUnsub(V.g); if (WB.last === V) WB.last = null;
+  V.subd.forEach((_, g) => wbUnsub(g)); V.subd.clear(); if (WB.last === V) WB.last = null;
 }
+// 보이는 섹션만 받아 오고, 8초 넘게 안 보이는 섹션은 그만 받음(우리 모둠은 계속)
+function wbSyncSubs(V, cw, ch) {
+  if (!V.world) return;
+  const t = Date.now(), vis = new Set(wbVisible(V, cw, ch, -40).map(s => s.g));   // 가장자리에 살짝 걸친 섹션은 받지 않음
+  vis.forEach(g => { if (!V.subd.has(g)) wbSub(g); if (V.subd.get(g) !== Infinity) V.subd.set(g, t); });
+  V.subd.forEach((at, g) => { if (at !== Infinity && !vis.has(g) && t - at > 8000) { V.subd.delete(g); wbUnsub(g); } });
+}
+setInterval(() => WB.views.forEach(V => { if (V.world && V.el.isConnected) { const r = V.stage.getBoundingClientRect(); wbSyncSubs(V, r.width, r.height); } }), 3000);
+function wbFitRect(V, x, y, w, h, m) {
+  const r = V.stage.getBoundingClientRect(); if (!r.width || !r.height) return false;
+  V.s = Math.min((r.width - m * 2) / w, (r.height - m * 2) / h);
+  V.tx = (r.width - w * V.s) / 2 - x * V.s; V.ty = (r.height - h * V.s) / 2 - y * V.s; return true;
+}
+// 화면 맞춤: 우리 모둠 섹션(보기 화면은 고른 모둠)
 function wbFit(V) {
-  const r = V.stage.getBoundingClientRect(), m = V.thumb ? 0 : 12; if (!r.width || !r.height) return;
-  V.s = Math.min((r.width - m * 2) / WB_W, (r.height - m * 2) / WB_H); V.fs0 = V.s;
-  V.tx = (r.width - WB_W * V.s) / 2; V.ty = (r.height - WB_H * V.s) / 2; V.fit = true;
+  wbLayout(V); const o = wbOwn(V), m = V.thumb ? 0 : 12;
+  if (!(V.world ? wbFitRect(V, o.x, o.y - WB_LBL * .75, WB_W, WB_H + WB_LBL * .75, m) : wbFitRect(V, 0, 0, WB_W, WB_H, m))) return;
+  V.fs0 = V.s; V.fit = true;
 }
+// 모두 보기: 모든 모둠 섹션
+function wbFitAll(V) { wbLayout(V); if (wbFitRect(V, 0, 0, V.WW, V.WH, 16)) { V.fit = false; wbRender(V, true); } }
+const wbMinS = V => { const r = V.stage.getBoundingClientRect(); return Math.min((V.fs0 || V.s) * .6, Math.min(r.width / V.WW, r.height / V.WH) * .85); };
 function wbClamp(V) {
-  const r = V.stage.getBoundingClientRect(), pw = WB_W * V.s, ph = WB_H * V.s, m = 60;
+  const r = V.stage.getBoundingClientRect(), pw = V.WW * V.s, ph = V.WH * V.s, m = 60;
   V.tx = pw <= r.width ? (r.width - pw) / 2 : Math.min(m, Math.max(r.width - pw - m, V.tx));
   V.ty = ph <= r.height ? (r.height - ph) / 2 : Math.min(m, Math.max(r.height - ph - m, V.ty));
 }
 function wbZoomAt(V, ns, sx, sy) {
-  const lo = (V.fs0 || V.s) * .6, hi = Math.max((V.fs0 || V.s) * 8, 2.5); ns = Math.max(lo, Math.min(hi, ns));
+  const lo = wbMinS(V), hi = Math.max((V.fs0 || V.s) * 8, 2.5); ns = Math.max(lo, Math.min(hi, ns));
   const bx = (sx - V.tx) / V.s, by = (sy - V.ty) / V.s; V.s = ns; V.tx = sx - bx * ns; V.ty = sy - by * ns; V.fit = false; wbClamp(V); wbRender(V, true);
 }
 let wbRaf = 0;
-function wbDirty(g) { WB.views.forEach(V => { if (g === undefined || V.g === +g) V.dirty = true; }); if (!wbRaf) wbRaf = requestAnimationFrame(() => { wbRaf = 0; WB.views.forEach(V => { if (V.dirty) wbRender(V, true); }); }); }
+function wbDirty(g) { WB.views.forEach(V => { if (g === undefined || V.subd.has(+g)) V.dirty = true; }); if (!wbRaf) wbRaf = requestAnimationFrame(() => { wbRaf = 0; WB.views.forEach(V => { if (V.dirty) wbRender(V, true); }); }); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { WB.tc = {}; wbDirty(); });
 function wbRender(V, full) {
   if (!V.el.isConnected) return;
   const r = V.stage.getBoundingClientRect(); if (!r.width || !r.height) return;
+  if (V.world && V.nSec !== Math.max(groupCount(), V.g || 1)) { wbLayout(V); if (V.fit) wbFit(V); full = true; }
   const dpr = Math.min(devicePixelRatio || 1, V.thumb ? 1.5 : 2), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
   if (V.cv.width !== W || V.cv.height !== H) { V.cv.width = W; V.cv.height = H; full = true; }
-  const ctx = V.ctx, a = V.act && V.act.kind === "stroke" ? V.act : null;
+  const ctx = V.ctx, a = V.act && V.act.kind === "stroke" ? V.act : null, own = wbOwn(V);
   if (full || !a || !V.snap) {
+    wbSyncSubs(V, r.width, r.height);
     wbPaint(V, ctx, r.width, r.height, dpr, a ? a.id : null);
     if (a) { V.snap = V.snap || document.createElement("canvas"); V.snap.width = W; V.snap.height = H; V.snap.getContext("2d").drawImage(V.cv, 0, 0); }
   } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(V.snap, 0, 0); }
-  if (a) { ctx.save(); ctx.setTransform(dpr * V.s, 0, 0, dpr * V.s, dpr * V.tx, dpr * V.ty); ctx.beginPath(); ctx.rect(0, 0, WB_W, WB_H); ctx.clip(); wbDrawStroke(ctx, a.it, a.pts); ctx.restore(); }
+  if (a) { ctx.save(); ctx.setTransform(dpr * V.s, 0, 0, dpr * V.s, dpr * (V.tx + own.x * V.s), dpr * (V.ty + own.y * V.s)); ctx.beginPath(); ctx.rect(0, 0, WB_W, WB_H); ctx.clip(); wbDrawStroke(ctx, a.it, a.pts); ctx.restore(); }
   V.dirty = false;
   wbTags(V); if (V.editId) wbPlaceTA(V);
 }
-// 다른 분이 그리는 곳 옆에 이름(3초 동안)
+// 다른 분이 그리는 곳 옆에 이름(3초 동안) — 보이는 모든 섹션
 function wbTags(V) {
   if (V.thumb) { if (V.tags.innerHTML) V.tags.innerHTML = ""; return; }
-  const act = WB.act[V.g] || {}, t = Date.now();
-  const h = Object.entries(act).filter(([, a]) => t - a.t < 3000).map(([pid, a]) => {
-    const x = V.tx + a.x * V.s, y = V.ty + a.y * V.s, op = t - a.t > 2200 ? .0 : 1;
+  const t = Date.now();
+  const h = V.secs.map(sec => Object.entries(WB.act[sec.g] || {}).filter(([, a]) => t - a.t < 3000).map(([pid, a]) => {
+    const x = V.tx + (sec.x + a.x) * V.s, y = V.ty + (sec.y + a.y) * V.s, op = t - a.t > 2200 ? .0 : 1;
     return `<span class="wb-tag" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;opacity:${op};--tc:${wbColorOf(pid)}">${esc(wbName(pid))}</span>`;
-  }).join("");
+  }).join("")).join("");
   if (V.tags._h !== h) { V.tags._h = h; V.tags.innerHTML = h; }
 }
-setInterval(() => WB.views.forEach(V => { if (!V.thumb && Object.keys(WB.act[V.g] || {}).length) wbTags(V); }), 400);
+setInterval(() => WB.views.forEach(V => { if (!V.thumb && V.secs.some(s => Object.keys(WB.act[s.g] || {}).length)) wbTags(V); }), 400);
 
 /* ---- 편집 가능 여부: 화이트보드 방식 · 분임토의 단계 · 우리 모둠 · 제출 전 ---- */
 const wbCanEdit = g => boardMode() && phase() === "discussion" && myGroup() === +g && !(S.shared || {})["g" + g] && !!S.pid;
@@ -2494,7 +2546,7 @@ function wbBar(V) {
   const colorBtn = can && tool !== "eraser" ? `<button class="wb-col" data-wa="color" title="색" aria-label="색 고르기"><i style="background:${P.c}"></i></button>` : "";
   const h = (can ? `<div class="wb-tools">${tb("pen", wbIcon("pen"), "펜", tool === "pen")}${tb("eraser", wbIcon("eraser"), "지우개", tool === "eraser")}${tb("text", `<b class="wb-T">T</b>`, "글상자", tool === "text")}${tb("select", wbIcon("select"), "선택·이동", tool === "select")}
       <button class="wb-b" data-wa="img" title="그림 넣기" aria-label="그림 넣기">${wbIcon("image")}</button>${colorBtn}</div><div class="wb-ctx">${ctxH}</div>` : `<div class="wb-ctx"></div>`) +
-    `<div class="wb-right">${can ? `<button class="wb-b" data-wa="undo" title="되돌리기" aria-label="되돌리기" ${(WB.undo[V.g] || []).length ? "" : "disabled"}>${wbIcon("undo")}</button>` : ""}<button class="wb-b" data-wa="fit" title="화면 맞춤" aria-label="화면 맞춤">${wbIcon("fit")}</button><button class="wb-b" data-wa="full" title="${full ? "작게 보기" : "크게 보기"}" aria-label="${full ? "작게 보기" : "크게 보기"}">${wbIcon(full ? "shrink" : "full")}</button></div>`;
+    `<div class="wb-right">${can ? `<button class="wb-b" data-wa="undo" title="되돌리기" aria-label="되돌리기" ${(WB.undo[V.g] || []).length ? "" : "disabled"}>${wbIcon("undo")}</button>` : ""}${V.world ? `<button class="wb-b" data-wa="all" title="모든 모둠 보기" aria-label="모든 모둠 보기">${wbIcon("all")}</button>` : ""}<button class="wb-b" data-wa="fit" title="우리 모둠으로" aria-label="우리 모둠으로">${wbIcon("fit")}</button><button class="wb-b" data-wa="full" title="${full ? "작게 보기" : "크게 보기"}" aria-label="${full ? "작게 보기" : "크게 보기"}">${wbIcon(full ? "shrink" : "full")}</button></div>`;
   if (bar._h !== h) { bar._h = h; bar.innerHTML = h; }
   V.stage.dataset.tool = can ? tool : "view";
   if (bar._bound) return; bar._bound = true;
@@ -2509,6 +2561,7 @@ function wbBar(V) {
     const k = a.dataset.wa;
     if (k === "undo") wbUndo(V);
     else if (k === "fit") { wbFit(V); wbRender(V, true); }
+    else if (k === "all") wbFitAll(V);
     else if (k === "full") wbFull(V, !V.el.classList.contains("wb-full"));
     else if (k === "img") wbPickImage(V);
     else if (k === "color") wbPalette(V, a);
@@ -2580,7 +2633,8 @@ function wbUndo(V) {
 /* ---- 입력(펜·손가락·마우스) ---- */
 function wbBindInput(V) {
   const st = V.stage, pos = e => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const toB = (x, y) => [(x - V.tx) / V.s, (y - V.ty) / V.s];
+  const toB = (x, y) => { const o = wbOwn(V); return [(x - V.tx) / V.s - o.x, (y - V.ty) / V.s - o.y]; };   // 우리 모둠 섹션 기준 좌표
+  const inOwn = (bx, by) => bx >= 0 && by >= 0 && bx <= WB_W && by <= WB_H;
   st.addEventListener("contextmenu", e => { if (!S.admin) e.preventDefault(); });
   st.addEventListener("pointerdown", e => {
     if (e.target.closest(".wb-ta")) return;
@@ -2598,8 +2652,9 @@ function wbBindInput(V) {
     }
     const can = V.edit && V.can, tool = wbPref.tool;
     const palm = e.pointerType === "touch" && WB.pen && (tool === "pen" || tool === "eraser");   // 펜을 쓰는 태블릿: 손가락은 화면 이동
-    if (!can || palm || e.button === 1) { V.act = { kind: "pan", x0: x, y0: y, tx0: V.tx, ty0: V.ty }; return; }
     const [bx, by] = toB(x, y);
+    // 다른 모둠 섹션·바깥에서 시작하면 화면 이동(편집은 우리 모둠 섹션 안에서만)
+    if (!can || palm || e.button === 1 || (!inOwn(bx, by) && !(tool === "select" && V.sel) && !(tool === "text" && V.editId))) { V.act = { kind: "pan", x0: x, y0: y, tx0: V.tx, ty0: V.ty }; return; }
     if (tool === "pen") wbStartStroke(V, bx, by, e);
     else if (tool === "eraser") { V.act = { kind: "erase", ops: [] }; wbEraseAt(V, bx, by); }
     else if (tool === "text") V.act = { kind: "tap", x, y, bx, by };
@@ -2736,6 +2791,7 @@ function wbSelectUp(V, A) {
 /* ---- 글상자(T) ---- */
 function wbTextTap(V, bx, by) {
   if (V.editId) { wbCommitText(V); return; }
+  if (bx < 0 || by < 0 || bx > WB_W || by > WB_H) return;
   const id = wbHit(V, bx, by), it = id && wbItems(V.g)[id];
   if (it && it.t === "x") { wbOpenText(V, id, it); return; }
   const fs = wbTextSize(V), w = Math.round(Math.min(WB_W - 40, Math.max(320, 360 / Math.max(V.s, .3))));
@@ -2750,7 +2806,8 @@ function wbOpenText(V, id, it, isNew) {
 function wbPlaceTA(V) {
   const ta = $(".wb-ta", V.el), it = V.tItem; if (!ta || !it) return;
   const px = it.s * V.s, base = Math.max(16, px), k = px / base;   // iOS 확대 방지: 글자는 16px 이상으로 두고 줄여서 보여 줌
-  Object.assign(ta.style, { left: (V.tx + it.x * V.s) + "px", top: (V.ty + it.y * V.s) + "px", width: (it.w * V.s / k) + "px", fontSize: base + "px", transform: `scale(${k})`, fontWeight: it.b ? 700 : 500, fontStyle: it.i ? "italic" : "normal", color: it.c });
+  const o = wbOwn(V);
+  Object.assign(ta.style, { left: (V.tx + (o.x + it.x) * V.s) + "px", top: (V.ty + (o.y + it.y) * V.s) + "px", width: (it.w * V.s / k) + "px", fontSize: base + "px", transform: `scale(${k})`, fontWeight: it.b ? 700 : 500, fontStyle: it.i ? "italic" : "normal", color: it.c });
   ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px";
 }
 function wbBindTA(V) {
@@ -2803,7 +2860,7 @@ async function wbInsertImage(V, file) {
   if (!/^image\//.test(file.type || "")) { toast("그림 파일만 넣으실 수 있습니다."); return; }
   let r; try { r = await wbShrink(file); } catch (e) { toast(e.message || "그림을 읽지 못했습니다.", 3000); return; }
   if (!V.can) return;
-  const st = V.stage.getBoundingClientRect(), cx = (st.width / 2 - V.tx) / V.s, cy = (st.height / 2 - V.ty) / V.s;
+  const st = V.stage.getBoundingClientRect(), o = wbOwn(V), cx = (st.width / 2 - V.tx) / V.s - o.x, cy = (st.height / 2 - V.ty) / V.s - o.y;
   const vw = Math.min(WB_W, st.width / V.s) * .6, vh = Math.min(WB_H, st.height / V.s) * .6, k = Math.min(vw / r.w, vh / r.h, 1.5);
   const w = Math.round(r.w * k), h = Math.round(r.h * k), id = wbId();
   const it = { t: "i", by: S.pid, x: Math.round(Math.max(0, Math.min(WB_W - w, cx - w / 2))), y: Math.round(Math.max(0, Math.min(WB_H - h, cy - h / 2))), w, h, z: now() };
@@ -2825,15 +2882,20 @@ document.addEventListener("keydown", e => {
 });
 
 /* ---- 크게 보기(읽기 전용) · 작은 그림 · 그림 파일로 저장 ---- */
+// 공지: 크게 보기·보드 보기 화면 안에도 텍스트 방식과 같은 공지 띠
+function wbNotice() {
+  const on = !S.admin && !!S.state.notice, h = on ? noticeInner() : "";
+  $$(".wb-nt").forEach(el => { if (el._h !== h) { el._h = h; el.innerHTML = h; } el.classList.toggle("hidden", !on); });
+}
 function wbOpenViewer(g, title) {
   const ov = document.createElement("div"); ov.className = "wb-ov";
-  ov.innerHTML = `<div class="wb-ovbar"><b>${esc(title || g + "모둠 화이트보드")}</b><span class="grow"></span><button class="btn sm ghost" data-wo="fit">화면 맞춤</button><button class="btn sm" data-wo="x">닫기</button></div><div class="wb-ovh"></div>`;
-  document.body.appendChild(ov); document.documentElement.classList.add("wb-noscroll");
-  const V = wbView($(".wb-ovh", ov), g, { pan: true });
+  ov.innerHTML = `<div class="wb-ovbar"><b>${esc(title || "화이트보드")}</b><span class="grow"></span><button class="btn sm ghost" data-wo="all">모두 보기</button><button class="btn sm ghost" data-wo="fit">${g}모둠</button><button class="btn sm" data-wo="x">닫기</button></div><div class="notice wb-nt hidden"></div><div class="wb-ovh"></div>`;
+  document.body.appendChild(ov); document.documentElement.classList.add("wb-noscroll"); wbNotice();
+  const V = wbView($(".wb-ovh", ov), g, { pan: true, world: true });
   const close = () => { ov.remove(); wbDestroy(V); if (!$(".wb-ov") && !$(".wb-full")) document.documentElement.classList.remove("wb-noscroll"); removeEventListener("keydown", key, true); };
   const key = e => { if (e.key === "Escape") { e.preventDefault(); close(); } };
   addEventListener("keydown", key, true);
-  ov.addEventListener("click", e => { const b = e.target.closest("[data-wo]"); if (!b) return; if (b.dataset.wo === "x") close(); else { wbFit(V); wbRender(V, true); } });
+  ov.addEventListener("click", e => { const b = e.target.closest("[data-wo]"); if (!b) return; if (b.dataset.wo === "x") close(); else if (b.dataset.wo === "all") wbFitAll(V); else { wbFit(V); wbRender(V, true); } });
 }
 // host 안의 [data-wbthumb="g"] 자리에 작은 그림(누르면 크게 보기)
 function wbMountThumbs(host) {
@@ -3442,7 +3504,7 @@ function pvBuild(body) {
   body.innerHTML = `<div class="pv" id="pvStage">
     <div class="pv-top"><div class="pv-chips" id="pvChips">${sharedGroups().map(g => `<button data-pvg="${g}">${g}모둠</button>`).join("")}</div><span class="grow"></span>
       <span class="pv-tset"><button class="pv-tadj" data-pvt="-30" aria-label="30초 줄이기">−</button><span id="pvTLen"></span><button class="pv-tadj" data-pvt="30" aria-label="30초 늘리기">+</button></span><span class="pv-tctl"><button class="pv-tbtn" id="pvTGo"></button><button class="pv-tbtn" id="pvTReset">초기화</button><button class="pv-timer" id="pvTimer" title="누르면 시작·일시정지"></button></span></div>
-    <div class="pv-main" id="pvMain">
+    <div class="pv-main ${boardMode() ? "wb-only" : ""}" id="pvMain">
       <div class="pv-wheel ${boardMode() ? "cv" : ""}" style="--n:${N}"><div class="pv-track"></div>
         <div class="pv-ring" id="pvRing">${nodes.map((x, i) => `<div class="pv-node" data-pvn="${x.k}" style="--a:${(360 / N * i).toFixed(3)}deg"><div class="pv-lab"><b>${x.n}</b><span>${esc(x.l.replace(/\(/, "\n("))}</span></div></div>`).join("")}</div>
         <div class="pv-hub" id="pvHub"></div></div>
@@ -3508,7 +3570,7 @@ function pvPaint(dir) {
   // 오른쪽 본문
   const panel = $("#pvPanel");
   let html;
-  if (cv) { const sh = S.shared["g" + g] || {}; html = sh.board ? `<div class="pv-card pv-cv"><div class="pv-wb" data-wbview="${g}"></div></div>` : `<div class="pv-card"><div class="pv-text">${pvLinesHTML(CATS.filter(c => pvText(g, c.key)).map(c => `${c.label}\n${pvText(g, c.key)}`).join("\n") || "작성된 내용이 없습니다.")}</div></div>`; }
+  if (cv) { const sh = S.shared["g" + g] || {}; html = sh.board ? `<div class="pv-card pv-cv"><div class="pv-wb" data-wbview="${g}"></div><span class="pv-wbtag">${g}모둠</span></div>` : `<div class="pv-card"><div class="pv-text">${pvLinesHTML(CATS.filter(c => pvText(g, c.key)).map(c => `${c.label}\n${pvText(g, c.key)}`).join("\n") || "작성된 내용이 없습니다.")}</div></div>`; }
   else if (st.c) { const ci = CATS.findIndex(c => c.key === st.c); html = `<div class="pv-card"><div class="pv-kick"><span class="pv-no">${ci + 1}</span>${esc(CATS[ci].label)}</div><div class="pv-text">${pvLinesHTML(pvText(g, st.c))}</div></div>`; }
   else html = `<div class="pv-card"><div class="pv-text pv-none"><p>작성된 내용이 없습니다.</p></div></div>`;
   const key = [g, st.c].join("|");
@@ -3653,9 +3715,11 @@ function aSettings(body) {
   $$("[data-reset]", body).forEach(b => b.onclick = () => { const k = "rs_" + b.dataset.reset; if (armed(k)) { S.armed = null; resetData(b.dataset.reset); renderAdmin(); } else { arm(k); renderAdmin(); } });
 }
 // 모둠 결과물 방식: 텍스트(기본) / 화이트보드(state/mode="board")
-function modeSwitchHTML() { const b = boardMode(); return `<div class="modesw"><button class="btn sm ${b ? "ghost" : ""}" data-mode="text">✍️ 텍스트</button><button class="btn sm ${b ? "" : "ghost"}" data-mode="board">🖍 화이트보드</button></div>`; }
+// 방식은 분임토의까지만 바꿀 수 있음(발표 단계부터 잠금)
+const modeLocked = () => ["present", "voting", "results"].includes(phase());
+function modeSwitchHTML() { const b = boardMode(), lk = modeLocked() ? "disabled" : ""; return `<div class="modesw"><button class="btn sm ${b ? "ghost" : ""}" data-mode="text" ${lk}>✍️ 텍스트</button><button class="btn sm ${b ? "" : "ghost"}" data-mode="board" ${lk}>🖍 화이트보드</button></div>`; }
 async function setResultMode(m) {
-  const on = m === "board"; if (on === boardMode()) return;
+  const on = m === "board"; if (on === boardMode() || modeLocked()) return;
   const n = sharedGroups().length;
   if (!(await confirmBox("모둠 결과물 방식", `모둠 결과물을 <b>${on ? "🖍 화이트보드" : "✍️ 텍스트"}</b> 방식으로 바꿉니다. 참가자 화면이 바로 바뀝니다.${n ? `<br><br><span class="pill warn">이미 제출된 모둠 ${n}개는 그대로 남습니다</span>` : ""}`, "바꾸기"))) return;
   await DB.set("state/mode", on ? "board" : null); toast(on ? "화이트보드 방식으로 바꿨습니다." : "텍스트 방식으로 바꿨습니다.");
