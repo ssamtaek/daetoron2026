@@ -1,28 +1,188 @@
+// =====================================================================
+// 2026 교직원 대토론회 Realtime Database 보안 규칙 (2026-12-15 모둠 역할 반영판)
+// - 관리자: admins/{uid} = true 로 등록된 구글 계정만(콘솔에서 직접 등록)
+// - 참가자: 익명 로그인 기기. participants/{pid}/uid 에 적힌 기기만 그 사람 데이터를 씀
+// - 모둠 역할: 모둠장(누구나 맡기·가져오기) → 기록자·발표자 지정. 모둠 결과물 작성·제출·회수는 기록자만
+// - 쓰기는 기본 금지, 아래 항목별로만 허용(관리자는 행사 데이터 전체 쓰기 가능)
+// =====================================================================
 {
   "rules": {
+    // 최상위는 아무도 읽고 쓰지 못함(아래에서 허용한 곳만 열림)
     ".read": false,
     ".write": false,
+
+    // 관리자 목록: Firebase 콘솔에서만 직접 추가(앱에서는 수정 불가)
+    "admins": {
+      "$uid": {
+        // 내 uid 항목만 읽을 수 있음(내가 관리자인지 확인용)
+        ".read": "auth != null && auth.uid === $uid",
+        // 앱에서는 누구도 쓸 수 없음
+        ".write": false
+      }
+    },
+
     "events": {
       "$eventId": {
-        ".read": "auth != null",
-        ".write": "auth != null",
+        // 행사 데이터 전체 읽기: 관리자만(참가자는 아래 항목별로 허용)
+        ".read": "(root.child('admins').child(auth.uid).val() === true)",
+        // 행사 데이터 전체 쓰기: 관리자만(리허설 가상 참가자·편성·초기화 등)
+        ".write": "(root.child('admins').child(auth.uid).val() === true)",
+
+        // 교직원 명단(roster)은 Firebase에 두지 않음: 앱이 비밀번호를 통과한 기기에만 Apps Script로 직접 전달
+        // 예전 복사본이 남아 있어도 참가자는 읽을 수 없음(관리자만 위 .read/.write 로 읽고 지움)
+
+        // 모둠별 이동 교실: 읽기만 허용, 쓰기는 관리자만
+        "rooms": {
+          // 참가자 화면 '이동' 메뉴에서 사용
+          ".read": "auth != null"
+        },
+
+        // 진행 상태(단계·모둠 역할·공지·주제 등): 읽기 허용, 쓰기는 관리자(아래 역할 항목만 참가자 일부 허용)
+        "state": {
+          // 모든 참가자 화면이 진행 단계를 따라가려고 읽음
+          ".read": "auth != null",
+          // 모둠장: 모둠 확정 뒤 그 모둠원 본인이 '모둠장 맡기'(이미 있으면 가져오기)로만 자기 이름을 넣을 수 있음
+          "leaders": {
+            "$g": {
+              ".write": "auth != null && root.child('events').child($eventId).child('state').child('confirmed').val() === true && newData.exists() && root.child('events').child($eventId).child('participants').child(newData.val()).child('uid').val() === auth.uid && 'g' + root.child('events').child($eventId).child('assign').child(newData.val()).val() === $g",
+              // 모둠장 값은 참가자 id(문자열)
+              ".validate": "newData.isString()"
+            }
+          },
+          // 기록자: 그 모둠의 모둠장(이 쓰기가 끝난 뒤 기준)만 같은 모둠원으로 지정하거나 비울 수 있음
+          "recorders": {
+            "$g": {
+              ".write": "auth != null && root.child('events').child($eventId).child('participants').child(newData.parent().parent().child('leaders').child($g).val()).child('uid').val() === auth.uid && (!newData.exists() || 'g' + root.child('events').child($eventId).child('assign').child(newData.val()).val() === $g)",
+              ".validate": "newData.isString()"
+            }
+          },
+          // 발표자: 기록자와 같은 방식(모둠장만 지정)
+          "presenters": {
+            "$g": {
+              ".write": "auth != null && root.child('events').child($eventId).child('participants').child(newData.parent().parent().child('leaders').child($g).val()).child('uid').val() === auth.uid && (!newData.exists() || 'g' + root.child('events').child($eventId).child('assign').child(newData.val()).val() === $g)",
+              ".validate": "newData.isString()"
+            }
+          },
+          "leaderNotice": {
+            // 모둠장 바뀜 알림: 이 쓰기가 끝난 뒤 그 모둠의 모둠장 본인만 남길 수 있음(모둠장 맡기와 함께 씀)
+            ".write": "auth != null && newData.child('g').isNumber() && root.child('events').child($eventId).child('participants').child(newData.parent().child('leaders').child('g' + newData.child('g').val()).val()).child('uid').val() === auth.uid",
+            // {g: 모둠 번호, id: 새 모둠장, prev: 이전 모둠장, at: 시각} 형태
+            ".validate": "newData.hasChildren(['g', 'at'])"
+          }
+        },
+
+        // 참가자 기록(성함·부서·직급·접속 세션·자리비움·아이콘·닉네임 등)
+        "participants": {
+          // 입장 화면·참가 현황에서 누가 들어왔는지 보여 주려고 읽기 허용
+          ".read": "auth != null",
+          "$pid": {
+            // 쓰고 난 뒤 uid 가 내 기기 uid 인 경우만 허용(처음 입장, 같은 성함 다른 기기 재입장 포함)
+            ".write": "auth != null && newData.child('uid').val() === auth.uid",
+            // 연결된 기기 uid(관리자가 만든 기록은 비어 있을 수 있음)
+            "uid": { ".validate": "newData.isString()" },
+            // 성함: 40자 이하, 한 번 정해지면 관리자만 바꿀 수 있음
+            "name": { ".validate": "newData.isString() && newData.val().length <= 40 && (!data.exists() || newData.val() === data.val() || (root.child('admins').child(auth.uid).val() === true))" },
+            // 부서: 40자 이하, 한 번 정해지면 관리자만 바꿀 수 있음
+            "dept": { ".validate": "newData.isString() && newData.val().length <= 40 && (!data.exists() || newData.val() === data.val() || (root.child('admins').child(auth.uid).val() === true))" },
+            // 직급: 40자 이하, 한 번 정해지면 관리자만 바꿀 수 있음
+            "rank": { ".validate": "newData.isString() && newData.val().length <= 40 && (!data.exists() || newData.val() === data.val() || (root.child('admins').child(auth.uid).val() === true))" },
+            // 채팅 닉네임: 12자 이하
+            "nick": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            // 리허설 가상 참가자 표시(test): 관리자만 붙일 수 있음
+            "test": { ".validate": "(root.child('admins').child(auth.uid).val() === true)" },
+            // 후원에 쓴 금액: 참가자는 늘리기만 가능(관리자는 초기화 가능)
+            "spent": { ".validate": "newData.isNumber() && (!data.exists() || newData.val() >= data.val() || (root.child('admins').child(auth.uid).val() === true))" }
+          }
+        },
+
+        // 접속 상태(온라인/오프라인 표시)
+        "presence": {
+          // 참가 현황·입장 화면 표시용 읽기 허용
+          ".read": "auth != null",
+          "$pid": {
+            // 자기 접속 상태만 쓸 수 있음(연결 끊김 예약 포함)
+            ".write": "auth != null && (root.child('events').child($eventId).child('participants').child($pid).child('uid').val() === auth.uid)",
+            // {online: 참/거짓, at: 시각} 형태만 허용
+            ".validate": "newData.hasChildren(['online', 'at']) && newData.child('online').isBoolean()"
+          }
+        },
+
+        // 모둠 배정: 읽기만 허용, 쓰기는 관리자만
+        "assign": {
+          // 참가자 화면에서 내 모둠·모둠원 표시
+          ".read": "auth != null"
+        },
+
+        // 익명 닉네임 선점표(동물 이름 → 참가자 id)
+        "anonNicks": {
+          // 선점(트랜잭션)할 때 읽음
+          ".read": "auth != null",
+          "$a": {
+            // 빈 닉네임을 내 이름으로 선점하거나, 내 닉네임을 반납할 때만 허용
+            ".write": "auth != null && ((!data.exists() && newData.exists() && (root.child('events').child($eventId).child('participants').child(newData.val()).child('uid').val() === auth.uid)) || (data.exists() && !newData.exists() && (root.child('events').child($eventId).child('participants').child(data.val()).child('uid').val() === auth.uid)))",
+            // 값은 참가자 id(문자열)
+            ".validate": "newData.isString()"
+          }
+        },
+
+        // 워드클라우드 한마디(익명)
         "words": {
+          // 워드클라우드 화면 표시용 읽기 허용
+          ".read": "auth != null",
           "$w": {
+            // 새 한마디 추가만 허용(남의 것 수정·삭제는 관리자만)
+            ".write": "auth != null && !data.exists() && newData.exists()",
+            // 기존 검증 유지: 글자(t)는 40자 이하 문자열
             ".validate": "newData.child('t').isString() && newData.child('t').val().length <= 40"
           }
         },
-        "opinions": {
-          "$pid": {
+
+        // 채팅·후원
+        "chat": {
+          // 채팅창 표시용 읽기 허용
+          ".read": "auth != null",
+          "$c": {
+            // 새 메시지 추가만, 그리고 보낸 사람(pid)이 내 기기일 때만 허용(삭제는 관리자만)
+            ".write": "auth != null && !data.exists() && (root.child('events').child($eventId).child('participants').child(newData.child('pid').val()).child('uid').val() === auth.uid)",
+            // 메시지 글자(t)는 200자 이하, 닉네임(nick)은 20자 이하, 후원 금액(amt)은 1-10000
+            ".validate": "newData.hasChildren(['pid', 'at']) && (!newData.child('amt').exists() || (newData.child('amt').isNumber() && newData.child('amt').val() > 0 && newData.child('amt').val() <= 10000)) && (!newData.child('t').exists() || (newData.child('t').isString() && newData.child('t').val().length <= 200)) && (!newData.child('nick').exists() || (newData.child('nick').isString() && newData.child('nick').val().length <= 20))"
+          }
+        },
+
+        // 모둠 결과물 작성본
+        "drafts": {
+          // 모둠원이 기록자가 쓰는 내용을 실시간으로 봄
+          ".read": "auth != null",
+          "$g": {
+            // 그 모둠의 현재 기록자만 쓸 수 있음
+            ".write": "auth != null && root.child('events').child($eventId).child('participants').child(root.child('events').child($eventId).child('state').child('recorders').child($g).val()).child('uid').val() === auth.uid && 'g' + root.child('events').child($eventId).child('assign').child(root.child('events').child($eventId).child('state').child('recorders').child($g).val()).val() === $g",
             "$k": {
-              ".validate": "!newData.isString() || newData.val().length <= 4000"
+              // 기존 검증 유지: 문자열이면 6000자 이하
+              ".validate": "!newData.isString() || newData.val().length <= 6000"
             }
           }
         },
-        "drafts": {
+
+        // 전체 공유(제출본)
+        "shared": {
+          // 전체 결과물·투표 화면에서 읽음
+          ".read": "auth != null",
           "$g": {
-            "$k": {
-              ".validate": "!newData.isString() || newData.val().length <= 6000"
-            }
+            // 그 모둠의 현재 기록자만, 분임토의 단계에서만 제출·회수 가능(회수 정지 중에는 회수 불가)
+            ".write": "auth != null && root.child('events').child($eventId).child('state').child('phase').val() === 'discussion' && (newData.exists() || root.child('events').child($eventId).child('state').child('withdrawLock').val() !== true) && root.child('events').child($eventId).child('participants').child(root.child('events').child($eventId).child('state').child('recorders').child($g).val()).child('uid').val() === auth.uid && 'g' + root.child('events').child($eventId).child('assign').child(root.child('events').child($eventId).child('state').child('recorders').child($g).val()).val() === $g"
+          }
+        },
+
+        // 투표(누가 어느 모둠을 골랐는지 들어 있으므로 읽기를 좁힘)
+        "votes": {
+          // 전체 투표는 관리자만 읽음(위 .read), 참가자는 아래처럼 자기 것만
+          "$pid": {
+            // 자기 투표만 읽을 수 있음(제출 완료 표시용)
+            ".read": "auth != null && (root.child('events').child($eventId).child('participants').child($pid).child('uid').val() === auth.uid)",
+            // 자기 투표만, 투표 단계에서만 쓸 수 있음
+            ".write": "auth != null && root.child('events').child($eventId).child('state').child('phase').val() === 'voting' && (root.child('events').child($eventId).child('participants').child($pid).child('uid').val() === auth.uid)",
+            // 1-3등 칸은 모둠 번호(숫자)만
+            ".validate": "newData.hasChildren(['at']) && (!newData.child('r1').exists() || newData.child('r1').isNumber()) && (!newData.child('r2').exists() || newData.child('r2').isNumber()) && (!newData.child('r3').exists() || newData.child('r3').isNumber())"
           }
         }
       }

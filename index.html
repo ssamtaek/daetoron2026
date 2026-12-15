@@ -81,7 +81,7 @@ window.CONFIG = {
     { time: "14:20-14:35", title: "전체 모임(OT): 교장선생님 인사말 · 모둠 편성", who: "교장선생님", place: "1층 시청각실" },
     { time: "14:35-14:45", title: "전체 모임(OT): 학교평가 결과 보고서 내용 분석", who: "교육연구부장", place: "1층 시청각실" },
     { time: "14:45-15:30", title: "모둠 토의: 교육공동체별 논의 안건 제안 및 협의", who: "각 모둠", place: "모둠" },
-    { time: "15:40-16:05", title: "전체 토의: 모둠 결과 발표", who: "각 모둠 조장", place: "1층 시청각실" },
+    { time: "15:40-16:05", title: "전체 토의: 모둠 결과 발표", who: "각 모둠 발표자", place: "1층 시청각실" },
     { time: "16:05-16:15", title: "전체 토의: 최우수 현장 투표 · 결과 발표", who: "교육연구부장", place: "1층 시청각실" },
     { time: "16:15-16:30", title: "전체 토의: 기타 토의(급식지도 관련 논의)", who: "교육연구부장", place: "1층 시청각실" }
   ],
@@ -300,7 +300,6 @@ html.locked #app,html.locked .credit,html.locked .demo-badge{display:none!import
 #lock .lk-tit{position:absolute;bottom:calc(50% + 40px);left:0;right:0;text-align:center;font-size:16px;color:#555}
 #lock.shake form{animation:lkShake .35s}
 @keyframes lkShake{0%,100%{transform:none}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-html.offline .op-list{display:none}
 /* 오프라인 모드: 칠판을 파란색 계열로 */
 html.offline{--board:#34526f;--board-d:#273f57;--board-l:#42627f;--pri:#2c4e70;--pri-d:#213d59;--pri-l:#e4ecf5;--sage:#9fb3c9}
 .dot.blue{background:#4c8ed9}
@@ -329,8 +328,6 @@ a.btn{text-decoration:none;display:inline-block}
 .tp-main{background:var(--board-d);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:8px 16px 12px;text-align:center;box-shadow:0 3px 0 var(--ink)}
 .tp-main .tp-lb{font-family:var(--chalk);font-size:20px;color:#f3d9a4}
 .tp-main .tp-tx{font-size:20px;font-weight:900;line-height:1.35}.tp-main em{font-style:normal;color:#ffd38a}
-.ld-lock{text-align:center;font-size:17px;font-weight:800;color:var(--sub);padding:28px 8px;background:var(--cream2);border:2px dashed var(--edge);border-radius:10px;margin:4px 0}
-.ld-p{margin:4px 0 10px;line-height:1.6}.ld-me{margin:0 0 10px;font-size:16px}.ld-list li{margin-bottom:6px;line-height:1.5}.ld-list small{color:var(--sub)}
 .rv-stage{min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;position:relative}
 .rv-card{display:none;text-align:center;background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);padding:26px 40px 30px;min-width:min(560px,90%);max-width:900px}
 .rv-card.show{display:block}.rv-card.pop{animation:rvPop .7s cubic-bezier(.2,1.6,.4,1)}
@@ -355,17 +352,6 @@ a.btn{text-decoration:none;display:inline-block}
 .gift.open .gift-burst{animation:gBurst 1s ease-out forwards}
 @keyframes gBurst{0%{opacity:1;width:10px;height:10px;margin:-5px}100%{opacity:0;width:900px;height:900px;margin:-450px;transform:rotate(60deg)}}
 .gift.open{position:absolute;top:50%;margin-top:-160px}
-.cv-zone{display:flex;align-items:center;gap:10px;font-size:18px;background:#fff6dc;border-color:#d4a017}.cv-pin{font-size:24px}
-.cv-bar{margin:0 0 10px}
-.cv-frame{position:relative;width:100%;height:min(62vh,640px);min-height:320px;border:3px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden}
-.cv-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.cv-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-weight:700;padding:20px;text-align:center}
-.cv-drop{border:2px dashed var(--acc);border-radius:10px;padding:18px;text-align:center;color:var(--acc-d);background:#fffaf0;line-height:1.7}.cv-drop.over{background:#ffeccc}
-.cv-file{text-decoration:underline;cursor:pointer;font-weight:800}
-.cv-thumb{display:block;max-width:100%;max-height:280px;margin-top:10px;border:2px solid var(--ink);border-radius:8px}.cv-thumb.hidden{display:none}
-#cvPickBox.hidden{display:none}
-.cv-subimg{display:block;max-width:100%;border:2px solid var(--ink);border-radius:8px;cursor:zoom-in;background:#fff}
-.present-img{display:block;max-width:100%;max-height:calc(100dvh - 330px);margin:6px auto 12px;border:3px solid var(--ink);border-radius:10px;cursor:zoom-in;background:#fff}
 /* 발표 탭(모둠 결과 발표): 둥근 원판 + 본문 */
 /* 발표 화면 글꼴: Pretendard(웹폰트, 설치 없이 모든 기기 동일) · 본문 Medium(500), 제목·강조 Bold(700) */
 .pv,.pv button{font-family:"Pretendard","Malgun Gothic","Noto Sans KR",sans-serif}
@@ -379,7 +365,6 @@ a.btn{text-decoration:none;display:inline-block}
 .pv-chips button{border:2px solid var(--line);background:#fff;color:var(--sub);font:inherit;font-weight:800;font-size:14px;padding:4px 11px;border-radius:999px;cursor:pointer;transition:all .3s}
 .pv-chips button.done{background:var(--pri-l);border-color:var(--pri-l);color:var(--pri)}
 .pv-chips button.on{background:var(--board);border-color:var(--ink);color:#fff;transform:scale(1.08)}
-#pvBoard.on{background:var(--pri);color:#fff}
 .pv-timer{white-space:nowrap;font:inherit;font-weight:900;font-size:24px;font-variant-numeric:tabular-nums;background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:3px 16px;cursor:pointer;color:var(--ink);min-width:112px}
 .pv-timer.warn{background:#fff4cf;border-color:var(--warn)}
 .pv-timer.over{background:#fde3e0;border-color:var(--away);color:var(--away)}
@@ -415,8 +400,6 @@ html.pres-on .pv-tset{display:none}
 .pv-lab{width:100%;height:100%;border-radius:50%;background:#fff;border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.18);transition:transform .95s cubic-bezier(.55,-.12,.25,1.12),background .45s,box-shadow .45s,scale .45s,opacity .45s}
 .pv-lab b{font-size:calc(var(--W) * .068);line-height:1;color:var(--board-d)}
 .pv-lab span{font-size:calc(var(--W) * .029);font-weight:800;line-height:1.2;margin-top:3px;white-space:pre-line;color:var(--ink);padding:0 6px;word-break:keep-all}
-.pv-wheel.cv .pv-lab b{font-size:calc(var(--W) * .075)}
-.pv-wheel.cv .pv-lab span{font-size:calc(var(--W) * .03)}
 .pv-node.empty .pv-lab{border-color:#b9b4a6;box-shadow:none}.pv-node.empty .pv-lab b,.pv-node.empty .pv-lab span{color:#b9b4a6}
 .pv-node.on .pv-lab{background:#ffd84d;scale:1.24;box-shadow:0 0 0 7px rgba(255,216,77,.35),0 6px 0 rgba(0,0,0,.22);opacity:1}
 .pv-hub{position:absolute;left:50%;top:50%;width:calc(var(--W) * .45);height:calc(var(--W) * .45);transform:translate(-50%,-50%);border-radius:50%;background:var(--board);border:4px solid var(--ink);box-shadow:inset 0 0 0 7px var(--board-d),inset 0 0 0 9px rgba(255,255,255,.25),0 6px 0 rgba(0,0,0,.2);color:#fff;display:flex;align-items:center;justify-content:center;perspective:600px}
@@ -445,12 +428,6 @@ html.pres-on .pv-tset{display:none}
 .pv-text p.li i{flex:0 0 auto;font-style:normal;font-weight:900;color:var(--acc-d);min-width:.55em}
 .pv-text p.li i:empty::before{content:"";display:inline-block;width:.34em;height:.34em;border-radius:50%;background:var(--acc);vertical-align:.18em}
 .pv-none{display:flex;align-items:center;justify-content:center;color:var(--off)}
-.pv-cv{padding:14px}
-.pv-imgbox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-.pv-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;cursor:zoom-in}
-.pv-main.stack .pv-img{max-height:60vh}
-.pv-frame{flex:1;min-height:320px;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
-.pv-frame iframe{width:100%;height:100%;border:0}
 .pv-nav{display:flex;align-items:center;justify-content:flex-end;gap:12px;font-weight:800;color:var(--sub);font-size:15px}
 .pv-arr{width:42px;height:42px;border-radius:50%;border:2.5px solid var(--ink);background:#fff;font-size:16px;cursor:pointer;color:var(--ink)}
 .pv-arr:disabled{opacity:.3;cursor:default}
@@ -458,10 +435,6 @@ html.pres-on .pv-arr{visibility:hidden}
 .ui-phone .abody.pv-body{padding:12px 10px;overflow-y:auto}
 .ui-phone .pv-card{padding:16px 18px}.ui-phone .pv-kick{font-size:22px}.ui-phone .pv-text{font-size:19px}
 .pv-main.stack .pv-text{font-size:22px;overflow:visible}
-.bigimg{position:fixed;inset:0;z-index:9500;background:rgba(20,28,24,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
-.bigimg h3{color:#fff;margin:0 0 12px;font-size:26px}.bigimg img{max-width:96vw;max-height:86vh;background:#fff;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-.bigimg-x{position:absolute;right:16px;top:12px;border:0;background:#fff;border-radius:999px;width:40px;height:40px;font-size:18px}
-.modesw{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tp-h{font-weight:900;margin:16px 0 6px;color:var(--board-d)}
 .tp-list{margin:0;padding-left:24px;line-height:1.8;font-weight:700}
 .tp-list.add li{color:var(--acc-d)}
@@ -577,32 +550,36 @@ html.pres-on .dock-zone,html.pres-on .anav.dock{display:none}
 .save-st{font-size:12px;color:var(--sub);text-align:right;min-height:16px;margin-top:4px}
 .cat-label{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;margin-bottom:10px}
 .cat-label .no{width:30px;height:30px;border-radius:50%;background:var(--cream2);color:var(--ink);border:2px solid var(--ink);font-size:14px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.op-list{margin-bottom:10px}
-.op-list summary{list-style:none;display:flex;align-items:center;gap:8px;padding:7px 12px;font-weight:700;font-size:13.5px;color:var(--pri-d);cursor:pointer;background:#fffdf7;border:1px solid #cbbf9f;border-radius:8px;-webkit-user-select:none;user-select:none;transition:background .15s,border-color .15s}
-.op-list summary::-webkit-details-marker{display:none}
-.op-list summary::before{content:"";width:0;height:0;border-left:6px solid var(--pri-d);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;transition:transform .15s;flex:none}
-.op-list[open] summary::before{transform:rotate(90deg)}
-.op-list summary::after{content:"펼치기";margin-left:auto;font-size:12px;font-weight:600;color:var(--sub)}
-.op-list[open] summary::after{content:"접기"}
-@media (hover:hover){.op-list summary:hover{background:#fbf6e8;border-color:#a99d7c}}
-.op-list summary:active{background:#f6efdc}
-.op-list .op-body{display:grid;gap:8px;margin-top:8px}
-.op-card{background:#fff;border:1px solid var(--line);border-left:3px solid var(--sage);border-radius:6px;padding:10px 12px 11px}
-.op-hd{display:flex;align-items:center;gap:8px;padding-bottom:7px;margin-bottom:7px;border-bottom:1px dashed var(--line)}
-.op-hd .av{width:24px;height:24px;border-radius:50%;background:var(--board-d);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.op-hd b{font-size:14px;color:var(--ink)}
-.numgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
-.numbtn{aspect-ratio:1;border:1.5px solid var(--edge);background:#fff;border-radius:8px;font-size:15px;font-weight:800;color:var(--ink);padding:0;cursor:pointer;font-variant-numeric:tabular-nums}
-.numbtn:hover:not(:disabled){background:var(--board-d);color:#fff;border-color:var(--board-d)}
-.numbtn.taken,.numbtn:disabled{background:#d9d6cf;color:#a5a29a;border-color:#cfccc4;cursor:not-allowed;text-decoration:line-through}
-.ui-phone .numbtn{font-size:13px;border-radius:6px}.ui-phone .numgrid{gap:4px}
-.favtag{font-size:11px;font-weight:800;color:var(--acc-d);background:#fff3df;border-radius:6px;padding:0 4px}
 .namebtn.taken,.namebtn:disabled{background:#e4e1da;border-color:#cfccc4;color:#9a978f;cursor:not-allowed;box-shadow:none}
 .namebtn.taken b{color:#9a978f}
 .drawer-leave{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid #c0392b;background:#fff;color:#c0392b;font-weight:800;font-size:14px;border-radius:12px;padding:10px;cursor:pointer}
 .drawer-leave:hover{background:#c0392b;color:#fff}
-.final-note{margin-top:14px;background:#fff7e0;border:1.5px dashed #d9a441;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.6;color:#5b4520}
 textarea.lead-only{background:#f7f5ee;cursor:not-allowed}
+/* 모둠 역할(모둠장·기록자·발표자) */
+.rolecard{padding-top:12px;padding-bottom:12px}
+.rc-row{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 0}
+.rc-row+.rc-row{border-top:1px dashed var(--line)}
+.rc-k{flex:none;width:92px;font-weight:800;font-size:14.5px;color:var(--pri-d)}
+.rc-v{flex:1;min-width:0;font-size:15.5px;overflow-wrap:anywhere}
+.rc-row .btn{flex:none;margin:0}
+.rc-me{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:1px 7px;vertical-align:2px}
+.ui-phone .rc-k{width:78px;font-size:13.5px}.ui-phone .rc-v{font-size:14.5px}.ui-phone .rc-row{gap:8px}.ui-phone .rc-row .btn{padding:7px 12px;font-size:13.5px}
+.rc-v .muted{white-space:nowrap}
+.rp-list{display:grid;gap:8px;margin-top:4px;max-height:58vh;overflow:auto}
+.rp-it{display:flex;align-items:center;flex-wrap:wrap;gap:6px;text-align:left;border:1.5px solid var(--edge);background:#fff;border-radius:10px;padding:11px 12px;font-size:15.5px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.rp-it:hover{background:var(--pri-l)}
+.rp-it.on{border-color:var(--acc);background:#fdf0e3}
+.rp-tag{margin-left:auto;font-size:12px;font-weight:700;color:var(--sub);background:var(--cream2);border-radius:999px;padding:1px 8px}
+.rp-tag+.rp-tag{margin-left:0}
+#leadLine{display:flex;flex-wrap:wrap;gap:2px 10px}
+.rl-it{font-weight:700;color:var(--ink)}
+.roletag{font-size:12px}
+.gcol .gs{display:flex;align-items:center;gap:8px}
+.gs-role{margin-left:auto;padding:2px 10px;font-size:12px}
+.ar-grid{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;margin-top:6px}
+.ar-grid label{font-weight:800}
+.lv-mem{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 4px;font-size:14px}
+.lv-m{display:inline-flex;align-items:center;gap:5px}
 .lead-pop{position:fixed;left:50%;transform:translateX(-50%);z-index:9500;background:var(--board-d);color:#fff;font-weight:800;font-size:15px;padding:10px 18px;border-radius:999px;border:2px solid var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.3);animation:lpIn .18s ease-out;pointer-events:none;white-space:nowrap}
 .lead-pop.out{opacity:0;transition:opacity .35s}
 @keyframes lpIn{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -610,14 +587,6 @@ textarea.lead-only{background:#f7f5ee;cursor:not-allowed}
 .share-dock .btn.big{margin:0;padding:12px}
 .st-card.mine{border-color:var(--acc-d);box-shadow:0 0 0 2px var(--acc-d) inset}
 .st-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}.st-hd h3{margin:0}
-.op-acts{margin-left:auto;display:flex;gap:5px;flex:none}
-.op-act{border:1.2px solid var(--edge);background:#fbf8ef;color:var(--pri-d);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}
-.op-act.imp{background:var(--board-d);border-color:var(--board-d);color:#fff}
-.op-act:disabled{opacity:.4;cursor:default}
-.op-tx{font-size:14px;line-height:1.65;white-space:pre-wrap;color:#3a3933;word-break:break-word}
-.op-item{border-top:1px dashed var(--line);padding:8px 0;font-size:14px;line-height:1.55;white-space:pre-wrap}
-.op-item b{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}
-.op-none{font-size:13px;color:var(--sub);padding:8px 2px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1.5px solid var(--edge);background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:800;color:var(--sub)}
 .chip.on{border-color:var(--ink);background:var(--board-d);color:#fff}
@@ -733,7 +702,6 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .gcol .gb{padding:8px;display:flex;flex-direction:column;gap:5px;flex:1}
 .gcol .gs{padding:6px 12px 10px;font-size:12px;color:var(--sub)}
 .pchip{display:flex;align-items:center;gap:7px;background:#f7f5ee;border-radius:6px;padding:7px 9px;font-size:14px;cursor:grab;user-select:none;border:1.5px solid transparent}
-.pchip .lbtn{border:0;background:none;padding:0 2px;font-size:13px;opacity:.22;filter:grayscale(1);cursor:pointer;flex:none}.pchip .lbtn:hover{opacity:.7}.pchip .lbtn.on{opacity:1;filter:none}
 .pchip.lead{background:#fdf6e3;border-color:#e2c27a}
 .pchip.sel{border-color:var(--acc);background:#fdf0e3}
 .pchip .pd{font-size:11px;color:var(--sub);margin-left:auto;text-align:right}
@@ -742,8 +710,6 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .live .card{margin:0;cursor:pointer}
 .mrow{display:flex;align-items:center;gap:6px;font-size:14px;padding:3px 0}
 .mrow .nm{flex:1}
-.ck{width:20px;height:20px;border-radius:50%;background:#eeebe1;color:#b0ab9c;font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;border:1px solid var(--line)}
-.ck.on{background:var(--ok);color:#fff;border-color:var(--ok)}
 .bar{height:9px;background:#ebe7da;border-radius:5px;overflow:hidden;flex:1;border:1px solid var(--line)}
 .bar i{display:block;height:100%;background:var(--pri)}
 .present{background:#fff;border:1.5px solid var(--edge);border-radius:4px;padding:28px 34px 28px 60px;position:relative;box-shadow:3px 3px 0 rgba(0,0,0,.07)}
@@ -913,7 +879,7 @@ const SAMPLE_ROSTER = (() => {
 /* ---------------- 전역 상태 ---------------- */
 const S = {
   pid: null, admin: false, demo: false, connected: false, offset: 0, loaded: {},
-  state: {}, participants: {}, presence: {}, assign: {}, opinions: {}, drafts: {}, shared: {}, votes: {}, words: {}, chat: {}, favNums: {},
+  state: {}, participants: {}, presence: {}, assign: {}, drafts: {}, shared: {}, votes: {}, words: {}, chat: {},
   roster: [], rooms: {}, rosterSource: "", myVote: null,
   tab: null, atab: "people", entry: { step: 1 }, aiBusy: {}, sel: null, dragging: false, showVoteLive: false, reveal: 0, presentG: null
 };
@@ -1147,7 +1113,7 @@ function subscribeCommon() {
   DB.onOffset(o => S.offset = o);
   const sub = (path, key, fallback = {}) => DB.on(path, v => { S[key] = v || fallback; S.loaded[key] = true; onData(key); });
   sub("state", "state"); sub("participants", "participants"); sub("assign", "assign"); sub("rooms", "rooms");
-  sub("opinions", "opinions"); sub("drafts", "drafts"); sub("shared", "shared"); sub("words", "words"); sub("chat", "chat"); sub("favNums", "favNums");
+  sub("drafts", "drafts"); sub("shared", "shared"); sub("words", "words"); sub("chat", "chat");
   DB.on("presence", v => { S.presence = v || {}; if (!S.admin && $(".namebtn[data-np]")) patchNameBtns(); onData("presence"); });
 }
 let adminSubbed = false;
@@ -1215,28 +1181,15 @@ const membersOf = g => Object.keys(S.participants).filter(id => +S.assign[id] ==
 // 오른쪽 날개(이름 없음): 제비뽑기 후 관리자가 모둠에서 뺀 분(state/excluded/{pid}=true). 다시 뽑기·늦은 입장 자동 배치에서도 빠짐
 const excluded = id => !!(S.state.excluded || {})[id];
 const myGroup = () => (S.state.confirmed && S.assign[S.pid]) ? +S.assign[S.pid] : null;
-// 조장: state/leaders/g{n} = pid. 모둠 확정 때 '좋아하는 숫자'(participants/{pid}/fav, 0-99)로 정하고, 관리자가 모둠 편성 탭에서 👑로 바꿀 수 있습니다.
-// 규칙(참가자에게는 비공개): ① 자릿수 합의 일의 자리가 작은 사람 ② 자릿수 합이 큰 사람 ③ 숫자가 작은 사람 ④ 무작위. 숫자를 고르지 않은 사람은 맨 뒤.
-const leaderOf = g => { const id = (S.state.leaders || {})["g" + g]; return id && S.participants[id] && +S.assign[id] === +g ? id : null; };
-const favOf = id => { const f = (S.participants[id] || {}).fav; return Number.isInteger(f) && f >= 0 && f <= 99 ? f : null; };
-const digitSum = n => String(n).split("").reduce((a, d) => a + +d, 0);
-function leaderKey(id) {
-  const f = favOf(id); if (f === null) return [1, 0, 0, 0];
-  const sum = digitSum(f); return [0, sum % 10, -sum, f];
-}
-function pickLeader(ids) {
-  if (!ids.length) return null;
-  const rnd = new Map(ids.map(id => [id, Math.random()]));
-  const sorted = [...ids].sort((a, b) => { const ka = leaderKey(a), kb = leaderKey(b); for (let i = 0; i < 4; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i]; return rnd.get(a) - rnd.get(b); });
-  return sorted[0];
-}
-let leaderBusy = false;
-async function ensureLeaders(force) {
-  if (leaderBusy || !S.state.confirmed) return; const upd = {};
-  for (let g = 1; g <= groupCount(); g++) { if (force || !leaderOf(g)) { const id = pickLeader(membersOf(g)); if (id) upd["state/leaders/g" + g] = id; } }
-  if (!Object.keys(upd).length) return;
-  leaderBusy = true; try { await DB.update(upd); } finally { leaderBusy = false; }
-}
+// 모둠 역할: 모둠장 state/leaders/g{n}, 기록자 state/recorders/g{n}, 발표자 state/presenters/g{n} (값은 참가자 id)
+// 모둠원 누구나 '모둠장 맡기'(이미 있으면 확인 후 가져오기). 모둠장이 기록자·발표자를 지정. 기록자만 모둠 결과물 작성·제출·회수.
+const ROLES = { lead: ["leaders", "👑", "모둠장"], rec: ["recorders", "✍️", "기록자"], pres: ["presenters", "🎤", "발표자"] };
+const roleOf = (kind, g) => { const id = (S.state[ROLES[kind][0]] || {})["g" + g]; return id && S.participants[id] && +S.assign[id] === +g ? id : null; };
+const leaderOf = g => roleOf("lead", g);
+const recorderOf = g => roleOf("rec", g);
+const presenterOf = g => roleOf("pres", g);
+// 다른 분을 부를 때: "홍길동 선생님", 교장·교감은 "홍길동 교장선생님"
+const callName = id => { const p = S.participants[id] || {}; return `${p.name || ""} ${rankLabel(p.rank) || "선생님"}`; };
 function statusOf(pid) {
   const p = S.participants[pid] || {}; if (p.away) return "red";
   if (p.test) return "green";
@@ -1253,49 +1206,6 @@ function wordCounts() {
   });
   return [...m.values()].sort((a, b) => b.n - a.n);
 }
-// 모둠 활동 방식: state/mode = "canva"(캔바 화이트보드) | 없음(텍스트). 캔바 주소는 state/canva {edit, code, embed}
-const canvaMode = () => S.state.mode === "canva";
-const canvaCfg = () => S.state.canva || {};
-// 캔바 'HTML 임베드 코드'(또는 주소)에서 앱 안에 띄울 주소를 꺼냄. canva.link 공유 링크는 다른 사이트 안에서 열리지 않음
-function parseCanvaEmbed(t) {
-  t = String(t || "").trim(); if (!t) return { url: "" };
-  const m = t.match(/src=["']([^"']+)["']/i);
-  let u = m ? m[1] : (t.match(/https?:\/\/[^\s"'<>]+/) || [])[0];
-  if (!u) return { err: "주소를 찾지 못했습니다. 캔바 '삽입 → HTML 임베드 코드'를 그대로 붙여 넣어 주세요." };
-  u = u.replace(/&amp;/g, "&");
-  let url; try { url = new URL(u); } catch (e) { return { err: "주소 형식이 올바르지 않습니다." }; }
-  if (/canva\.link$/.test(url.hostname)) return { err: "공유 링크(canva.link)는 앱 화면 안에 띄울 수 없습니다. 캔바 공유 → 더보기 → 삽입 → 'HTML 임베드 코드'를 붙여 넣어 주세요. (이 링크는 위 '편집 링크' 칸에 넣으시면 됩니다.)" };
-  const d = url.pathname.match(/\/design\/([^/]+)\/([^/]+)/);
-  if (/(^|\.)canva\.com$/.test(url.hostname) && d) return { url: url.searchParams.has("embed") ? url.href : `https://www.canva.com/design/${d[1]}/${d[2]}/view?embed`, note: url.searchParams.has("embed") ? "" : "편집 링크를 보기용 주소로 바꿨습니다. 보이지 않으면 'HTML 임베드 코드'를 붙여 넣어 주세요." };
-  if (!/^https:$/.test(url.protocol)) return { err: "https 주소만 넣을 수 있습니다." };
-  return { url: url.href, note: "캔바 주소가 아닙니다. 그대로 띄웁니다." };
-}
-// 캡처 이미지를 가로 최대 1920px JPEG로 줄여 data URL로(모둠당 1장, Firebase에 저장)
-function shrinkImage(file) {
-  return new Promise((res, rej) => {
-    const fr = new FileReader();
-    fr.onerror = () => rej(new Error("이미지를 읽지 못했습니다."));
-    fr.onload = () => { const img = new Image(); img.onerror = () => rej(new Error("이미지를 읽지 못했습니다."));
-      img.onload = () => {
-        let w = img.naturalWidth, h = img.naturalHeight; const k = Math.min(1, 1920 / w, 2400 / h); w = Math.round(w * k); h = Math.round(h * k);
-        const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
-        let q = .85, out = cv.toDataURL("image/jpeg", q); while (out.length > 900000 && q > .4) { q -= .1; out = cv.toDataURL("image/jpeg", q); }
-        res(out);
-      }; img.src = fr.result; };
-    fr.readAsDataURL(file);
-  });
-}
-const safeImg = v => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "";
-// 캡처를 화면 가득 크게 보기(발표용). 누르거나 Esc로 닫힘
-function showBigImage(src, title) {
-  if (!safeImg(src)) return;
-  const el = document.createElement("div"); el.className = "bigimg";
-  el.innerHTML = `<button class="bigimg-x" aria-label="닫기">✕</button>${title ? `<h3>${esc(title)}</h3>` : ""}<img src="${src}" alt="">`;
-  const close = () => { el.remove(); document.removeEventListener("keydown", onk, true); };
-  const onk = e => { if (e.key === "Escape") { e.preventDefault(); close(); } };
-  el.onclick = close; document.addEventListener("keydown", onk, true); document.body.appendChild(el);
-}
-document.addEventListener("click", e => { const t = e.target.closest("[data-bigimg]"); if (!t) return; const sh = (S.shared || {})["g" + t.dataset.bigimg]; if (sh) showBigImage(sh.img, `${t.dataset.bigimg}모둠 결과물`); });
 function sharedGroups() { return Object.keys(S.shared || {}).map(k => +k.slice(1)).filter(Boolean).sort((a, b) => a - b); }
 function tally() {
   const sc = {}; sharedGroups().forEach(g => sc[g] = { g, score: 0, n1: 0, n2: 0, n3: 0 });
@@ -1423,30 +1333,6 @@ function renderEntry() {
     }
   };
 }
-// 입장 직후 '가장 좋아하시는 숫자는 무엇인가요?' (0-99, 중복 불가, 실시간 회색). 고른 숫자는 favNums/{n}=pid 로 선점.
-function renderFavPick() {
-  const me = S.participants[S.pid] || {};
-  app.onclick = null;
-  app.innerHTML = `<div class="phone">${topDeco()}${heroHTML()}<div class="entry scroller"><div class="card favpick"><div class="step">마지막 단계</div><h3>가장 좋아하시는 숫자는 무엇인가요?</h3>
-    <div class="numgrid">${Array.from({ length: 100 }, (_, n) => `<button class="numbtn" data-fav="${n}">${n}</button>`).join("")}</div></div></div>${panelFoot(`<button class="link small" id="favBack" style="padding:0;color:var(--ink);font-weight:800">다른 성함으로 다시 입장</button>`)}</div>`;
-  $("#favBack").onclick = () => { localStorage.removeItem(LS_PID); location.reload(); };
-  $(".numgrid").onclick = async e => {
-    const b = e.target.closest("[data-fav]"); if (!b || b.disabled) return;
-    const n = +b.dataset.fav;
-    if (!(await confirmBox("좋아하는 숫자", `<div style="text-align:center;font-size:44px;font-weight:900;color:var(--board-d);margin:6px 0">${n}</div><div style="text-align:center">이 숫자로 정하시겠어요? 정하신 뒤에는 바꾸실 수 없습니다.</div>`, "정하기", "acc"))) return;
-    if (favOf(S.pid) !== null) return;
-    try {
-      const ok = await DB.claim("favNums/" + n, S.pid);
-      if (!ok && (S.favNums || {})[n] !== S.pid) { toast("다른 분이 먼저 고르신 숫자입니다. 다른 숫자를 골라 주세요.", 2800); patchFavPick(); return; }
-      await DB.set(`participants/${S.pid}/fav`, n);
-    } catch (err) { toast(errText(err), 3000); }
-  };
-  patchFavPick();
-}
-function patchFavPick() {
-  const taken = S.favNums || {};
-  $$(".numbtn").forEach(b => { const owner = taken[b.dataset.fav]; const off = !!owner && owner !== S.pid; b.disabled = off; b.classList.toggle("taken", off); });
-}
 // 원인이 확실할 때만 구체적으로 안내하고, 나머지는 "알 수 없는 오류입니다."
 function errText(e) {
   console.warn(e);
@@ -1457,7 +1343,7 @@ function errText(e) {
 }
 // 로그인 세션: 기기마다 고유 값(DEVICE)을 participants/{pid}/session 에 적습니다.
 // 같은 이름으로 다른 기기가 로그인하면 session 이 바뀌고, 기존 기기는 이를 보고 스스로 로그아웃합니다.
-// 로그아웃(접속 끊기)은 session 만 지우므로 의견·투표·숫자·모둠 배정은 계정에 그대로 남습니다.
+// 로그아웃(접속 끊기)은 session 만 지우므로 투표·모둠 배정·역할은 계정에 그대로 남습니다.
 const DEVICE = (() => { try { let d = localStorage.getItem("dt_dev"); if (!d) { d = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem("dt_dev", d); } return d; } catch (e) { return "d" + Math.random().toString(36).slice(2, 10); } })();
 // 투표 중(온라인 모드)에는 한 번도 접속한 적 없는 분과 '기타(직접 입력)' 접속만 막습니다.
 // 접속 이력이 있는 분은 다른 기기·접속 끊기 후에도 다시 로그인 가능(같은 이름은 기존 기기를 내보내므로 중복 투표 없음).
@@ -1517,10 +1403,10 @@ async function join(p) {
    참가자 화면 ② 본 화면
    ===================================================================== */
 let phoneKey = "";
-// 오프라인 모드(state/offline): 시트 명단 전체로 모둠 편성, 조장만 기기로 결과물 작성·제출, 투표는 QR로 접속해 점수만.
-// 아이스브레이킹(워드클라우드·채팅), 좋아하는 숫자, 개인 의견은 쓰지 않음.
+// 오프라인 모드(state/offline): 시트 명단 전체로 모둠 편성, 모둠마다 기기 한 대로 결과물 작성·제출, 투표는 QR로 접속해 점수만.
+// 아이스브레이킹(워드클라우드·채팅)은 쓰지 않음.
 const offline = () => !!(S.state && S.state.offline);
-function defaultTab(ph) { return ph === "voting" ? "vote" : ph === "present" ? "shared" : offline() ? "group" : "mine"; }
+function defaultTab(ph) { return ph === "voting" ? "vote" : ph === "present" ? "shared" : "group"; }
 function renderPhone() {
   const me = S.pid && S.participants[S.pid];
   if (!me) {
@@ -1529,10 +1415,9 @@ function renderPhone() {
   }
   if (me.session && me.session !== DEVICE) { kickedOut(); return; }
   if (myUid() && me.session === DEVICE && me.uid !== myUid()) DB.set(`participants/${S.pid}/uid`, myUid()).then(() => { subscribeMine(); DB.presence(S.pid); }).catch(e => console.warn(e));
-  if (favOf(S.pid) === null && !offline()) { phoneKey = ""; if (!$(".favpick")) renderFavPick(); else patchFavPick(); return; }
   const ph = phase(), g = myGroup();
-  if (!S.tab || S.tabPhase !== ph || (offline() && S.tab === "mine")) { S.tab = defaultTab(ph); S.tabPhase = ph; }
-  const key = [ph, g, S.tab, offline() ? "OFF" : "", canvaMode() ? "CV" : "", CATS.map(c => c.key).join(","), g && leaderOf(g) === S.pid ? "L" : ""].join("|");
+  if (!S.tab || S.tabPhase !== ph) { S.tab = defaultTab(ph); S.tabPhase = ph; }
+  const key = [ph, g, S.tab, offline() ? "OFF" : "", CATS.map(c => c.key).join(","), g && recorderOf(g) === S.pid ? "R" : ""].join("|");
   if (key !== phoneKey || !$("#pbody")) { phoneKey = key; buildPhone(); }
   patchPhone();
 }
@@ -1564,12 +1449,12 @@ function buildPhone() {
   else if (ph === "results") body.innerHTML = groupBanner(g) + `<div class="card big-center"><div class="emo">🏆</div><h2>투표가 마감되었습니다</h2></div>`;
   else if (ph === "discussion" || ph === "present" || ph === "voting") {
     if (!g && ph === "discussion") { body.innerHTML = `<div class="card big-center"><div class="emo">⏳</div><h2>모둠 배정을 기다리는 중입니다</h2></div>`; return; }
-    const tabs = (ph === "voting" ? [["vote", "투표하기"], ["shared", "전체 결과물"], ["mine", "내 의견"]] : ph === "present" ? [["shared", "전체 결과물"], ["mine", "내 의견"]] : [["mine", "내 의견"], ["group", "모둠 결과물"], ["status", "현황"]]).filter(([k]) => !(offline() && k === "mine"));
+    const tabs = (ph === "voting" ? [["vote", "투표하기"], ["shared", "전체 결과물"], ["group", "모둠 결과물"]] : ph === "present" ? [["shared", "전체 결과물"], ["group", "모둠 결과물"]] : [["group", "모둠 결과물"], ["status", "현황"]]).filter(([k]) => k !== "group" || g);
+    if (!tabs.some(([k]) => k === S.tab)) S.tab = tabs[0][0];
     body.innerHTML = groupBanner(g) + `<div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="tbody"></div>`;
     $$(".tabs button", body).forEach(b => b.onclick = () => { S.tab = b.dataset.tab; renderPhone(); scrollInnerTop(); });
     const tb = $("#tbody");
-    if (S.tab === "mine") buildMine(tb, ph !== "discussion");
-    else if (S.tab === "group") buildGroup(tb, g);
+    if (S.tab === "group") buildGroup(tb, g);
     else if (S.tab === "shared") tb.innerHTML = `<div id="sharedList"></div>`;
     else if (S.tab === "status") tb.innerHTML = `<div id="statusList"></div>`;
     else if (S.tab === "vote") buildVote(tb);
@@ -1618,7 +1503,7 @@ async function openIconPicker() {
 document.addEventListener("click", e => { if (e.target.closest("[data-myicon]") && S.pid && S.participants[S.pid]) openIconPicker(); });
 /* ---- 참가자 메뉴(☰): 대토론회 문서 / 주제 / 참가현황 / 이동 ---- */
 let menuLive = null, menuPresUnsub = null;
-const MENU = [["docs", "📄", "교직원 대토론회", "운영 계획 문서 보기·내려받기"], ["topics", "🗂", "주제", "대토론회 주제와 추가 안건"], ["people", "👥", "참가현황", "입장하신 분과 온라인 여부"], ["leader", "👑", "조장 선정 기준", "모둠 확정 후 공개"], ["move", "🧭", "이동", "진행 순서와 장소"]];
+const MENU = [["docs", "📄", "교직원 대토론회", "운영 계획 문서 보기·내려받기"], ["topics", "🗂", "주제", "대토론회 주제와 추가 안건"], ["people", "👥", "참가현황", "입장하신 분과 온라인 여부"], ["move", "🧭", "이동", "진행 순서와 장소"]];
 function stopMenuLive() { menuLive = null; if (menuPresUnsub) { menuPresUnsub(); menuPresUnsub = null; } }
 function closeMenuViews() {
   stopMenuLive();
@@ -1631,27 +1516,23 @@ function drawerList(side) {
     ${MENU.map(([k, ic, t, d]) => `<button class="drawer-it" data-mv="${k}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join("")}
     ${S.pid && S.participants[S.pid] ? `<button class="drawer-leave" data-leave="1"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>접속 끊기</button>` : ""}`;
 }
-// 관리자 '삭제': 한 사람의 기록(입장·개인 의견·투표)을 지우고 좋아하는 숫자·익명 닉네임 반납. 모둠 결과물(공동 작성)은 남김.
+// 관리자 '삭제': 한 사람의 기록(입장·투표·모둠 역할)을 지우고 익명 닉네임 반납. 모둠 결과물(공동 작성)은 남김.
 function leaveUpdate(pid) {
-  const p = S.participants[pid] || {}, upd = { [`participants/${pid}`]: null, [`assign/${pid}`]: null, [`presence/${pid}`]: null, [`opinions/${pid}`]: null, [`votes/${pid}`]: null };
-  const f = p.fav; if (Number.isInteger(f) && (S.favNums || {})[f] === pid) upd["favNums/" + f] = null;
+  const p = S.participants[pid] || {}, upd = { [`participants/${pid}`]: null, [`assign/${pid}`]: null, [`presence/${pid}`]: null, [`votes/${pid}`]: null, ...roleClearUpd(pid) };
   if (p.anon) upd["anonNicks/" + p.anon] = null;
   return upd;
 }
+// 이 분이 맡은 모둠 역할(모둠장·기록자·발표자)을 비우는 갱신 목록
+function roleClearUpd(pid) {
+  const upd = {};
+  Object.values(ROLES).forEach(([path]) => Object.entries(S.state[path] || {}).forEach(([gk, id]) => { if (id === pid) upd[`state/${path}/${gk}`] = null; }));
+  return upd;
+}
 async function leaveSelf() {
-  const g = myGroup(), wasLead = !!g && leaderOf(g) === S.pid;
   if (sideHost()) showSideList();
-  const ok = await confirmBox("접속 끊기", `로그아웃하고 첫 화면으로 나가시겠습니까?<br><br>· 작성하신 의견과 모둠 배정은 그대로 남습니다.<br>· <b>좋아하는 숫자</b>는 반납되어, 다시 접속하시면 새로 고르셔야 합니다.${wasLead ? "<br>· 지금 <b>조장</b>이시므로, 나가시면 모둠원 중 한 분이 무작위로 조장이 됩니다." : ""}`, "접속 끊기", "danger");
+  const ok = await confirmBox("접속 끊기", `로그아웃하고 첫 화면으로 나가시겠습니까?<br><br>· 모둠 배정과 작성된 내용은 그대로 남습니다.`, "접속 끊기", "danger");
   if (!ok) return;
-  const me = S.participants[S.pid] || {}, upd = { [`participants/${S.pid}/session`]: false, [`participants/${S.pid}/fav`]: null, [`participants/${S.pid}/icon`]: null, [`presence/${S.pid}`]: { online: false, at: TS } };
-  if (Number.isInteger(me.fav) && (S.favNums || {})[me.fav] === S.pid) upd["favNums/" + me.fav] = null;
-  if (wasLead) {
-    // 조장이 나가면 남은 접속자 중 무작위(숫자 규칙 아님)
-    const pool = membersOf(g).filter(id => id !== S.pid && S.participants[id].session !== false);
-    const next = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
-    upd["state/leaders/g" + g] = next;
-    upd["state/leaderNotice"] = { g, id: next, at: TS };
-  }
+  const upd = { [`participants/${S.pid}/session`]: false, [`participants/${S.pid}/icon`]: null, [`presence/${S.pid}`]: { online: false, at: TS } };
   try { await DB.update(upd); } catch (err) { toast(errText(err), 3000); return; }
   localStorage.removeItem(LS_PID); location.reload();
 }
@@ -1722,21 +1603,6 @@ function openMenuView(k) {
       el.innerHTML = `<div class="pp-sum"><span>입장 <b>${ids.length}</b></span><span><i class="dot green"></i>온라인 <b>${cnt.green}</b></span><span><i class="dot red"></i>자리비움 <b>${cnt.red}</b></span><span><i class="dot gray"></i>오프라인 <b>${cnt.yellow + cnt.gray}</b></span></div>
         <div class="pp-grid">${ids.map(id => { const p = S.participants[id], st = statusOf(id); return `<div class="pp ${id === S.pid ? "me" : ""}"><i class="dot ${st === "yellow" ? "gray" : st}"></i><span class="pp-n"><b>${nmHTML(id)}</b><small>${esc(p.dept || "")}</small></span>${id === S.pid ? `<button class="pp-ic" data-myicon="1" title="내 아이콘 달기" aria-label="내 아이콘 달기">${p.icon ? "✎" : "+"}</button>` : ""}</div>`; }).join("")}</div>`; };
     menuLive();
-  } else if (k === "leader") {
-    const back = viewPop("👑 조장 선정 기준", `<div id="mvLeader"></div>`);
-    menuLive = () => { const el = $("#mvLeader", back); if (!el) return;
-      const g = myGroup(), lid = g ? leaderOf(g) : null;
-      const mine = lid ? `<p class="ld-me">${g}모둠 조장: <b>${nmHTML(lid)}</b>${lid === S.pid ? " (나)" : ""}</p>` : "";
-      el.innerHTML = !S.state.confirmed ? `<p class="ld-lock">🔒 확정 후 열람 가능합니다.</p>`
-        : offline() ? `${mine}<p class="ld-p">오프라인 모드에서는 모둠마다 조장을 무작위로 정했습니다.</p>`
-        : `${mine}<p class="ld-p">입장하실 때 고르신 <b>'가장 좋아하는 숫자'</b>로 아래 순서에 따라 정했습니다.</p>
-          <ol class="tp-list ld-list">
-            <li>숫자의 각 자리를 더한 값의 <b>일의 자리가 가장 작은 분</b><br><small>예: 47 → 4+7=11 → 1</small></li>
-            <li>같으시면, 각 자리를 더한 값이 <b>더 큰 분</b></li>
-            <li>그래도 같으시면, 숫자가 <b>더 작은 분</b></li>
-            <li>그래도 같으시면 <b>무작위</b></li></ol>
-          <p class="muted small" style="margin:8px 0 0">숫자를 고르지 않으신 분은 맨 뒤 순서입니다. 진행자가 조장을 바꾸거나, 조장께서 접속을 끊으시면 다시 정해질 수 있습니다.</p>`; };
-    menuLive();
   } else if (k === "move") {
     const back = viewPop("🧭 이동", `<div id="mvMove"></div>`, { readonly: true });
     menuLive = () => { const el = $("#mvMove", back); if (!el) return;
@@ -1781,29 +1647,43 @@ function checkNoticePopup() {
   npTimer = setTimeout(closeNoticePopup, 10000);
   npWatch = setInterval(() => { if (!document.hidden && !noticeBlocked()) closeNoticePopup(); }, 400);
 }
-// 조장이 접속을 끊어 무작위로 새 조장이 정해지면 그 모둠원에게 안내(2분 이내 · 기기당 한 번)
+// 모둠장이 바뀌면(맡기·가져오기) 그 모둠 전원에게 짧게 알림(2분 이내 · 기기당 한 번, 본인 제외)
 function checkLeaderNotice() {
   const n = S.state.leaderNotice, g = myGroup(); if (!n || !g || +n.g !== g || !n.at) return;
   const key = "dt_ln_" + C.eventId; if (localStorage.getItem(key) === String(n.at)) return;
   localStorage.setItem(key, String(n.at));
-  if (now() - n.at > 120000) return;
-  const nm = n.id && S.participants[n.id] ? S.participants[n.id].name : "";
-  modal({ title: "👑 조장 변경", html: `조장님의 접속이 끊겼으므로 무작위로 배정됩니다.<br><br>${nm ? `새 조장: <b>${esc(nm)}${picon(n.id)}</b>${n.id === S.pid ? " (나)" : ""}` : "남은 모둠원이 없어 진행자가 조장을 정합니다."}` });
+  if (now() - n.at > 120000 || n.id === S.pid || !n.id || !S.participants[n.id]) return;
+  toast(n.prev && n.prev !== n.id ? `👑 모둠장이 ${callName(n.id)}으로 바뀌었습니다.` : `👑 ${callName(n.id)}이 모둠장을 맡으셨습니다.`, 4000);
+}
+// 내가 기록자·발표자로 지정되면 알림(처음 화면을 열 때는 알리지 않음)
+let myRolesSeen = null;
+function checkMyRoles(g) {
+  const cur = g ? ["rec", "pres"].filter(k => roleOf(k, g) === S.pid).join(",") : "";
+  if (myRolesSeen !== null && cur !== myRolesSeen) {
+    const added = cur.split(",").filter(k => k && !myRolesSeen.split(",").includes(k));
+    if (added.length) toast(`${added.map(k => ROLES[k][1] + " " + ROLES[k][2]).join(", ")}로 지정되셨습니다.`, 3500);
+  }
+  myRolesSeen = cur;
+}
+// 우리 모둠 역할 한 줄(이동 교실 카드 아래, 역할 카드가 없는 탭에서만)
+function rolesLineHTML(g) {
+  if (S.tab === "group") return "";
+  return Object.keys(ROLES).map(k => { const id = roleOf(k, g); return id ? `<span class="rl-it" title="${ROLES[k][2]}">${ROLES[k][1]} <b>${nmHTML(id)}</b></span>` : ""; }).filter(Boolean).join("");
 }
 function patchPhone() {
   const me = S.participants[S.pid]; if (!me) return;
   checkLeaderNotice();
   const g = myGroup();
+  checkMyRoles(g);
   const mn = $(".me-name"); if (mn) { const h = esc(displayFull(me)) + picon(S.pid); if (mn.innerHTML !== h) mn.innerHTML = h; }
   const sub = $("#meSub"); if (sub) sub.textContent = g ? `${g}모둠 · ${roomOf(g)}` : "입장 완료";
   const ab = $("#awayBtn"); if (ab) { ab.textContent = me.away ? "자리비움 해제" : "자리비움"; ab.classList.toggle("on", !!me.away); }
   const nt = $("#notice"); if (nt) { nt.innerHTML = S.state.notice ? noticeInner() : ""; nt.classList.toggle("hidden", !S.state.notice); }
   checkNoticePopup();
   const rm = $(".mygroup .room"); if (rm && g) rm.textContent = roomOf(g);
-  const ll = $("#leadLine"); if (ll && g) { const lid = leaderOf(g); ll.innerHTML = lid ? `👑 조장 ${nmHTML(lid)}${lid === S.pid ? " (나)" : ""}` : ""; }
+  const ll = $("#leadLine"); if (ll && g) { const h = rolesLineHTML(g); if (ll.innerHTML !== h) ll.innerHTML = h; }
   const ph = phase();
   if (ph === "lobby") patchLobby();
-  if (S.tab === "mine") patchMine();
   if (S.tab === "group" && g) patchGroup(g);
   if (S.tab === "shared") patchShared();
   if (S.tab === "status") patchStatus();
@@ -1939,56 +1819,84 @@ function patchLobby() {
   const mb = $("#myBal"); if (mb) mb.textContent = "잔액 " + fmtAmt(myBalance());
 }
 
-/* ---- 내 의견 ---- */
-const saveMine = {};
-function buildMine(tb, readonly) {
-  tb.innerHTML = (readonly ? `<p class="muted small" style="margin:0 0 10px">${phase() === "present" ? "발표" : "투표"} 중에는 읽기만 하실 수 있습니다.</p>` : "") + `<div class="cgrid">` +
-    CATS.map((c, i) => `<div class="card"><div class="cat-label"><span class="no">${i + 1}</span>${esc(c.label)}</div>
-      <textarea class="inp" data-mine="${c.key}" ${readonly ? "readonly" : ""}></textarea><div class="save-st" id="st-${c.key}"></div></div>`).join("") + `</div>
-    ${readonly ? "" : `<div class="final-note">📌 <b>이곳은 개인 의견을 적으시는 곳입니다.</b> 최종 결과물은 여기서 제출하지 않으며, <b>조장님</b>께서 <b>'모둠 결과물'</b> 탭에서 모둠원 의견을 모아 작성·제출하십니다.</div>`}`;
-  $$("textarea[data-mine]", tb).forEach(ta => {
-    const k = ta.dataset.mine;
-    ta.value = ((S.opinions[S.pid] || {})[k]) || ""; setTimeout(() => autosize(ta), 0);
-    saveMine[k] = debounce(async v => {
-      await DB.update({ [`opinions/${S.pid}/${k}`]: v, [`opinions/${S.pid}/updatedAt`]: TS });
-      const st = $("#st-" + k); if (st) st.textContent = "저장됨 ✓ " + fmtTime(Date.now());
-    }, 700);
-    ta.addEventListener("input", () => { autosize(ta); const st = $("#st-" + k); if (st) st.textContent = "저장 중…"; saveMine[k](ta.value); });
+/* ---- 모둠 역할(모둠장·기록자·발표자) ---- */
+const roleOpen = () => phase() === "discussion" || phase() === "present";
+function roleCardHTML(g) {
+  const lid = leaderOf(g), amLead = lid === S.pid, open = roleOpen();
+  return Object.keys(ROLES).map(k => {
+    const id = roleOf(k, g), [, ic, lb] = ROLES[k];
+    let btn = "";
+    if (open && k === "lead" && !amLead) btn = `<button class="btn sm acc" data-role="take">모둠장 맡기</button>`;
+    if (open && k !== "lead" && amLead) btn = `<button class="btn sm sec" data-role="${k}">${id ? "바꾸기" : "지정하기"}</button>`;
+    const v = id ? `<b>${nmHTML(id)}</b>${id === S.pid ? ` <span class="rc-me">나</span>` : ""}` : (amLead && open && k !== "lead" ? `<span class="pill warn">지정해 주세요</span>` : `<span class="muted">아직 없습니다</span>`);
+    return `<div class="rc-row"><span class="rc-k">${ic} ${lb}</span><span class="rc-v">${v}</span>${btn}</div>`;
+  }).join("");
+}
+function patchRoleCard(g) { const el = $("#roleCard"); if (!el) return; const h = roleCardHTML(g); if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+async function takeLead(g) {
+  if (!roleOpen()) return;
+  const cur = leaderOf(g); if (cur === S.pid) return;
+  const dropRec = recorderOf(g) === S.pid && !offline();
+  const msg = (cur ? `<b>${esc(callName(cur))}</b>이 모둠장이십니다.<br>모둠장을 맡으시겠습니까?` : "모둠장을 맡으시겠습니까?") + (dropRec ? `<br><br>맡으시면 기록자 역할은 비워집니다.` : "");
+  if (!(await confirmBox("👑 모둠장 맡기", msg, "맡기", "acc"))) return;
+  const prev = leaderOf(g); if (prev === S.pid) return;
+  const upd = { ["state/leaders/g" + g]: S.pid, "state/leaderNotice": { g, id: S.pid, prev: prev || null, at: TS } };
+  if (recorderOf(g) === S.pid && !offline()) upd["state/recorders/g" + g] = null;
+  try { await DB.update(upd); toast("👑 모둠장을 맡으셨습니다."); } catch (e) { toast(errText(e), 3000); }
+}
+// 모둠장이 기록자·발표자 지정. 기록자는 모둠장이 아닌 분(오프라인 모드는 기기가 한 대라 모둠장 본인도 가능)
+async function assignRole(g, k) {
+  if (!roleOpen() || leaderOf(g) !== S.pid) return;
+  const ids = membersOf(g).filter(id => k !== "rec" || id !== S.pid || offline());
+  if (!ids.length) { toast("지정하실 수 있는 모둠원이 없습니다."); return; }
+  const [path, ic, lb] = ROLES[k], cur = roleOf(k, g);
+  const id = await pickMember(`${ic} ${lb} 지정`, ids, cur);
+  if (!id || id === cur) return;
+  if (leaderOf(g) !== S.pid) { toast("모둠장님만 지정하실 수 있습니다."); return; }
+  try { await DB.set(`state/${path}/g${g}`, id); toast(`${callName(id)}을 ${lb}로 지정했습니다.`); } catch (e) { toast(errText(e), 3000); }
+}
+function pickMember(title, ids, cur) {
+  return new Promise(res => {
+    const back = document.createElement("div"); back.className = "mback";
+    back.innerHTML = `<div class="mbox"><h3>${esc(title)}</h3><div class="rp-list">${ids.map(id => {
+      const tags = Object.keys(ROLES).filter(k => (S.state[ROLES[k][0]] || {})["g" + S.assign[id]] === id).map(k => `<span class="rp-tag">${ROLES[k][1]} ${ROLES[k][2]}</span>`).join("");
+      return `<button class="rp-it ${id === cur ? "on" : ""}" data-pk="${id}"><i class="dot ${statusOf(id)}"></i><b>${nmHTML(id)}</b>${id === S.pid ? ` <span class="rc-me">나</span>` : ""}${tags}</button>`; }).join("")}</div>
+      <div class="mbtns"><button class="btn ghost" data-x="1">취소</button></div></div>`;
+    document.body.appendChild(back);
+    back.addEventListener("click", e => {
+      const it = e.target.closest("[data-pk]"); if (it) { back.remove(); res(it.dataset.pk); return; }
+      if (e.target.closest("[data-x]") || e.target === back) { back.remove(); res(null); }
+    });
   });
 }
-function patchMine() {
-  $$("textarea[data-mine]").forEach(ta => {
-    if (document.activeElement === ta) return;
-    const v = ((S.opinions[S.pid] || {})[ta.dataset.mine]) || "";
-    if (ta.value !== v && !$("#st-" + ta.dataset.mine).textContent.startsWith("저장 중")) { ta.value = v; autosize(ta); }
-  });
+function bindRoleCard(tb, g) {
+  const el = $("#roleCard", tb); if (!el) return;
+  el.onclick = e => { const b = e.target.closest("[data-role]"); if (!b) return; e.stopPropagation(); if (b.dataset.role === "take") takeLead(g); else assignRole(g, b.dataset.role); };
 }
 
 /* ---- 모둠 결과물 ---- */
-// AI는 모둠원이 쓴 내용(개인 의견 + 현재 결과물)을 바탕으로 피드백만 합니다. 결과물을 대신 써 넣지 않습니다.
-const AI_FEEDBACK = `모둠원 의견과 현재 모둠 결과물을 읽고, 모둠이 결과물을 스스로 다듬을 수 있도록 피드백만 하세요. 결과물을 대신 써 주거나 고쳐 쓴 문장을 제시하지 마세요.
-다음 네 부분으로, 각 부분 1-3줄씩 '- '로 시작하는 짧은 문장으로 쓰세요. 해당 사항이 없으면 그 부분은 '- 없음'이라고 쓰세요.
+// AI는 모둠 결과물(기록자가 쓴 내용)을 바탕으로 피드백만 합니다. 결과물을 대신 써 넣지 않습니다.
+const AI_FEEDBACK = `현재 모둠 결과물을 읽고, 모둠이 결과물을 스스로 다듬을 수 있도록 피드백만 하세요. 결과물을 대신 써 주거나 고쳐 쓴 문장을 제시하지 마세요.
+다음 세 부분으로, 각 부분 1-3줄씩 '- '로 시작하는 짧은 문장으로 쓰세요. 해당 사항이 없으면 그 부분은 '- 없음'이라고 쓰세요.
 잘된 점
-결과물에 아직 반영되지 않은 모둠원 의견
 더 구체화하면 좋을 점(질문 형태로)
 정리 방향 제안
 각 부분 앞에 위 소제목을 한 줄로 그대로 붙이세요. 전체 350자 이내.`;
 const saveDraft = {};
 function buildGroup(tb, g) {
-  if (canvaMode()) return buildCanvaGroup(tb, g);
-  const isLead = leaderOf(g) === S.pid, ro = phase() !== "discussion" || !isLead;
-  tb.innerHTML = `<div class="card"><h3>✍️ 모둠 결과물</h3>
+  const isRec = recorderOf(g) === S.pid, ro = phase() !== "discussion" || !isRec;
+  tb.innerHTML = `<div class="card rolecard" id="roleCard"></div><div class="card"><h3>✍️ 모둠 결과물</h3>
       <button class="btn sec" id="aiAll" style="width:100%">✨ 모둠 전체 AI 피드백 (${CATS.length}개 항목)</button></div><div class="cgrid">` +
     CATS.map((c, i) => `<div class="card"><div class="cat-label"><span class="no">${i + 1}</span>${esc(c.label)}</div>
-      <details class="op-list" id="ops-${c.key}"><summary>모둠원 의견 보기</summary><div class="op-body"></div></details>
-      <textarea class="inp ${isLead ? "" : "lead-only"}" data-draft="${c.key}" ${ro ? "readonly" : ""} ${isLead ? "" : `placeholder="조장님이 작성하시면 여기에 보입니다"`}></textarea><div class="save-st" id="dst-${c.key}"></div>
+      <textarea class="inp ${isRec ? "" : "lead-only"}" data-draft="${c.key}" ${ro ? "readonly" : ""} ${isRec ? "" : `placeholder="기록자님이 작성하시면 여기에 보입니다"`}></textarea><div class="save-st" id="dst-${c.key}"></div>
       <div class="row" style="margin-top:8px"><button class="btn sec sm" data-ai="${c.key}">✨ AI 피드백</button></div>
       <div class="ai-out hidden" id="ai-${c.key}"><div class="ai-text"></div><div class="row">
         <button class="btn ghost sm" data-ins="close" data-k="${c.key}">닫기</button></div></div>
     </div>`).join("") +
-    (isLead ? `</div><div class="share-dock"><div id="shareSt" class="small"></div><div id="shareAct"></div></div>` : `</div><div class="card" style="margin-top:16px"><h3>📤 제출</h3>
+    (isRec ? `</div><div class="share-dock"><div id="shareSt" class="small"></div><div id="shareAct"></div></div>` : `</div><div class="card" style="margin-top:16px"><h3>📤 제출</h3>
       <div id="shareSt" class="small" style="margin-bottom:8px"></div><div id="shareAct"></div></div>`);
-  if (!isLead) $$("textarea.lead-only", tb).forEach(ta => {
+  bindRoleCard(tb, g);
+  if (!isRec) $$("textarea.lead-only", tb).forEach(ta => {
     const warn = () => leadOnlyPop(ta);
     ta.addEventListener("pointerdown", warn); ta.addEventListener("focus", () => { warn(); ta.blur(); });
   });
@@ -2003,15 +1911,6 @@ function buildGroup(tb, g) {
   });
   tb.onclick = async e => {
     const ai = e.target.closest("[data-ai]"); if (ai) { runAI(g, ai.dataset.ai, ai); return; }
-    const oc = e.target.closest("[data-opcopy],[data-opimp]");
-    if (oc) {
-      const k = oc.dataset.opcopy || oc.dataset.opimp, it = ($(`#ops-${k} .op-body`)._items || [])[+oc.dataset.i]; if (!it) return;
-      if (oc.dataset.opcopy) { copyText(it.t).then(ok => toast(ok ? "복사되었습니다." : "알 수 없는 오류입니다.")); return; }
-      const ta = $(`textarea[data-draft="${k}"]`); if (!ta || ta.readOnly) return;
-      ta.value = ta.value ? ta.value.replace(/\s+$/, "") + "\n" + it.t : it.t;
-      ta.dispatchEvent(new Event("input")); ta.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      toast(`${it.p.name} 님의 의견을 결과물 맨 뒤에 붙였습니다.`); return;
-    }
     const ins = e.target.closest("[data-ins]");
     if (ins) { $("#ai-" + ins.dataset.k).classList.add("hidden"); return; }
     if (e.target.id === "aiAll") runAIAll(g, e.target);
@@ -2023,123 +1922,42 @@ let leadPopT = 0;
 function leadOnlyPop(ta) {
   if (Date.now() - leadPopT < 600) return; leadPopT = Date.now();
   $$(".lead-pop").forEach(x => x.remove());
-  const el = document.createElement("div"); el.className = "lead-pop"; el.textContent = "👑 조장님만 수정하실 수 있습니다.";
+  const el = document.createElement("div"); el.className = "lead-pop"; el.textContent = "✍️ 기록자님만 작성하실 수 있습니다.";
   document.body.appendChild(el);
   const r = ta.getBoundingClientRect(); el.style.top = Math.max(70, Math.min(innerHeight - 80, r.top + Math.min(r.height, 120) / 2 - 22)) + "px";
   setTimeout(() => el.classList.add("out"), 1300); setTimeout(() => el.remove(), 1700);
 }
-// 현황: 모든 모둠 진행 상황(제출 전에는 조장 작성본 실시간)
+// 현황: 모든 모둠 진행 상황(제출 전에는 기록자 작성본 실시간)
 function patchStatus() {
   const box = $("#statusList"); if (!box) return;
   const my = myGroup(), n = groupCount();
   const cards = [];
   for (let g = 1; g <= n; g++) {
-    const sh = (S.shared || {})["g" + g], d = S.drafts["g" + g] || {}, src = sh || d, lid = leaderOf(g);
+    const sh = (S.shared || {})["g" + g], d = S.drafts["g" + g] || {}, src = sh || d, lid = leaderOf(g), rid = recorderOf(g);
+    const who = [lid ? `👑 ${nmHTML(lid)}` : "", rid ? `✍️ ${nmHTML(rid)}` : ""].filter(Boolean).map(x => " · " + x).join("");
     const filled = CATS.filter(c => String(src[c.key] || "").trim()).length;
-    if (canvaMode() || (sh && sh.img)) { const img = sh ? safeImg(sh.img) : "";
-      cards.push(`<div class="card shared-card st-card ${g === my ? "mine" : ""}"><div class="st-hd"><h3>${g}모둠${g === my ? " (우리)" : ""}</h3>${sh ? `<span class="pill ok">제출 완료</span>` : `<span class="pill warn">캔바에서 작업 중</span>`}</div>
-        <div class="small muted" style="margin:-4px 0 8px">${esc(roomOf(g))}${lid ? ` · 👑 ${nmHTML(lid)}` : ""}</div>${img ? `<img class="cv-subimg" src="${img}" data-bigimg="${g}" alt="">` : ""}</div>`); continue; }
     cards.push(`<div class="card shared-card st-card ${g === my ? "mine" : ""}"><div class="st-hd"><h3>${g}모둠${g === my ? " (우리)" : ""}</h3>${sh ? `<span class="pill ok">제출 완료</span>` : `<span class="pill warn">작성 중 ${filled}/${CATS.length}</span>`}</div>
-      <div class="small muted" style="margin:-4px 0 8px">${esc(roomOf(g))}${lid ? ` · 👑 ${nmHTML(lid)}` : ""}</div>
+      <div class="small muted" style="margin:-4px 0 8px">${esc(roomOf(g))}${who}</div>
       ${filled ? CATS.map(c => String(src[c.key] || "").trim() ? `<div class="cat"><b>${esc(c.label)}</b><div>${esc(src[c.key])}</div></div>` : "").join("") : `<div class="small muted">아직 작성된 내용이 없습니다.</div>`}</div>`);
   }
   const html = cards.length ? `<div class="cgrid">${cards.join("")}</div>` : `<div class="card big-center"><p class="muted">모둠이 아직 없습니다.</p></div>`;
   if (box._h !== html) { box._h = html; box.innerHTML = html; }
 }
-async function copyText(t) {
-  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
-    try { const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:-9999px;top:0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch (e2) { return false; }
-  }
-}
-// 캔바 기반 모둠 화면: 우리 모둠 구역 안내, 캔바 새 창 편집, 확인용 보드(새로고침), 조장님 캡처 제출
-let cvPicked = null, cvEmbedKey = "";
-function buildCanvaGroup(tb, g) {
-  const cf = canvaCfg(), isLead = leaderOf(g) === S.pid;
-  cvEmbedKey = "";
-  tb.innerHTML = `<div class="card cv-zone"><span class="cv-pin">📍</span><div><b>${g}모둠 구역</b>에서 작업해 주세요.</div></div>
-    <div class="row cv-bar">${cf.edit ? `<a class="btn acc" href="${esc(cf.edit)}" target="_blank" rel="noopener">✏️ 캔바에서 편집하기 ↗</a>` : `<button class="btn" disabled>캔바 주소가 아직 없습니다</button>`}
-      <button class="btn ghost" id="cvReload">🔄 새로고침</button><span class="small muted" id="cvAt"></span></div>
-    <div class="cv-frame" id="cvFrame"></div>
-    <p class="small muted" style="margin:6px 2px 14px">편집은 '캔바에서 편집하기'로 연 새 창에서 해 주세요. 이 화면은 확인용이라 늦게 보일 수 있습니다.</p>
-    <div class="card"><h3>📤 조장님 최종 제출</h3><div id="shareSt" class="small" style="margin-bottom:8px"></div>
-      ${isLead ? `<div id="cvPickBox"><div class="cv-drop" id="cvDrop">캔바 화면을 캡처해서 여기에 끌어다 놓거나 붙여 넣어 주세요.<br><label class="cv-file">사진·파일 고르기<input type="file" id="cvFile" accept="image/*" hidden></label></div>
-        <img class="cv-thumb hidden" id="cvThumb" alt="캡처 미리보기"></div>` : ""}
-      <div id="cvSub"></div><div id="shareAct" style="margin-top:10px"></div></div>`;
-  cvPicked = null;
-  loadCanvaFrame(true);
-  $("#cvReload").onclick = () => loadCanvaFrame(true);
-  if (isLead) {
-    const pick = async f => { if (!f || !/^image\//.test(f.type)) return; try { cvPicked = await shrinkImage(f); const t = $("#cvThumb"); t.src = cvPicked; t.classList.remove("hidden"); patchCanvaGroup(g); } catch (e) { toast(e.message); } };
-    $("#cvFile").onchange = e => pick(e.target.files[0]);
-    const dz = $("#cvDrop");
-    dz.ondragover = e => { e.preventDefault(); dz.classList.add("over"); }; dz.ondragleave = () => dz.classList.remove("over");
-    dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); pick(e.dataTransfer.files[0]); };
-    tb.onpaste = e => { const it = [...((e.clipboardData || {}).items || [])].find(i => /^image\//.test(i.type)); if (it) pick(it.getAsFile()); };
-    if (!document._cvPaste) { document._cvPaste = true; document.addEventListener("paste", e => { const t = $("#tbody"); if (t && t.onpaste && $("#cvDrop") && !e.target.closest("input,textarea")) t.onpaste(e); }); }
-  }
-  tb.onclick = e => {
-    if (e.target.id === "shareBtn") shareCanva(g);
-    if (e.target.id === "withdrawBtn") withdrawGroup(g);
-    if (e.target.id === "cvRepick") { cvPicked = null; const t = $("#cvThumb"); if (t) t.classList.add("hidden"); patchCanvaGroup(g); }
-  };
-  patchCanvaGroup(g);
-}
-function loadCanvaFrame(force) {
-  const f = $("#cvFrame"); if (!f) return;
-  const url = canvaCfg().embed || "";
-  if (!force && url === cvEmbedKey) return; cvEmbedKey = url;
-  if (!url) { f.innerHTML = `<div class="cv-empty">진행자가 캔바 보드를 준비하고 있습니다.</div>`; return; }
-  f.innerHTML = `<iframe src="${esc(url)}" allow="fullscreen" allowfullscreen loading="lazy"></iframe>`;
-  $("iframe", f).onload = () => { const at = $("#cvAt"); if (at) at.textContent = "마지막 새로고침 " + new Date().toTimeString().slice(0, 8); };
-}
-function patchCanvaGroup(g) {
-  loadCanvaFrame(false);
-  const sh = S.shared["g" + g], lid = leaderOf(g), isLead = lid === S.pid, open = phase() === "discussion", lock = !!S.state.withdrawLock;
-  const st = $("#shareSt"); if (st) st.innerHTML = `<span class="pill">👑 조장 ${lid ? nmHTML(lid) : "미정"}</span> ` + (sh ? `<span class="pill ok">제출 완료 · ${fmtTime(sh.at)}</span>` : `<span class="pill warn">아직 제출하지 않으셨습니다</span>`);
-  const pb = $("#cvPickBox"); if (pb) pb.classList.toggle("hidden", !!sh || !open);
-  const sub = $("#cvSub"); if (sub) { const img = sh ? safeImg(sh.img) : ""; const h = img ? `<img class="cv-subimg" src="${img}" data-bigimg="${g}" alt="${g}모둠 제출 캡처" title="누르면 크게 보기">` : ""; if (sub._h !== h) { sub._h = h; sub.innerHTML = h; } }
-  const act = $("#shareAct");
-  if (act) {
-    let h;
-    if (!isLead) h = sh ? "" : `<button class="btn big" disabled>조장님만 제출하실 수 있습니다</button>`;
-    else if (!open) h = `<button class="btn big" disabled>${sh ? "제출 확정 (회수 불가)" : "제출 기간이 끝났습니다"}</button>`;
-    else if (!sh) h = cvPicked ? `<div class="row"><button class="btn big acc grow" id="shareBtn">📤 이 캡처로 제출</button><button class="btn ghost" id="cvRepick">다시 고르기</button></div>` : `<button class="btn big" disabled>캡처를 먼저 골라 주세요</button>`;
-    else if (lock) h = `<button class="btn big" disabled>제출됨 · 지금은 회수하실 수 없습니다</button>`;
-    else h = `<button class="btn big danger" id="withdrawBtn">회수 (제출 취소)</button>`;
-    if (act._h !== h) { act._h = h; act.innerHTML = h; }
-  }
-}
-async function shareCanva(g) {
-  if (leaderOf(g) !== S.pid) { toast("조장님만 제출하실 수 있습니다."); return; }
-  if (phase() !== "discussion") { toast("제출 기간이 끝났습니다."); return; }
-  if (!cvPicked) { toast("캡처를 먼저 골라 주세요."); return; }
-  if (!(await confirmBox("제출", `${g}모둠 캔바 캡처를 전체 공유 칸으로 제출하시겠습니까?`, "제출하기", "acc"))) return;
-  try { await DB.set(`shared/g${g}`, { img: cvPicked, canva: true, at: TS, by: S.participants[S.pid].name }); } catch (e) { toast(errText(e), 3000); return; }
-  cvPicked = null; const t = $("#cvThumb"); if (t) t.classList.add("hidden");
-  toast("전체 공유 칸으로 제출되었습니다.");
-}
 function patchGroup(g) {
-  if (canvaMode()) return patchCanvaGroup(g);
-  const mem = membersOf(g);
+  patchRoleCard(g);
   CATS.forEach(c => {
-    const box = $(`#ops-${c.key} .op-body`); if (!box) return;
-    const items = mem.map(id => ({ id, p: S.participants[id], t: ((S.opinions[id] || {})[c.key] || "").trim() })).filter(x => x.t);
-    box._items = items; const ro = phase() !== "discussion", isLead = leaderOf(g) === S.pid;
-    const html = items.length ? items.map((x, i) => `<div class="op-card"><div class="op-hd"><span class="av">${esc((x.p.name || "?").slice(0, 1))}</span><b>${nmHTML(x.id)}</b><span class="op-acts"><button class="op-act" data-opcopy="${c.key}" data-i="${i}">복사하기</button>${isLead ? `<button class="op-act imp" data-opimp="${c.key}" data-i="${i}" ${ro ? "disabled" : ""}>가져오기</button>` : ""}</span></div><div class="op-tx">${esc(x.t)}</div></div>`).join("") : `<div class="op-none">아직 작성된 의견이 없습니다.</div>`;
-    if (box._html !== html) { box._html = html; box.innerHTML = html; }
-    const sm = $(`#ops-${c.key} summary`); if (sm) sm.textContent = `모둠원 의견 보기 (${items.length}/${mem.length}명 작성)`;
     const ta = $(`textarea[data-draft="${c.key}"]`);
     if (ta && document.activeElement !== ta && !$("#dst-" + c.key).textContent.startsWith("저장 중")) {
       const v = ((S.drafts["g" + g] || {})[c.key]) || ""; if (ta.value !== v) { ta.value = v; autosize(ta); }
     }
   });
   const sh = S.shared["g" + g]; const st = $("#shareSt");
-  const lid = leaderOf(g), isLead = lid === S.pid, open = phase() === "discussion", lock = !!S.state.withdrawLock;
-  if (st) st.innerHTML = `<span class="pill">👑 조장 ${lid ? nmHTML(lid) : "미정"}</span> ` + (sh ? `<span class="pill ok">제출 완료 · ${fmtTime(sh.at)}</span>` : `<span class="pill warn">아직 제출하지 않으셨습니다</span>`);
+  const rid = recorderOf(g), isRec = rid === S.pid, open = phase() === "discussion", lock = !!S.state.withdrawLock;
+  if (st) st.innerHTML = `<span class="pill">✍️ 기록자 ${rid ? nmHTML(rid) : "미정"}</span> ` + (sh ? `<span class="pill ok">제출 완료 · ${fmtTime(sh.at)}</span>` : `<span class="pill warn">아직 제출하지 않으셨습니다</span>`);
   const act = $("#shareAct");
   if (act) {
     let h;
-    if (!isLead) h = `<button class="btn big" disabled>${sh ? "제출되었습니다" : "조장님만 제출하실 수 있습니다"}</button>`;
+    if (!isRec) h = `<button class="btn big" disabled>${sh ? "제출되었습니다" : "기록자님만 제출하실 수 있습니다"}</button>`;
     else if (!open) h = `<button class="btn big" disabled>${sh ? "제출 확정 (회수 불가)" : "제출 기간이 끝났습니다"}</button>`;
     else if (!sh) h = `<button class="btn big acc" id="shareBtn">📤 모둠 결과물 제출</button>`;
     else if (lock) h = `<button class="btn big" disabled>제출됨 · 지금은 회수하실 수 없습니다</button>`;
@@ -2147,25 +1965,19 @@ function patchGroup(g) {
     if (act._h !== h) { act._h = h; act.innerHTML = h; }
   }
 }
-function opinionsText(g, k) {
-  return membersOf(g).map(id => ((S.opinions[id] || {})[k] || "").trim()).filter(Boolean);
-}
-function buildPrompt(cat, ops, draft) {
+function buildPrompt(cat, draft) {
   return `당신은 고등학교 교직원 대토론회에서 모둠의 토의 기록을 돕는 조력자입니다.
 대토론회 주제: ${C.theme}
 토의 항목: ${cat.label}
 
-[모둠원 개인 의견]
-${ops.length ? ops.map(o => "- " + o.replace(/\n+/g, " ")).join("\n") : "(없음)"}
-
-[현재 모둠 정리본]
-${draft || "(없음)"}
+[현재 모둠 결과물]
+${draft}
 
 [요청]
 ${AI_FEEDBACK}
 
 [규칙]
-- 모둠원 의견과 정리본에 있는 내용만 근거로 삼으세요. 의견에 없는 사실, 통계, 사례를 지어내지 마세요.
+- 모둠 결과물에 있는 내용만 근거로 삼으세요. 없는 사실, 통계, 사례를 지어내지 마세요.
 - 사람 이름을 쓰지 마세요.
 - 존댓말(~습니다)로 쓰세요.
 - 마크다운 기호(#, *, **)를 쓰지 마세요.`;
@@ -2173,36 +1985,33 @@ ${AI_FEEDBACK}
 async function runAI(g, k, btn) {
   if (S.aiBusy[k]) return;
   const cat = CATS.find(c => c.key === k);
-  const ops = opinionsText(g, k), draft = ($(`textarea[data-draft="${k}"]`) || {}).value || "";
-  if (!ops.length && !draft.trim()) { toast("피드백할 내용이 아직 없습니다. 의견이나 결과물을 먼저 작성해 주세요."); return; }
+  const draft = ($(`textarea[data-draft="${k}"]`) || {}).value || "";
+  if (!draft.trim()) { toast("피드백할 내용이 아직 없습니다. 모둠 결과물을 먼저 작성해 주세요."); return; }
   S.aiBusy[k] = true; const old = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> 읽는 중…`; btn.disabled = true;
   try {
-    const text = await callAI(buildPrompt(cat, ops, draft), false, { cat, ops, draft });
+    const text = await callAI(buildPrompt(cat, draft), false, { cat, draft });
     const box = $("#ai-" + k); box._text = text.trim(); $(".ai-text", box).textContent = text.trim(); box.classList.remove("hidden");
   } catch (e) { toast("AI 오류: " + e.message, 4500); }
   finally { S.aiBusy[k] = false; btn.innerHTML = old; btn.disabled = false; }
 }
 async function runAIAll(g, btn) {
   const d = S.drafts["g" + g] || {};
-  const parts = CATS.map(c => ({ c, ops: opinionsText(g, c.key), draft: d[c.key] || "" }));
-  if (!parts.some(p => p.ops.length || p.draft.trim())) { toast("피드백할 내용이 아직 없습니다. 의견이나 결과물을 먼저 작성해 주세요."); return; }
+  const parts = CATS.map(c => ({ c, draft: String(d[c.key] || "") }));
+  if (!parts.some(p => p.draft.trim())) { toast("피드백할 내용이 아직 없습니다. 모둠 결과물을 먼저 작성해 주세요."); return; }
   const prompt = `당신은 고등학교 교직원 대토론회에서 모둠의 토의 기록을 돕는 조력자입니다.
 대토론회 주제: ${C.theme}
-아래는 한 모둠의 항목별 개인 의견과 현재 정리본입니다.
+아래는 한 모둠의 항목별 현재 결과물입니다.
 
 ${parts.map(p => `## 항목 ${p.c.key} (${p.c.label})
-[개인 의견]
-${p.ops.length ? p.ops.map(o => "- " + o.replace(/\n+/g, " ")).join("\n") : "(없음)"}
-[현재 정리본]
-${p.draft || "(없음)"}`).join("\n\n")}
+${p.draft.trim() || "(없음)"}`).join("\n\n")}
 
 [요청]
 각 항목마다 따로 피드백하세요. ${AI_FEEDBACK}
-의견과 정리본이 모두 없는 항목은 빈 문자열로 두세요.
+결과물이 없는 항목은 빈 문자열로 두세요.
 반드시 JSON 객체 하나로만 답하세요. 키: ${CATS.map(c => `"${c.key}"`).join(", ")}. 값: 피드백 글(문자열, 줄바꿈은 \\n).
 
 [규칙]
-- 모둠원 의견과 정리본에 있는 내용만 근거로 삼으세요. 없는 사실, 통계, 사례를 지어내지 마세요. 사람 이름을 쓰지 마세요.
+- 모둠 결과물에 있는 내용만 근거로 삼으세요. 없는 사실, 통계, 사례를 지어내지 마세요. 사람 이름을 쓰지 마세요.
 - 존댓말(~습니다). 마크다운 기호를 쓰지 마세요.`;
   const old = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> ${CATS.length}개 항목 읽는 중… (최대 1분)`; btn.disabled = true;
   try {
@@ -2219,19 +2028,19 @@ async function callAI(prompt, json, demoInfo) {
   return j.text || "";
 }
 function demoAI(json, d) {
-  const fb = (ops, draft) => (ops.length || (draft || "").trim()) ? `잘된 점\n- 모둠원 ${ops.length}명의 의견이 모였습니다.\n\n결과물에 아직 반영되지 않은 모둠원 의견\n- ${draft && draft.trim() ? "없음" : "아직 결과물이 비어 있습니다. 의견을 묶어 정리해 보세요."}\n\n더 구체화하면 좋을 점(질문 형태로)\n- 누가, 언제부터 실천할 수 있을까요?\n\n정리 방향 제안\n- 공통된 의견부터 묶어 보세요.\n(※ 데모 모드: Apps Script 연결 후 실제 Gemini가 피드백합니다)` : "";
-  if (json) { const o = {}; d.all.forEach(p => o[p.c.key] = fb(p.ops, p.draft)); return JSON.stringify(o); }
-  return fb(d.ops, d.draft) || "(데모) 피드백할 내용이 없습니다.";
+  const fb = draft => (draft || "").trim() ? `잘된 점\n- 항목에 맞게 정리되어 있습니다.\n\n더 구체화하면 좋을 점(질문 형태로)\n- 누가, 언제부터 실천할 수 있을까요?\n\n정리 방향 제안\n- 공통된 의견부터 묶어 보세요.\n(※ 데모 모드: Apps Script 연결 후 실제 Gemini가 피드백합니다)` : "";
+  if (json) { const o = {}; d.all.forEach(p => o[p.c.key] = fb(p.draft)); return JSON.stringify(o); }
+  return fb(d.draft) || "(데모) 피드백할 내용이 없습니다.";
 }
 async function withdrawGroup(g) {
-  if (leaderOf(g) !== S.pid) { toast("조장님만 회수하실 수 있습니다."); return; }
+  if (recorderOf(g) !== S.pid) { toast("기록자님만 회수하실 수 있습니다."); return; }
   if (phase() !== "discussion" || S.state.withdrawLock) { toast("지금은 회수하실 수 없습니다."); return; }
   if (!(await confirmBox("회수", `${g}모둠 결과물 제출을 취소하시겠습니까? 전체 공유 칸에서 빠지고, 모둠 결과물 작성 내용은 그대로 남습니다.`, "회수하기", "danger"))) return;
   if (phase() !== "discussion" || S.state.withdrawLock) { toast("지금은 회수하실 수 없습니다."); return; }
   await DB.remove(`shared/g${g}`); toast("제출이 회수되었습니다.");
 }
 async function shareGroup(g) {
-  if (leaderOf(g) !== S.pid) { toast("조장님만 제출하실 수 있습니다."); return; }
+  if (recorderOf(g) !== S.pid) { toast("기록자님만 제출하실 수 있습니다."); return; }
   if (phase() !== "discussion") { toast("제출 기간이 끝났습니다."); return; }
   const d = {}; CATS.forEach(c => { const ta = $(`textarea[data-draft="${c.key}"]`); d[c.key] = (ta ? ta.value : (S.drafts["g" + g] || {})[c.key] || "").trim(); });
   if (!CATS.some(c => d[c.key])) { toast("모둠 결과물을 먼저 작성해 주세요."); return; }
@@ -2246,7 +2055,6 @@ async function shareGroup(g) {
 function sharedCardHTML(g, big) {
   const sh = S.shared["g" + g] || {};
   return `<div class="card shared-card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${g}모둠</h3><span class="small muted">${fmtTime(sh.at)} 제출</span></div>
-    ${safeImg(sh.img) ? `<img class="cv-subimg" src="${sh.img}" data-bigimg="${g}" alt="${g}모둠 결과물" title="누르면 크게 보기">` : ""}
     ${CATS.map(c => sh[c.key] ? `<div class="cat"><b>${esc(c.label)}</b><div>${esc(sh[c.key])}</div></div>` : "").join("")}</div>`;
 }
 function patchShared() {
@@ -2306,7 +2114,6 @@ let adminBuilt = false;
 function adminOnData(kind) {
   if (kind === "chat") checkDonations();
   if (kind === "participants" && phase() === "grouping" && !S.state.confirmed) autoPlaceNew();
-  if ((kind === "assign" || kind === "state" || kind === "participants") && S.state.confirmed && S.loaded.assign && S.loaded.participants) ensureLeaders(false);
   if (S.dragging) return;
   renderAdmin();
 }
@@ -2613,7 +2420,7 @@ async function startEvent() {
   ids.forEach(id => { extra[id] = r.pool.get(id); Object.assign(upd, recUpd(id, extra[id])); });
   const groups = makeGroups(ids, g, extra);
   const assign = {}; groups.forEach((m, i) => m.forEach(id => assign[id] = i + 1));
-  Object.assign(upd, { "state/phase": "grouping", "state/confirmed": false, "state/groupCount": g, assign });
+  Object.assign(upd, { "state/phase": "grouping", "state/confirmed": false, "state/groupCount": g, assign, ...ROLE_RESET });
   S.drawInfo = extra;
   await DB.update(upd);
   S.atab = "groups"; renderAdmin(); playDraw(groups);
@@ -2626,6 +2433,8 @@ function autoPlaceNew() {
   un.forEach(id => { let mi = 0; sizes.forEach((s, i) => { if (s < sizes[mi]) mi = i; }); sizes[mi]++; upd["assign/" + id] = mi + 1; });
   DB.update(upd);
 }
+// 다시 뽑기·편성 초기화 때 모둠 역할도 비움
+const ROLE_RESET = { "state/leaders": null, "state/recorders": null, "state/presenters": null, "state/leaderNotice": null };
 const DEPT_COLORS = ["#2f6f9f", "#b5543c", "#3d8a55", "#8a5bb0", "#c08a1e", "#1f8a8a", "#c0477a", "#5a6b7d", "#7a6a2f", "#4a5fc1", "#a0522d", "#2e7d6b"];
 function deptColor(d) { const list = [...new Set(S.roster.map(r => r.dept).filter(Boolean))]; let i = list.indexOf(d); if (i < 0) { i = 0; for (const ch of String(d)) i = (i * 31 + ch.codePointAt(0)) >>> 0; } return DEPT_COLORS[i % DEPT_COLORS.length]; }
 function playDraw(groups) {
@@ -2683,14 +2492,14 @@ function aGroups(body) {
     if (n === -1) return `<div class="gcol aud" data-g="-1"><div class="gb">${ids.map(id => { const p = S.participants[id] || {}; return `<div class="pchip ${S.sel === id ? "sel" : ""}" draggable="true" data-pid="${id}"><i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${esc(rankLabel(p.rank))}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("")}</div></div>`;
     const isBin = n === 0; const sz = ids.length; const bad = !isBin && (sz < C.group.min || sz > C.group.max);
     return `<div class="gcol ${isBin ? "bin" : ""}" data-g="${n}"><div class="gh" data-g="${n}"><span>${isBin ? "미배정" : n + "모둠"} <span class="pill ${bad ? "bad" : ""}">${sz}명</span></span>${isBin ? "" : `<span class="room">${esc(roomOf(n))}</span>`}</div>
-      <div class="gb">${ids.map(id => { const p = S.participants[id]; const lead = !isBin && S.state.confirmed && leaderOf(n) === id; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${lead ? "lead" : ""}" draggable="true" data-pid="${id}">${!isBin && S.state.confirmed ? `<button class="lbtn ${lead ? "on" : ""}" data-lead="${id}" data-lg="${n}" title="${lead ? "조장" : "조장으로 지정"}">👑</button>` : ""}<i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${esc(rankLabel(p.rank))}${favOf(id) !== null ? ` <span class="favtag" title="좋아하는 숫자">#${favOf(id)}</span>` : ""}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
-      ${isBin ? "" : `<div class="gs">${groupStats(ids)}</div>`}</div>`;
+      <div class="gb">${ids.map(id => { const p = S.participants[id]; const rl = !isBin && S.state.confirmed ? Object.keys(ROLES).filter(k => roleOf(k, n) === id) : []; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${rl.includes("lead") ? "lead" : ""}" draggable="true" data-pid="${id}"><i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${esc(rankLabel(p.rank))}${rl.map(k => ` <span class="roletag" title="${ROLES[k][2]}">${ROLES[k][1]}</span>`).join("")}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
+      ${isBin ? "" : `<div class="gs">${groupStats(ids)}${S.state.confirmed ? `<button class="btn ghost sm gs-role" data-rolesg="${n}">역할</button>` : ""}</div>`}</div>`;
   };
   body.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
       <h2 style="margin:0">모둠 편성 ${S.state.confirmed ? '<span class="pill ok">확정됨</span>' : '<span class="pill warn">조정 중 (참가자 화면엔 아직 비공개)</span>'}</h2>
       <div class="row"><button class="btn ghost sm" id="gAdd">＋ 모둠 추가</button><button class="btn ghost sm" id="gDelLast">－ 마지막 모둠 삭제</button>
-      <button class="btn ${absOpen ? "sec" : "ghost"} sm" id="gAbs">미접속자 ${abs.length}명</button><button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed ? `<button class="btn ghost sm" id="gLeadRand">👑 조장 다시 정하기</button>` : ""}${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
-    <p class="muted small" style="margin:0 0 12px">${S.state.confirmed ? "👑 표시가 조장입니다(모둠 결과물 제출·회수 담당). 다른 사람의 👑를 누르면 조장이 바뀝니다. " : ""}이름을 끌어다 다른 모둠에 놓으세요. (또는 이름을 눌러 선택한 뒤 모둠 제목을 누르기) · 모둠당 ${C.group.min}-${C.group.max}명 범위를 벗어나면 빨간색으로 표시됩니다. ${S.state.confirmed ? "확정 후 새로 입장한 사람은 <b>미배정</b>에 나타나니 직접 배치해 주세요." : "확정 전 새로 입장한 사람은 인원이 적은 모둠에 자동 배치됩니다."}</p>
+      <button class="btn ${absOpen ? "sec" : "ghost"} sm" id="gAbs">미접속자 ${abs.length}명</button><button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
+    <p class="muted small" style="margin:0 0 12px">${S.state.confirmed ? "👑 모둠장 · ✍️ 기록자(결과물 작성·제출) · 🎤 발표자. 모둠 아래 '역할'로 바꿀 수 있습니다. " : ""}이름을 끌어다 다른 모둠에 놓으세요. (또는 이름을 눌러 선택한 뒤 모둠 제목을 누르기) · 모둠당 ${C.group.min}-${C.group.max}명 범위를 벗어나면 빨간색으로 표시됩니다. ${S.state.confirmed ? "확정 후 새로 입장한 사람은 <b>미배정</b>에 나타나니 직접 배치해 주세요." : "확정 전 새로 입장한 사람은 인원이 적은 모둠에 자동 배치됩니다."}</p>
     <div class="board">${absOpen ? col(-2, abs) : ""}${un.length || S.state.confirmed ? col(0, un) : ""}${Array.from({ length: g }, (_, i) => col(i + 1, membersOf(i + 1))).join("")}</div>`;
   const wing = $("#gWing"); wing.innerHTML = col(-1, aud); wing.classList.remove("hidden");
   const scope = sel => [...$$(sel, body), ...$$(sel, wing)];
@@ -2698,16 +2507,11 @@ function aGroups(body) {
     S.sel = null;
     if (n === -2) n = 0; // 미접속자 칸에 놓으면 배정 해제
     const upd = { ["assign/" + pid]: n > 0 ? n : null, ["state/excluded/" + pid]: n === -1 ? true : null, ...(n > 0 || n === -1 ? recUpd(pid, pool.get(pid)) : {}) };
-    // 조장이 오른쪽 날개로 가면 남은 모둠원 중에서 조장을 새로 정함(접속 중인 분 우선)
-    const og = +S.assign[pid];
-    if (n === -1 && og && S.state.confirmed && leaderOf(og) === pid) {
-      const rest = membersOf(og).filter(id => id !== pid), on = rest.filter(id => S.participants[id].session !== false);
-      upd["state/leaders/g" + og] = pickLeader(on.length ? on : rest);
-    }
+    // 다른 모둠·날개로 옮기면 원래 모둠에서 맡던 역할은 비움
+    if (+S.assign[pid] !== n) Object.assign(upd, roleClearUpd(pid));
     try { await DB.update(upd); } catch (err) { toast(errText(err), 3000); return; }
   };
-  $$(".lbtn", body).forEach(b => b.addEventListener("click", async e => { e.stopPropagation(); await DB.set("state/leaders/g" + b.dataset.lg, b.dataset.lead); toast(`${b.dataset.lg}모둠 조장: ${S.participants[b.dataset.lead].name}`); }));
-  if ($("#gLeadRand")) $("#gLeadRand").onclick = async () => { if (await confirmBox("조장 다시 정하기", "모든 모둠의 조장을 '좋아하는 숫자' 규칙으로 다시 정합니다. 👑로 직접 바꾼 조장도 규칙대로 돌아갑니다.", "다시 정하기")) { await ensureLeaders(true); toast("조장을 다시 정했습니다."); } };
+  $$("[data-rolesg]", body).forEach(b => b.addEventListener("click", e => { e.stopPropagation(); adminRoles(+b.dataset.rolesg); }));
   scope(".pchip").forEach(ch => {
     ch.addEventListener("dragstart", e => { S.dragging = true; e.dataTransfer.setData("text/plain", ch.dataset.pid); e.dataTransfer.effectAllowed = "move"; });
     ch.addEventListener("dragend", () => { S.dragging = false; setTimeout(() => renderAdmin(), 50); });
@@ -2730,6 +2534,21 @@ function aGroups(body) {
   if ($("#gConfirm")) $("#gConfirm").onclick = confirmGroups;
   if ($("#gUnconfirm")) $("#gUnconfirm").onclick = async () => { if (await confirmBox("확정 해제", "참가자 화면에서 모둠 정보가 숨겨지고 '편성 중'으로 돌아갑니다.", "해제")) await DB.update({ "state/confirmed": false, "state/phase": "grouping" }); };
 }
+// 관리자: 한 모둠의 모둠장·기록자·발표자를 직접 바꿈(잘못 눌렸을 때 등)
+async function adminRoles(n) {
+  const mem = membersOf(n); if (!mem.length) { toast("모둠원이 없습니다."); return; }
+  const sel = {}; Object.keys(ROLES).forEach(k => sel[k] = roleOf(k, n) || "");
+  const opts = k => `<option value="">(없음)</option>` + mem.map(id => `<option value="${id}" ${sel[k] === id ? "selected" : ""}>${esc(S.participants[id].name)}</option>`).join("");
+  const pr = modal({ title: `${n}모둠 역할`, html: `<div class="ar-grid">${Object.keys(ROLES).map(k => `<label>${ROLES[k][1]} ${ROLES[k][2]}</label><select class="inp" data-ar="${k}">${opts(k)}</select>`).join("")}</div>`,
+    buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "저장", value: true }] });
+  const back = [...$$(".mback")].pop();
+  $$("[data-ar]", back).forEach(x => x.onchange = () => { sel[x.dataset.ar] = x.value; });
+  if (!(await pr)) return;
+  const upd = {}; Object.keys(ROLES).forEach(k => { if ((roleOf(k, n) || "") !== sel[k]) upd[`state/${ROLES[k][0]}/g${n}`] = sel[k] || null; });
+  if (!Object.keys(upd).length) return;
+  if (upd[`state/leaders/g${n}`] !== undefined && sel.lead) upd["state/leaderNotice"] = { g: n, id: sel.lead, prev: leaderOf(n) || null, at: TS };
+  try { await DB.update(upd); toast(`${n}모둠 역할을 바꿨습니다.`); } catch (e) { toast(errText(e), 3000); }
+}
 async function confirmGroups() {
   const g = groupCount(); if (!g) { toast("먼저 제비뽑기를 하세요."); return; }
   const sizes = Array.from({ length: g }, (_, i) => membersOf(i + 1).length);
@@ -2738,27 +2557,8 @@ async function confirmGroups() {
   const ok = await confirmBox("모둠 확정", `모둠 편성을 확정하면 각자 화면에 <b>우리 모둠</b>과 <b>이동 교실</b>이 표시되고 분임토의가 시작됩니다.
     ${bad.length ? `<br><br><span class="pill bad">인원 범위 밖: ${esc(bad.join(", "))}</span>` : ""}${un ? `<br><span class="pill warn">미배정 ${un}명</span>` : ""}`, "확정", "ok");
   if (!ok) return;
-  const leaders = {}; for (let n = 1; n <= g; n++) { const id = pickLeader(membersOf(n)); if (id) leaders["g" + n] = id; }
-  await DB.update({ "state/phase": "discussion", "state/confirmed": true, "state/confirmedAt": TS, "state/leaders": leaders });
-  toast("모둠이 확정되었습니다. 모둠마다 조장을 정했습니다.");
-  await chooseMode();
-}
-
-// 모둠 활동 방식 선택(텍스트 / 캔바). 모둠 확정 직후 묻고, 실시간 현황·설정 탭에서 언제든 바꿀 수 있음
-function modeSwitchHTML() {
-  return `<div class="modesw"><span class="small muted">활동 방식</span><button class="btn sm ${canvaMode() ? "ghost" : ""}" data-mode="text">✍️ 텍스트 기반</button><button class="btn sm ${canvaMode() ? "" : "ghost"}" data-mode="canva">🎨 Canva 기반</button></div>`;
-}
-function bindModeSwitch(root) { $$("[data-mode]", root).forEach(b => b.onclick = e => { e.stopPropagation(); setMode(b.dataset.mode); }); }
-async function setMode(m) {
-  if ((m === "canva") === canvaMode()) return;
-  if (m === "canva" && !canvaCfg().embed) toast("설정 탭에서 캔바 링크와 임베드 코드를 넣어 주세요.", 3500);
-  await DB.set("state/mode", m === "canva" ? "canva" : null);
-  toast(m === "canva" ? "Canva 기반으로 바꿨습니다." : "텍스트 기반으로 바꿨습니다.");
-}
-async function chooseMode() {
-  const v = await modal({ title: "모둠 활동 방식", html: `분임토의를 어떤 방식으로 진행할까요?<br><span class="small muted">나중에 '실시간 현황'이나 '설정' 탭에서 바꿀 수 있습니다.</span>${canvaCfg().embed ? "" : `<br><br><span class="pill warn">캔바 주소가 아직 없습니다 · 설정 탭에서 넣어 주세요</span>`}`,
-    buttons: [{ label: "✍️ 텍스트 기반", cls: "ghost", value: "text" }, { label: "🎨 Canva 기반", cls: "acc", value: "canva" }] });
-  if (v === "text" || v === "canva") await DB.set("state/mode", v === "canva" ? "canva" : null);
+  await DB.update({ "state/phase": "discussion", "state/confirmed": true, "state/confirmedAt": TS });
+  toast("모둠이 확정되었습니다.");
 }
 
 /* ---- 실시간 현황 ---- */
@@ -2766,30 +2566,28 @@ function aLive(body) {
   const g = groupCount();
   if (!g) { body.innerHTML = `<div class="card big-center"><p class="muted">모둠 편성 후 확인할 수 있습니다.</p></div>`; return; }
   const total = Array.from({ length: g }, (_, i) => i + 1);
-  body.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">실시간 현황 <span class="muted small">공유 ${sharedGroups().length}/${g}모둠</span></h2>${modeSwitchHTML()}</div><div style="height:12px"></div>
+  body.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">실시간 현황 <span class="muted small">공유 ${sharedGroups().length}/${g}모둠</span></h2></div><div style="height:12px"></div>
     <div class="live">${total.map(n => {
       const mem = membersOf(n), d = S.drafts["g" + n] || {}, sh = S.shared["g" + n];
       return `<div class="card" data-lg="${n}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${n}모둠 <span class="small muted">${esc(roomOf(n))}</span></h3>${sh ? `<span class="pill ok">공유 ${fmtTime(sh.at)}</span>` : `<span class="pill">작성 중</span>`}</div>
-        <div style="margin:8px 0 6px" class="small muted">개인 의견 (${CATS.map(c => c.label.split("·")[0]).join(" / ")})</div>
-        ${mem.map(id => { const o = S.opinions[id] || {}; return `<div class="mrow"><i class="dot ${statusOf(id)}"></i><span class="nm">${nmHTML(id)}</span>${CATS.map(c => `<span class="ck ${(o[c.key] || "").trim() ? "on" : ""}">${(o[c.key] || "").trim() ? "✓" : ""}</span>`).join("")}</div>`; }).join("")}
-        ${canvaMode() ? (sh && safeImg(sh.img) ? `<img class="cv-subimg" src="${sh.img}" data-bigimg="${n}" alt="" style="margin-top:10px">` : `<div class="small muted" style="margin-top:10px">🎨 캔바에서 작업 중</div>`) : `<div style="margin:10px 0 4px" class="small muted">모둠 결과물</div>
-        ${CATS.map(c => { const len = (d[c.key] || "").length; return `<div class="mrow"><span style="width:92px" class="small">${esc(c.label)}</span><div class="bar"><i style="width:${Math.min(100, len / 6)}%"></i></div><span class="small muted" style="width:52px;text-align:right">${len}자</span></div>`; }).join("")}`}
+        <div class="lv-mem">${mem.map(id => { const rl = Object.keys(ROLES).filter(k => roleOf(k, n) === id).map(k => ROLES[k][1]).join(""); return `<span class="lv-m"><i class="dot ${statusOf(id)}"></i>${nmHTML(id)}${rl ? ` ${rl}` : ""}</span>`; }).join("")}</div>
+        <div style="margin:10px 0 4px" class="small muted">모둠 결과물</div>
+        ${CATS.map(c => { const len = (d[c.key] || "").length; return `<div class="mrow"><span style="width:92px" class="small">${esc(c.label)}</span><div class="bar"><i style="width:${Math.min(100, len / 6)}%"></i></div><span class="small muted" style="width:52px;text-align:right">${len}자</span></div>`; }).join("")}
       </div>`; }).join("")}</div>`;
-  bindModeSwitch(body);
-  body.onclick = e => { if (e.target.closest("[data-mode],[data-bigimg]")) return; const c = e.target.closest("[data-lg]"); if (c) liveDetail(+c.dataset.lg); };
+  body.onclick = e => { const c = e.target.closest("[data-lg]"); if (c) liveDetail(+c.dataset.lg); };
 }
 function liveDetail(n) {
-  const mem = membersOf(n), d = S.drafts["g" + n] || {};
-  const html = CATS.map(c => `<div style="margin-bottom:16px"><b style="color:var(--pri-d);font-size:16px">${esc(c.label)}</b>
-    ${mem.map(id => { const t = ((S.opinions[id] || {})[c.key] || "").trim(); return t ? `<div class="op-item"><b>${nmHTML(id)}</b>${esc(t)}</div>` : ""; }).join("") || '<div class="muted small">개인 의견 없음</div>'}
-    <div style="background:#f6f8ff;border-radius:10px;padding:10px;margin-top:6px;white-space:pre-wrap;line-height:1.6"><span class="small muted">모둠 결과물</span><br>${esc(d[c.key] || "(아직 없음)")}</div></div>`).join("");
+  const d = S.drafts["g" + n] || {};
+  const roles = Object.keys(ROLES).map(k => { const id = roleOf(k, n); return `${ROLES[k][1]} ${ROLES[k][2]} <b>${id ? nmHTML(id) : "없음"}</b>`; }).join(" · ");
+  const html = `<p class="small" style="margin:0 0 12px">${roles}</p>` + CATS.map(c => `<div style="margin-bottom:16px"><b style="color:var(--pri-d);font-size:16px">${esc(c.label)}</b>
+    <div style="background:#f6f8ff;border-radius:10px;padding:10px;margin-top:6px;white-space:pre-wrap;line-height:1.6">${esc(d[c.key] || "(아직 없음)")}</div></div>`).join("");
   modal({ title: `${n}모둠 · ${roomOf(n)}`, html, wide: true, buttons: [{ label: "닫기", value: true }] });
 }
 
 /* ---- 전체결과물 (발표용) ---- */
 function withdrawToggleHTML() {
   const lock = !!S.state.withdrawLock;
-  return `<button class="btn sm ${lock ? "acc" : "ghost"}" id="wdToggle">${lock ? "▶ 회수 재개" : "⏸ 회수 정지"}</button><span class="small ${lock ? "" : "muted"}">${lock ? "<b>회수 정지 중</b> · 제출한 모둠이 회수할 수 없습니다" : "조장이 제출을 회수할 수 있습니다 (투표 시작 후에는 회수 불가)"}</span>`;
+  return `<button class="btn sm ${lock ? "acc" : "ghost"}" id="wdToggle">${lock ? "▶ 회수 재개" : "⏸ 회수 정지"}</button><span class="small ${lock ? "" : "muted"}">${lock ? "<b>회수 정지 중</b> · 제출한 모둠이 회수할 수 없습니다" : "기록자가 제출을 회수할 수 있습니다 (투표 시작 후에는 회수 불가)"}</span>`;
 }
 function aShared(body) {
   const gs = sharedGroups();
@@ -2798,7 +2596,6 @@ function aShared(body) {
   if (!gs.includes(S.presentG) && S.presentG !== "all") S.presentG = gs[0];
   const sel = S.presentG;
   const one = g => { const sh = S.shared["g" + g]; return `<div class="present" style="margin-bottom:16px"><h1>${g}모둠 <span class="muted" style="font-size:18px">${esc(roomOf(g))} · ${fmtTime(sh.at)} 제출</span></h1>
-    ${safeImg(sh.img) ? `<img class="present-img" src="${sh.img}" data-bigimg="${g}" alt="${g}모둠 결과물" title="누르면 화면 가득 보기">` : ""}
     ${CATS.map(c => sh[c.key] ? `<div class="pc"><b>${esc(c.label)}</b><div>${esc(sh[c.key])}</div></div>` : "").join("")}</div>`; };
   body.innerHTML = `<div class="row" style="margin-bottom:14px">${gs.map(g => `<button class="btn sm ${sel === g ? "" : "ghost"}" data-pg="${g}">${g}모둠</button>`).join("")}<button class="btn sm ${sel === "all" ? "" : "ghost"}" data-pg="all">전체 보기</button>
     <span class="grow"></span><span class="muted small">공유 ${gs.length}/${groupCount()}모둠</span></div><div class="row" style="margin:-4px 0 14px">${withdrawToggleHTML()}</div>${sel === "all" ? gs.map(one).join("") : one(sel)}`;
@@ -2809,16 +2606,15 @@ function aShared(body) {
 /* ---- 발표 (모둠 결과 발표 · 투사 화면) ----
    텍스트 기반: 가운데 원(모둠 번호) 둘레에 작성 항목을 둥글게 놓고, 다음 항목으로 넘기면 원이 돌아 그 항목이 오른쪽(본문 쪽)에 옵니다.
                 다음 모둠으로 넘어갈 때는 원이 한 바퀴 더 돌고 가운데 모둠 번호가 뒤집히며 바뀝니다. 내용이 없는 항목은 건너뜁니다.
-   Canva 기반: 원 둘레에 제출한 모둠 번호, 오른쪽에 그 모둠이 제출한 캔바 캡처. '보드'를 누르면 캔바 보드를 바로 봅니다.
    넘기기: 프리젠터 NEXT/PREV(우클릭/좌클릭), 화면의 ◀ ▶, 키보드 ←/→·PageUp/PageDown·Space. 마지막 다음은 투표 시작(확인창).
    발표 시간: 모둠이 바뀔 때마다 CONFIG.present.sec 초부터 거꾸로 셈(시계를 누르면 처음부터). 위치는 이 기기에만 기억(sessionStorage). */
-const PV = { rot: null, g: null, at: 0, acc: 0, run: false, board: false, stepKey: "", rang: false };
+const PV = { rot: null, g: null, at: 0, acc: 0, run: false, stepKey: "", rang: false };
 // 발표 시계: 시작·일시정지·초기화. 모둠이 바뀌면 처음 시간으로 돌아가 멈춘 상태(시작 버튼으로 시작)
 const pvElapsed = () => PV.acc + (PV.run ? Date.now() - PV.at : 0);
 function pvTimerToggle() { if (PV.run) { PV.acc += Date.now() - PV.at; PV.run = false; } else { PV.at = Date.now(); PV.run = true; } pvTick(); }
 function pvTimerReset() { PV.acc = 0; PV.run = false; PV.at = Date.now(); PV.rang = false; pvTick(); }
 S.pv = (() => { try { return JSON.parse(sessionStorage.getItem("dt_pv")) || null; } catch (e) { return null; } })();
-function pvReset() { S.pv = null; PV.g = null; PV.rot = null; PV.board = false; sessionStorage.removeItem("dt_pv"); }
+function pvReset() { S.pv = null; PV.g = null; PV.rot = null; sessionStorage.removeItem("dt_pv"); }
 const pvSec = () => { const v = localStorage.getItem("dt_pv_sec"); return Math.max(0, v !== null && v !== "" && !isNaN(+v) ? +v : +((C.present || {}).sec) || 0); };
 const pvFmt = a => `${Math.floor(a / 60)}:${String(a % 60).padStart(2, "0")}`;
 // 시간 종료 '띵' 소리(Web Audio로 직접 만든 종소리, 파일 없음). 브라우저 정책상 화면을 한 번이라도 누른 뒤에 소리가 납니다.
@@ -2838,7 +2634,7 @@ const pvText = (g, k) => String(((S.shared["g" + g] || {})[k]) || "").trim();
 function pvSteps() {
   const out = [];
   sharedGroups().forEach(g => {
-    const cs = canvaMode() ? [] : CATS.filter(c => pvText(g, c.key));
+    const cs = CATS.filter(c => pvText(g, c.key));
     if (cs.length) cs.forEach(c => out.push({ g, c: c.key })); else out.push({ g, c: null });
   });
   return out;
@@ -2862,7 +2658,7 @@ function pvStep(dir) {
 function aPresent(body) {
   const steps = pvSteps();
   if (!steps.length) { body._pv = ""; body.innerHTML = `<div class="card big-center"><div class="emo">📭</div><p class="muted">아직 제출된 모둠 결과물이 없습니다.</p></div>`; return; }
-  const sig = [canvaMode() ? "CV" : "TX", sharedGroups().join(","), CATS.map(c => c.key + ":" + c.label).join(",")].join("|");
+  const sig = [sharedGroups().join(","), CATS.map(c => c.key + ":" + c.label).join(",")].join("|");
   if (!$("#pvStage", body) || body._pv !== sig) { body._pv = sig; pvBuild(body); }
   pvPaint(0);
   body.onclick = e => {
@@ -2871,20 +2667,19 @@ function aPresent(body) {
     if (e.target.closest("#pvTimer,#pvTGo")) { pvTimerToggle(); return; }
     if (e.target.closest("#pvTReset")) { pvTimerReset(); return; }
     const ta = e.target.closest("[data-pvt]"); if (ta) { localStorage.setItem("dt_pv_sec", String(Math.max(0, Math.min(1200, pvSec() + +ta.dataset.pvt)))); PV.rang = pvSec() - pvElapsed() / 1000 <= 0; pvTick(); return; }
-    if (e.target.closest("#pvBoard")) { PV.board = !PV.board; PV.stepKey = ""; pvPaint(0); return; }
     const ch = e.target.closest("[data-pvg]"); if (ch) { const g = +ch.dataset.pvg, st = pvSteps(), cur = pvIndex(st), j = st.findIndex(s => s.g === g); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); return; }
-    const nd = e.target.closest("[data-pvn]"); if (nd) { const st = pvSteps(), cur = pvIndex(st), k = nd.dataset.pvn; const j = canvaMode() ? st.findIndex(s => s.g === +k) : st.findIndex(s => s.g === st[cur].g && s.c === k); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); }
+    const nd = e.target.closest("[data-pvn]"); if (nd) { const st = pvSteps(), cur = pvIndex(st), k = nd.dataset.pvn; const j = st.findIndex(s => s.g === st[cur].g && s.c === k); if (j >= 0 && j !== cur) pvGo(st[j], j > cur ? 1 : -1); }
   };
 }
 function pvBuild(body) {
-  const nodes = canvaMode() ? sharedGroups().map(g => ({ k: String(g), n: g, l: "모둠" })) : CATS.map((c, i) => ({ k: c.key, n: i + 1, l: c.label }));
+  const nodes = CATS.map((c, i) => ({ k: c.key, n: i + 1, l: c.label }));
   const N = nodes.length;
   PV.rot = null; PV.g = null; PV.stepKey = "";
   body.innerHTML = `<div class="pv" id="pvStage">
     <div class="pv-top"><div class="pv-chips" id="pvChips">${sharedGroups().map(g => `<button data-pvg="${g}">${g}모둠</button>`).join("")}</div><span class="grow"></span>
-      ${canvaMode() && canvaCfg().embed ? `<button class="btn sm ghost" id="pvBoard">🎨 보드</button>` : ""}<span class="pv-tset"><button class="pv-tadj" data-pvt="-30" aria-label="30초 줄이기">−</button><span id="pvTLen"></span><button class="pv-tadj" data-pvt="30" aria-label="30초 늘리기">+</button></span><span class="pv-tctl"><button class="pv-tbtn" id="pvTGo"></button><button class="pv-tbtn" id="pvTReset">초기화</button><button class="pv-timer" id="pvTimer" title="누르면 시작·일시정지"></button></span></div>
+      <span class="pv-tset"><button class="pv-tadj" data-pvt="-30" aria-label="30초 줄이기">−</button><span id="pvTLen"></span><button class="pv-tadj" data-pvt="30" aria-label="30초 늘리기">+</button></span><span class="pv-tctl"><button class="pv-tbtn" id="pvTGo"></button><button class="pv-tbtn" id="pvTReset">초기화</button><button class="pv-timer" id="pvTimer" title="누르면 시작·일시정지"></button></span></div>
     <div class="pv-main" id="pvMain">
-      <div class="pv-wheel ${canvaMode() ? "cv" : ""}" style="--n:${N}"><div class="pv-track"></div>
+      <div class="pv-wheel" style="--n:${N}"><div class="pv-track"></div>
         <div class="pv-ring" id="pvRing">${nodes.map((x, i) => `<div class="pv-node" data-pvn="${x.k}" style="--a:${(360 / N * i).toFixed(3)}deg"><div class="pv-lab"><b>${x.n}</b><span>${esc(x.l.replace(/\(/, "\n("))}</span></div></div>`).join("")}</div>
         <div class="pv-hub" id="pvHub"></div></div>
       <div class="pv-panel" id="pvPanel"></div>
@@ -2917,26 +2712,26 @@ function pvFit(box) {
 function pvPaint(dir) {
   const stage = $("#pvStage"); if (!stage) return;
   const steps = pvSteps(); if (!steps.length) return;
-  const i = pvIndex(steps), st = steps[i], g = st.g, cv = canvaMode();
+  const i = pvIndex(steps), st = steps[i], g = st.g;
   S.pv = { g: st.g, c: st.c };
   const ring = $("#pvRing"), nodes = $$(".pv-node", ring), keys = nodes.map(n => n.dataset.pvn), N = keys.length;
-  const k = Math.max(0, cv ? keys.indexOf(String(g)) : st.c ? keys.indexOf(st.c) : 0), target = -k * 360 / N;
+  const k = Math.max(0, st.c ? keys.indexOf(st.c) : 0), target = -k * 360 / N;
   const gChanged = PV.g !== null && PV.g !== g, first = PV.rot === null;
   const mod = x => ((x % 360) + 360) % 360;
   let rot = PV.rot;
   if (first) rot = target;
-  else if (dir > 0) { rot = PV.rot - mod(PV.rot - target); if (gChanged && !cv) rot -= 360; }
-  else if (dir < 0) { rot = PV.rot + mod(target - PV.rot); if (gChanged && !cv) rot += 360; }
+  else if (dir > 0) { rot = PV.rot - mod(PV.rot - target); if (gChanged) rot -= 360; }
+  else if (dir < 0) { rot = PV.rot + mod(target - PV.rot); if (gChanged) rot += 360; }
   else rot = PV.rot - (((PV.rot - target) % 360 + 540) % 360 - 180);
-  const dur = first ? "0s" : gChanged && !cv ? "1.5s" : ".95s";
+  const dur = first ? "0s" : gChanged ? "1.5s" : ".95s";
   ring.style.transitionDuration = dur; ring.style.transform = `rotate(${rot.toFixed(3)}deg)`;
   nodes.forEach((n, j) => {
     const lab = n.firstElementChild; lab.style.transitionDuration = dur; lab.style.transform = `rotate(${(-rot).toFixed(3)}deg)`;
-    n.classList.toggle("on", j === k && (cv || !!st.c));
-    n.classList.toggle("empty", !cv && !pvText(g, keys[j]));
+    n.classList.toggle("on", j === k && !!st.c);
+    n.classList.toggle("empty", !pvText(g, keys[j]));
   });
   PV.rot = rot;
-  // 가운데: 모둠 번호·교실·조장
+  // 가운데: 모둠 번호
   if (PV.g !== g || !$("#pvHub").innerHTML) {
     const hub = $("#pvHub");
     hub.innerHTML = `<div class="pv-hub-in ${first ? "" : "flip"}"><div class="pv-hub-n">${g}<small>모둠</small></div></div>`;
@@ -2946,22 +2741,19 @@ function pvPaint(dir) {
   // 위쪽 모둠 표시
   const gs = sharedGroups(), gi = gs.indexOf(g);
   $$("#pvChips [data-pvg]").forEach(b => { const x = gs.indexOf(+b.dataset.pvg); b.classList.toggle("on", x === gi); b.classList.toggle("done", x < gi); });
-  { const b = $("#pvBoard"); if (b) b.classList.toggle("on", PV.board); }
   // 오른쪽 본문
-  const sh = S.shared["g" + g] || {}, panel = $("#pvPanel");
+  const panel = $("#pvPanel");
   let html;
-  if (cv && PV.board) html = `<div class="pv-card pv-cv"><div class="pv-kick"><span class="pv-no">🎨</span>캔바 보드 · ${g}모둠 구역</div><div class="pv-frame"><iframe src="${esc(canvaCfg().embed)}" allow="fullscreen" allowfullscreen></iframe></div></div>`;
-  else if (st.c) { const ci = CATS.findIndex(c => c.key === st.c); html = `<div class="pv-card"><div class="pv-kick"><span class="pv-no">${ci + 1}</span>${esc(CATS[ci].label)}</div><div class="pv-text">${pvLinesHTML(pvText(g, st.c))}</div></div>`; }
-  else if (safeImg(sh.img)) html = `<div class="pv-card pv-cv"><div class="pv-imgbox"><img class="pv-img" src="${sh.img}" data-bigimg="${g}" alt="${g}모둠 결과물" title="누르면 화면 가득 보기"></div></div>`;
+  if (st.c) { const ci = CATS.findIndex(c => c.key === st.c); html = `<div class="pv-card"><div class="pv-kick"><span class="pv-no">${ci + 1}</span>${esc(CATS[ci].label)}</div><div class="pv-text">${pvLinesHTML(pvText(g, st.c))}</div></div>`; }
   else html = `<div class="pv-card"><div class="pv-text pv-none"><p>작성된 내용이 없습니다.</p></div></div>`;
-  const key = [g, st.c, PV.board ? "B" : ""].join("|");
+  const key = [g, st.c].join("|");
   if (panel._h !== html) {
     const moved = key !== PV.stepKey && !first;
     panel._h = html; panel.innerHTML = html; PV.stepKey = key;
-    const card = $(".pv-card", panel); if (moved && card) card.classList.add(dir < 0 ? "in-prev" : "in-next", ...(gChanged && !cv ? ["late"] : []));
+    const card = $(".pv-card", panel); if (moved && card) card.classList.add(dir < 0 ? "in-prev" : "in-next", ...(gChanged ? ["late"] : []));
     requestAnimationFrame(() => { if (!$("#pvMain").classList.contains("stack")) pvFit($(".pv-text", panel)); });
   }
-  const pos = $("#pvPos"); if (pos) { const inG = steps.filter(s => s.g === g), p = inG.findIndex(s => s.c === st.c); pos.textContent = cv || !st.c ? `${gi + 1} / ${gs.length}모둠` : `${g}모둠 · ${p + 1} / ${inG.length}`; }
+  const pos = $("#pvPos"); if (pos) { const inG = steps.filter(s => s.g === g), p = inG.findIndex(s => s.c === st.c); pos.textContent = !st.c ? `${gi + 1} / ${gs.length}모둠` : `${g}모둠 · ${p + 1} / ${inG.length}`; }
   { const pb = $("#pvPrev"), nb = $("#pvNext"); if (pb) pb.disabled = i === 0; if (nb) nb.disabled = i === steps.length - 1 && phase() !== "present"; }
   pvTick();
 }
@@ -2978,7 +2770,7 @@ function pvTick() {
 }
 setInterval(pvTick, 500);
 document.addEventListener("keydown", e => {
-  if (!S.admin || presOn() || S.atab !== "present" || !$("#pvStage") || $(".mback") || $(".bigimg")) return;
+  if (!S.admin || presOn() || S.atab !== "present" || !$("#pvStage") || $(".mback")) return;
   if (e.target.matches && e.target.matches("input,textarea,select,[contenteditable]")) return;
   if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); pvStep(1); }
   else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); pvStep(-1); }
@@ -3059,7 +2851,7 @@ function aTopics(body) {
   };
 }
 function aSettings(body) {
-  if (body.contains(document.activeElement) && ["sNotice", "sCvEdit", "sCvCode"].includes(document.activeElement.id)) return;
+  if (body.contains(document.activeElement) && ["sNotice"].includes(document.activeElement.id)) return;
   body.innerHTML = `<h2>설정 · 관리</h2>
     <div class="card"><h3>📢 참가자 화면 공지</h3><textarea class="inp" id="sNotice" style="min-height:60px">${esc(S.state.notice || "")}</textarea>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="sNoticeGo">공지 표시</button><button class="btn ghost sm" id="sNoticeClear">공지 지우기</button></div>
@@ -3068,18 +2860,10 @@ function aSettings(body) {
       <button class="btn sm" id="sSync" ${syncBusy ? "disabled" : ""}>${syncBusy ? `<span class="spin spin-w"></span> 불러오는 중…` : "시트에서 명단·교실 다시 불러오기"}</button></div>
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sRank">투표 순위 엑셀(CSV)</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
 </div>
-    <div class="card"><h3>🎨 캔바 화이트보드</h3>
-      <label class="small"><b>① 편집 링크</b> · 캔바 공유 → '링크가 있는 모든 사용자 · 편집 가능' → 링크 복사</label>
-      <input class="inp" id="sCvEdit" value="${esc(canvaCfg().edit || "")}" placeholder="https://canva.link/... 또는 https://www.canva.com/design/.../edit" style="margin:4px 0 10px">
-      <label class="small"><b>② HTML 임베드 코드</b> · 캔바 공유 → 더보기 → 삽입 → 'HTML 임베드 코드' 복사</label>
-      <textarea class="inp" id="sCvCode" style="min-height:60px;margin-top:4px" placeholder="<div ...><iframe ... src=&quot;https://www.canva.com/design/.../view?embed&quot;></iframe></div>">${esc(canvaCfg().code || "")}</textarea>
-      <div class="small" id="sCvMsg" style="margin-top:6px"></div>
-      <div class="row" style="margin-top:8px"><button class="btn sm" id="sCvApply">적용</button>${canvaCfg().embed ? `<span class="pill ok">적용됨</span>` : `<span class="pill">미설정</span>`}<span class="grow"></span>${modeSwitchHTML()}</div>
-      ${Object.values(S.shared || {}).some(x => x && x.img) ? `<div class="row" style="margin-top:10px"><button class="btn sm sec" id="sCvDl">캔바 캡처 모두 내려받기</button></div>` : ""}</div>
     <div class="card"><h3>📴 오프라인 모드</h3><div class="row"><button class="btn sm ${offline() ? "acc" : "sec"}" id="sOffline">${offline() ? "오프라인 모드 켜짐 · 끄기" : "오프라인 모드 켜기"}</button></div>
-      ${offline() ? `<p class="small muted" style="margin:8px 0 0">시트 명단 전체로 모둠 편성 · 조장만 결과물 작성·제출 · 투표는 QR로 접속해 점수만 · 아이스브레이킹·좋아하는 숫자·개인 의견 없음</p>` : ""}</div>
+      ${offline() ? `<p class="small muted" style="margin:8px 0 0">시트 명단 전체로 모둠 편성 · 모둠 기기 한 대에서 모둠장·기록자 지정 후 기록자가 작성·제출(기록자는 모둠장 본인도 가능) · 투표는 QR로 접속해 점수만 · 아이스브레이킹 없음</p>` : ""}</div>
     <div class="card"><h3>🧪 리허설 모드</h3><div class="row"><button class="btn sm ${rhOn() ? "acc" : "sec"}" id="sRh">${rhOn() ? "리허설 모드 켜짐 · 끄기" : "리허설 모드 켜기"}</button></div></div>
-    <div class="card"><h3>⚠️ 초기화</h3><div class="row">${[["words", "워드클라우드"], ["chat", "채팅·후원"], ["fav", "좋아하는 숫자"], ["votes", "투표"], ["groups", "모둠 편성"], ["all", "전체 초기화(명단·추가 안건 제외)"]].map(([k, l]) => `<button class="btn sm danger ${armed("rs_" + k) ? "armed" : ""}" data-reset="${k}">${armed("rs_" + k) ? "⚠ 한 번 더 누르면 초기화" : l}</button>`).join("")}</div>
+    <div class="card"><h3>⚠️ 초기화</h3><div class="row">${[["words", "워드클라우드"], ["chat", "채팅·후원"], ["votes", "투표"], ["groups", "모둠 편성"], ["all", "전체 초기화(명단·추가 안건 제외)"]].map(([k, l]) => `<button class="btn sm danger ${armed("rs_" + k) ? "armed" : ""}" data-reset="${k}">${armed("rs_" + k) ? "⚠ 한 번 더 누르면 초기화" : l}</button>`).join("")}</div>
 </div>
     <p class="small muted">모드: ${S.demo ? "<b>데모 모드</b> (Firebase 미설정, 이 브라우저 안에서만 동작)" : "Firebase 연결"} · 행사 구분값: ${esc(C.eventId)}</p>`;
   $("#sNoticeGo").onclick = async () => { const v = $("#sNotice").value.trim(); await DB.update({ "state/notice": v || null, "state/noticeAt": v ? TS : null }); toast("공지를 표시했습니다."); renderAdmin(); };
@@ -3089,24 +2873,13 @@ function aSettings(body) {
     try { await syncRosterFromSheet(false); } finally { syncBusy = false; if (S.admin) renderAdmin(); }
   };
   $("#sRank").onclick = () => { const rows = [["순위", "모둠", "교실", "점수", "1등 표", "2등 표", "3등 표", "모둠원"]].concat(tally().map(x => [x.rank, x.g, roomOf(x.g), x.score, x.n1, x.n2, x.n3, membersOf(x.g).map(id => S.participants[id].name).join(", ")])); download(`대토론회_투표순위_${stamp()}.csv`, "\ufeff" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv"); };
-  const cvMsg = () => { const r = parseCanvaEmbed($("#sCvCode").value), el = $("#sCvMsg"); el.style.color = r.err ? "var(--away)" : "var(--ok)"; el.textContent = r.err || r.note || (r.url ? "임베드 주소를 인식했습니다." : ""); return r; };
-  $("#sCvCode").oninput = cvMsg;
-  $("#sCvApply").onclick = async () => {
-    const r = cvMsg(); if (r.err) return;
-    const edit = $("#sCvEdit").value.trim();
-    if (edit && !/^https:\/\/[^\s"'<>]+$/.test(edit)) { toast("편집 링크는 https:// 로 시작하는 주소여야 합니다."); return; }
-    await DB.set("state/canva", edit || r.url ? { edit: edit || null, code: $("#sCvCode").value.trim() || null, embed: r.url || null } : null);
-    $("#sCvEdit").blur(); $("#sCvCode").blur(); toast("캔바 주소를 적용했습니다."); renderAdmin();
-  };
-  bindModeSwitch(body);
-  if ($("#sCvDl")) $("#sCvDl").onclick = () => { sharedGroups().forEach((g, i) => { const img = safeImg((S.shared["g" + g] || {}).img); if (!img) return; setTimeout(() => { const a = document.createElement("a"); a.href = img; a.download = `${g}모둠_캔바결과물.jpg`; a.click(); }, i * 400); }); };
   $("#sCsv").onclick = () => download(`대토론회_결과_${stamp()}.csv`, "﻿" + resultRows().map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
   $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
   $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows(), print: printData() }); toast(j.printSheet ? `시트 '${j.sheet}'(원자료)와 '${j.printSheet}'(인쇄용) 탭에 저장했습니다.` : `시트 '${j.sheet}' 탭에 저장했습니다.`, 4000); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
   $("#sRh").onclick = rhToggle;
   $("#sOffline").onclick = async () => {
     const on = !offline();
-    if (!(await confirmBox(on ? "오프라인 모드 켜기" : "오프라인 모드 끄기", on ? "시트 명단 전체로 모둠을 편성하고, 조장만 기기로 결과물을 작성·제출합니다. 투표는 QR로 접속해 점수만 매깁니다.<br>아이스브레이킹, 좋아하는 숫자, 개인 의견은 쓰지 않습니다." : "평소 방식(입장한 분으로 편성, 모두 기기로 참여)으로 돌아갑니다.", on ? "켜기" : "끄기"))) return;
+    if (!(await confirmBox(on ? "오프라인 모드 켜기" : "오프라인 모드 끄기", on ? "시트 명단 전체로 모둠을 편성하고, 모둠마다 기기 한 대로 기록자가 결과물을 작성·제출합니다. 투표는 QR로 접속해 점수만 매깁니다.<br>아이스브레이킹은 쓰지 않습니다." : "평소 방식(입장한 분으로 편성, 모두 기기로 참여)으로 돌아갑니다.", on ? "켜기" : "끄기"))) return;
     await DB.set("state/offline", on); toast(on ? "오프라인 모드를 켰습니다." : "오프라인 모드를 껐습니다.");
   };
   $$("[data-reset]", body).forEach(b => b.onclick = () => { const k = "rs_" + b.dataset.reset; if (armed(k)) { S.armed = null; resetData(b.dataset.reset); renderAdmin(); } else { arm(k); renderAdmin(); } });
@@ -3118,9 +2891,8 @@ async function resetData(kind) {
   if (kind === "words") await DB.remove("words");
   if (kind === "chat") { const upd = { chat: null }; Object.keys(S.participants).forEach(id => { upd[`participants/${id}/spent`] = null; }); await DB.update(upd); }
   if (kind === "votes") await DB.remove("votes");
-  if (kind === "fav") { const upd = { favNums: null }; Object.keys(S.participants).forEach(id => { upd[`participants/${id}/fav`] = null; }); await DB.update(upd); }
-  if (kind === "groups") await DB.update({ assign: null, "state/excluded": null, "state/groupCount": null, "state/confirmed": false, "state/phase": "lobby", "state/leaders": null });
-  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, chat: null, anonNicks: null, favNums: null, state: { phase: "lobby", topics: S.state.topics || null, canva: S.state.canva || null } });
+  if (kind === "groups") await DB.update({ assign: null, "state/excluded": null, "state/groupCount": null, "state/confirmed": false, "state/phase": "lobby", ...ROLE_RESET });
+  if (kind === "all") await DB.update({ participants: null, presence: null, assign: null, opinions: null, drafts: null, shared: null, votes: null, words: null, chat: null, anonNicks: null, favNums: null, state: { phase: "lobby", topics: S.state.topics || null } });
   toast("초기화했습니다.");
 }
 /* ---- 리허설 모드: 가상 참가자(봇)가 Gemini로 만든 내용으로 실제 화면을 채움 ----
@@ -3133,7 +2905,6 @@ const rnd2 = (a, b) => a + Math.random() * (b - a);
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
 const bots = () => Object.keys(S.participants).filter(id => S.participants[id] && S.participants[id].test && S.participants[id].session !== false).sort(byJoin);
 const botNick = id => { const p = S.participants[id] || {}; return (p.nick || (p.anon ? "익명의 " + p.anon : "익명")).slice(0, 12); };
-const botRole = id => { const p = S.participants[id] || {}; const r = rankLabel(p.rank); return isHead(p) ? r : `${p.dept || ""} ${r}`.trim(); };
 const RH_STOP = "RH_STOP";
 const rhCheck = () => { if (RH.abort) throw new Error(RH_STOP); };
 const rhWait = async ms => { const end = Date.now() + ms / RH.speed; rhCheck(); while (Date.now() < end) { await sleep(Math.min(200, end - Date.now())); rhCheck(); } };
@@ -3167,7 +2938,6 @@ const RH_FB = {
 const fbOp = k => RH_FB.op[k] || "이 안건은 모둠에서 더 이야기해 보면 좋겠습니다.";
 async function rhAddBots(n) {
   const pool = S.roster.length ? S.roster : SAMPLE_ROSTER;
-  const freeNums = shuffle(Array.from({ length: 100 }, (_, i) => i).filter(i => !(S.favNums || {})[i]));
   const usedA = new Set(Object.values(S.participants).map(p => p && p.anon).filter(Boolean));
   const animals = shuffle(ANIMALS.filter(a => !usedA.has(a)));
   let k = 0;
@@ -3175,9 +2945,8 @@ async function rhAddBots(n) {
     if (k >= n) break;
     const real = hashId([p.dept, p.name, p.rank, p.subject || ""].join("|")), id = "t" + real.slice(1);
     if (S.participants[real] || S.participants[id]) continue;
-    let fav = null; while (freeNums.length && fav === null) { const x = freeNums.pop(); if (await DB.claim("favNums/" + x, id)) fav = x; }
     let anon = null; while (animals.length && !anon) { const a = animals.pop(); if (await DB.claim("anonNicks/" + a, id)) anon = a; }
-    await DB.set("participants/" + id, { dept: p.dept, name: p.name, rank: p.rank || "", subject: "", guest: false, away: false, test: true, session: "bot", joinedAt: Date.now(), ...(fav !== null ? { fav } : {}), ...(anon ? { anon } : {}) });
+    await DB.set("participants/" + id, { dept: p.dept, name: p.name, rank: p.rank || "", subject: "", guest: false, away: false, test: true, session: "bot", joinedAt: Date.now(), ...(anon ? { anon } : {}) });
     k++; await rhWait(rnd2(150, 600));
   }
   rhLog(`🙋 가상 참가자 ${k}명 입장`); return k;
@@ -3186,9 +2955,8 @@ async function rhClear() {
   const ids = new Set(Object.keys(S.participants).filter(id => S.participants[id] && S.participants[id].test)), upd = {};
   ids.forEach(id => {
     const p = S.participants[id];
-    ["participants", "assign", "presence", "opinions", "votes"].forEach(r => upd[`${r}/${id}`] = null);
+    ["participants", "assign", "presence", "votes"].forEach(r => upd[`${r}/${id}`] = null);
     if (p.anon) upd["anonNicks/" + p.anon] = null;
-    if (p.fav != null && (S.favNums || {})[p.fav] === id) upd["favNums/" + p.fav] = null;
     if ((S.state.excluded || {})[id]) upd["state/excluded/" + id] = null;
   });
   Object.entries(S.chat || {}).forEach(([k, m]) => { if (m && (m.rh || ids.has(m.pid))) upd["chat/" + k] = null; });
@@ -3196,9 +2964,9 @@ async function rhClear() {
   Object.entries(S.drafts || {}).forEach(([k, d]) => { if (d && d.rh) upd["drafts/" + k] = null; });
   Object.entries(S.shared || {}).forEach(([k, s]) => { if (s && s.rh) upd["shared/" + k] = null; });
   if (Object.keys(upd).length) await DB.update(upd);
-  // 조장 기록은 참가자 삭제가 반영된 뒤에 지움(먼저 지우면 아직 남은 목록으로 봇이 다시 조장이 될 수 있음)
-  await sleep(300); const lu = {};
-  Object.entries(S.state.leaders || {}).forEach(([g, id]) => { if (ids.has(id)) lu["state/leaders/" + g] = null; });
+  // 가상 참가자가 맡은 모둠 역할(모둠장·기록자·발표자)도 비움
+  const lu = {};
+  Object.values(ROLES).forEach(([path]) => Object.entries(S.state[path] || {}).forEach(([g, id]) => { if (ids.has(id)) lu[`state/${path}/${g}`] = null; }));
   if (Object.keys(lu).length) await DB.update(lu);
   RH.words = {}; return ids.size;
 }
@@ -3242,43 +3010,32 @@ JSON만 출력: {"w":["...", "..."]}`;
   for (const w of ((j && j.w) || []).slice(0, b.length)) { const t = String(w || "").trim().slice(0, 30); if (!t) continue; await DB.push("words", { t, at: TS, rh: true }); n++; await rhWait(rnd2(600, 2000)); }
   rhLog(`☁️ 워드클라우드 ${n}개`);
 }
-const hasOpinion = id => { const o = S.opinions[id] || {}; return CATS.some(c => (o[c.key] || "").trim()); };
-const botGroups = () => { const m = {}; bots().forEach(id => { const g = +S.assign[id] || 0; (m[g] = m[g] || []).push(id); }); return m; };
-async function rhOpinions(onlyOne) {
+const botGroups = () => { const m = {}; bots().forEach(id => { const g = +S.assign[id] || 0; if (g) (m[g] = m[g] || []).push(id); }); return m; };
+// 가상 참가자 모둠에서 역할 정하기: 모둠장이 없으면 봇 한 명이 '모둠장 맡기', 봇 모둠장이 기록자(모둠장 아닌 분)·발표자 지정
+const needRoles = g => { const l = leaderOf(g); return !l || (S.participants[l].test && (!recorderOf(g) || !presenterOf(g))); };
+async function rhRoles(onlyOne) {
+  if (!S.state.confirmed) { rhLog("모둠 확정 후에 역할을 정할 수 있습니다"); return 0; }
   const gm = botGroups(); let done = 0;
   for (const g of Object.keys(gm).map(Number).sort((a, b) => a - b)) {
-    const ids = gm[g].filter(id => !hasOpinion(id)); if (!ids.length) continue;
-    for (let s = 0; s < ids.length; s += 8) {
-      const b = ids.slice(s, s + 8);
-      const prompt = `${RH_CTX()}
-${g ? `${g}모둠` : "참가자"} 교직원들이 토의 전에 '개인 의견'을 쓴다. 항목: ${CATS.map(c => `${c.key}="${c.label}"`).join(", ")}.
-사람마다 직책·부서에 어울리는 현실적인 학교 현장 의견을 쓴다. 항목마다 1-2문장(30-120자), 사람마다 관점이 다르게. 일부 항목은 비워도 된다(빈 문자열). 존댓말 평서문.
-사람(번호: 직책): ${b.map((id, i) => `${i}: ${botRole(id)}`).join(", ")}
-JSON만 출력: {"o":[{"i":번호,${CATS.map(c => `"${c.key}":"..."`).join(",")}}]}`;
-      const j = await rhAI(prompt, () => ({ o: b.map((_, i) => { const o = { i }; CATS.forEach(c => o[c.key] = Math.random() < .8 ? fbOp(c.key) : ""); return o; }) }));
-      for (const o of (j && j.o) || []) {
-        const id = b[+o.i]; if (!id || !S.participants[id]) continue; const upd = {};
-        CATS.forEach(c => { const v = String(o[c.key] || "").trim().slice(0, 3000); if (v) upd[`opinions/${id}/${c.key}`] = v; });
-        if (!Object.keys(upd).length) continue; upd[`opinions/${id}/updatedAt`] = TS;
-        await DB.update(upd); done++; await rhWait(rnd2(800, 2500));
-      }
-    }
-    if (onlyOne) break;
+    if (!needRoles(g)) continue;
+    let lid = leaderOf(g);
+    if (!lid) { lid = pickOne(gm[g]); await DB.update({ ["state/leaders/g" + g]: lid, "state/leaderNotice": { g, id: lid, prev: null, at: TS } }); await rhWait(rnd2(800, 2000)); }
+    if (!S.participants[lid] || !S.participants[lid].test) continue;
+    const mem = membersOf(g);
+    if (!recorderOf(g)) { const c = mem.filter(id => id !== lid); if (c.length) { await DB.set("state/recorders/g" + g, pickOne(c)); await rhWait(rnd2(800, 2000)); } }
+    if (!presenterOf(g)) { const c = mem.filter(id => id !== recorderOf(g)); if (c.length) await DB.set("state/presenters/g" + g, pickOne(c)); }
+    done++; if (onlyOne) break;
   }
-  rhLog(`✍️ 개인 의견 ${done}명`); return done;
+  rhLog(`👑 역할 정하기 ${done}개 모둠`); return done;
 }
-const botLedGroups = () => { const r = []; for (let g = 1; g <= groupCount(); g++) { const l = leaderOf(g); if (l && S.participants[l].test) r.push(g); } return r; };
+const botLedGroups = () => { const r = []; for (let g = 1; g <= groupCount(); g++) { const l = recorderOf(g); if (l && S.participants[l].test) r.push(g); } return r; };
 const hasDraft = g => { const d = S.drafts["g" + g] || {}; return CATS.some(c => (d[c.key] || "").trim()); };
 async function rhDrafts(onlyOne) {
   let done = 0;
   for (const g of botLedGroups()) {
     if (hasDraft(g) || S.shared["g" + g]) continue;
-    const ops = membersOf(g).map(id => S.opinions[id] || {}).filter(o => CATS.some(c => (o[c.key] || "").trim()));
-    const opText = CATS.map(c => `[${c.label}]\n` + (ops.map(o => (o[c.key] || "").trim()).filter(Boolean).map(t => "- " + t).join("\n") || "- (의견 없음)")).join("\n");
     const prompt = `${RH_CTX()}
-${g}모둠 조장이 모둠원 의견을 모아 '모둠 결과물'을 정리한다. 항목별로 실행 가능한 제안 2-4줄을 "- "로 시작하는 줄로 쓴다(각 줄 20-80자). 의견이 없으면 주제에 맞게 모둠이 토의했을 법한 내용으로 채운다. 존댓말 평서문 또는 명사형 종결.
-모둠원 의견:
-${opText}
+${g}모둠 기록자가 모둠원들이 말로 나눈 토의 내용을 '모둠 결과물'로 정리한다. 항목: ${CATS.map(c => `${c.key}="${c.label}"`).join(", ")}. 항목별로 모둠이 토의했을 법한 실행 가능한 제안 2-4줄을 "- "로 시작하는 줄로 쓴다(각 줄 20-80자). 모둠마다 관점이 다르게. 존댓말 평서문 또는 명사형 종결.
 JSON만 출력: {${CATS.map(c => `"${c.key}":"- ...\\n- ..."`).join(",")}}`;
     const j = await rhAI(prompt, () => { const o = {}; CATS.forEach(c => o[c.key] = "- " + fbOp(c.key) + "\n- 다음 학기부터 시범 운영 후 평가합니다."); return o; });
     for (const c of CATS) {
@@ -3291,28 +3048,14 @@ JSON만 출력: {${CATS.map(c => `"${c.key}":"- ...\\n- ..."`).join(",")}}`;
   }
   rhLog(`📝 모둠 결과물 ${done}개 작성`); return done;
 }
-function rhCanvaImg(g, d) {
-  const W = 1600, H = 900, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
-  x.fillStyle = "#fffdf6"; x.fillRect(0, 0, W, H); x.fillStyle = "#2f6f5e"; x.fillRect(0, 0, W, 110);
-  x.fillStyle = "#fff"; x.font = "bold 56px sans-serif"; x.fillText(`${g}모둠 (리허설)`, 50, 76);
-  const cols = 2, cw = (W - 150) / cols, ch = (H - 170) / Math.ceil(CATS.length / cols);
-  CATS.forEach((c, i) => {
-    const cx = 50 + (i % cols) * (cw + 50), cy = 140 + Math.floor(i / cols) * ch;
-    x.fillStyle = ["#fde68a", "#bfdbfe", "#bbf7d0", "#fbcfe8", "#ddd6fe"][i % 5]; x.fillRect(cx, cy, cw, ch - 24);
-    x.fillStyle = "#1f2937"; x.font = "bold 34px sans-serif"; x.fillText(c.label, cx + 20, cy + 48);
-    x.font = "24px sans-serif"; let y = cy + 92;
-    String(d[c.key] || "").split("\n").forEach(line => { let s = line; while (s && y < cy + ch - 40) { let n = s.length; while (n > 1 && x.measureText(s.slice(0, n)).width > cw - 40) n--; x.fillText(s.slice(0, n), cx + 20, y); s = s.slice(n); y += 34; } });
-  });
-  return cv.toDataURL("image/jpeg", .82);
-}
 async function rhSubmit() {
   if (phase() !== "discussion") { rhLog("토의 단계에서만 제출할 수 있습니다"); return 0; }
   let n = 0;
   for (const g of botLedGroups()) {
     if (S.shared["g" + g] || !hasDraft(g)) continue;
     const dr = S.drafts["g" + g] || {}, d = {}; CATS.forEach(c => d[c.key] = (dr[c.key] || "").trim());
-    const by = S.participants[leaderOf(g)].name;
-    await DB.set(`shared/g${g}`, canvaMode() ? { img: rhCanvaImg(g, d), canva: true, at: TS, by, rh: true } : { ...d, at: TS, by, rh: true });
+    const by = S.participants[recorderOf(g)].name;
+    await DB.set(`shared/g${g}`, { ...d, at: TS, by, rh: true });
     n++; await rhWait(rnd2(1500, 4000));
   }
   rhLog(`📤 모둠 결과물 ${n}개 제출`); return n;
@@ -3344,7 +3087,7 @@ async function rhAutoStep() {
     return rhRun("채팅", () => rhChat(4 + Math.floor(Math.random() * 3), false));
   }
   if (ph === "discussion") {
-    if (!offline() && bots().some(id => S.assign[id] && !hasOpinion(id))) return rhRun("개인 의견", () => rhOpinions(true));
+    if (Object.keys(botGroups()).some(g => needRoles(+g))) return rhRun("역할 정하기", () => rhRoles(true));
     if (botLedGroups().some(g => !hasDraft(g) && !S.shared["g" + g])) return rhRun("결과물 작성", () => rhDrafts(true));
     if (botLedGroups().some(g => hasDraft(g) && !S.shared["g" + g])) return rhRun("제출", rhSubmit);
     return;
@@ -3369,7 +3112,7 @@ function rhWingHTML() {
       <label class="small" style="margin-left:6px">속도 <select id="rwSpd"><option value="0.5">느리게</option><option value="1">보통</option><option value="2">빠르게</option></select></label></div>
     <div class="rw-sec rw-grid">
       <button class="btn sm sec" data-rh="chat">💬 채팅</button><button class="btn sm sec" data-rh="don">🎁 후원</button><button class="btn sm sec" data-rh="words">☁️ 한마디</button>
-      <button class="btn sm sec" data-rh="op">✍️ 개인 의견</button><button class="btn sm sec" data-rh="draft">📝 결과물</button><button class="btn sm sec" data-rh="submit">📤 제출</button>
+      <button class="btn sm sec" data-rh="role">👑 역할</button><button class="btn sm sec" data-rh="draft">📝 결과물</button><button class="btn sm sec" data-rh="submit">📤 제출</button>
       <button class="btn sm sec" data-rh="vote">🗳 투표</button></div>
     <button class="btn sm danger rw-stop" id="rwStop">■ 중지</button>
     <div class="rw-st small" id="rwSt"></div>
@@ -3382,14 +3125,14 @@ function paintRh() {
     w.dataset.built = "1"; w.innerHTML = rhWingHTML();
     $("#rwFold").onclick = () => { RH.fold = !RH.fold; sessionStorage.setItem("dt_rh_fold", RH.fold ? "1" : ""); paintRh(); };
     $("#rwAdd").onclick = () => rhRun("입장", () => rhAddBots(Math.max(1, Math.min(80, +$("#rwN").value || 20))));
-    $("#rwDel").onclick = async () => { if (!(await confirmBox("가상 참가자 내보내기", "가상 참가자와 그분들이 쓴 채팅·한마디·의견·결과물·투표를 모두 지웁니다.", "지우기", "danger"))) return; rhRun("정리", async () => { const n = await rhClear(); rhLog(`🧹 가상 참가자 ${n}명과 기록 삭제`); }); };
+    $("#rwDel").onclick = async () => { if (!(await confirmBox("가상 참가자 내보내기", "가상 참가자와 그분들이 쓴 채팅·한마디·결과물·투표와 맡은 역할을 모두 지웁니다.", "지우기", "danger"))) return; rhRun("정리", async () => { const n = await rhClear(); rhLog(`🧹 가상 참가자 ${n}명과 기록 삭제`); }); };
     $("#rwAuto").onclick = () => rhSetAuto(!RH.auto);
     $("#rwStop").onclick = rhStop;
     $("#rwSpd").value = String(RH.speed); $("#rwSpd").onchange = e => { RH.speed = +e.target.value || 1; sessionStorage.setItem("dt_rh_speed", RH.speed); };
     $$("[data-rh]", w).forEach(b => b.onclick = () => {
       const k = b.dataset.rh, nb = bots().length;
       ({ chat: () => rhRun("채팅", () => rhChat(Math.min(6, nb), false)), don: () => rhRun("후원", () => rhChat(2, true)), words: () => rhRun("한마디", () => rhWords(Math.min(10, nb))),
-        op: () => rhRun("개인 의견", () => rhOpinions(false)), draft: () => rhRun("결과물 작성", () => rhDrafts(false)), submit: () => rhRun("제출", rhSubmit), vote: () => rhRun("투표", () => rhVote(0)) })[k]();
+        role: () => rhRun("역할 정하기", () => rhRoles(false)), draft: () => rhRun("결과물 작성", () => rhDrafts(false)), submit: () => rhRun("제출", rhSubmit), vote: () => rhRun("투표", () => rhVote(0)) })[k]();
     });
     if (RH.auto && !RH.timer) { RH.timer = setInterval(rhAutoStep, 12000); }
   }
@@ -3406,11 +3149,11 @@ function paintRh() {
 }
 async function rhToggle() {
   if (!rhOn()) {
-    if (!(await confirmBox("리허설 모드 켜기", "관리자 화면 오른쪽에 리허설 조작 날개가 생깁니다. 가상 참가자가 Gemini로 채팅·의견·결과물·투표를 만듭니다.<br>실제 참가자와 같은 화면에 섞여 보이므로 리허설 때만 켜 주세요.", "켜기"))) return;
+    if (!(await confirmBox("리허설 모드 켜기", "관리자 화면 오른쪽에 리허설 조작 날개가 생깁니다. 가상 참가자가 Gemini로 채팅·역할·결과물·투표를 만듭니다.<br>실제 참가자와 같은 화면에 섞여 보이므로 리허설 때만 켜 주세요.", "켜기"))) return;
     await DB.set("state/rehearsal", true); toast("리허설 모드를 켰습니다."); return;
   }
   const n = Object.values(S.participants).filter(p => p && p.test).length;
-  const v = await modal({ title: "리허설 모드 끄기", html: n ? `가상 참가자 ${n}명과 그분들이 쓴 기록(채팅·한마디·의견·결과물·투표)도 지우시겠습니까?` : "리허설 모드를 끕니다.", buttons: n ? [{ label: "취소", value: 0, cls: "ghost" }, { label: "끄기만", value: 1, cls: "sec" }, { label: "끄고 기록 지우기", value: 2, cls: "danger" }] : [{ label: "취소", value: 0, cls: "ghost" }, { label: "끄기", value: 1 }] });
+  const v = await modal({ title: "리허설 모드 끄기", html: n ? `가상 참가자 ${n}명과 그분들이 쓴 기록(채팅·한마디·결과물·투표·역할)도 지우시겠습니까?` : "리허설 모드를 끕니다.", buttons: n ? [{ label: "취소", value: 0, cls: "ghost" }, { label: "끄기만", value: 1, cls: "sec" }, { label: "끄고 기록 지우기", value: 2, cls: "danger" }] : [{ label: "취소", value: 0, cls: "ghost" }, { label: "끄기", value: 1 }] });
   if (!v) return;
   rhStop();
   if (v === 2) { const k = await rhClear(); toast(`리허설 기록을 지웠습니다(가상 참가자 ${k}명).`); }
@@ -3422,9 +3165,9 @@ function download(name, text, type) { const a = document.createElement("a"); a.h
 function resultRows() {
   const rows = [["구분", "모둠", "교실", "부서", "성명", "직급", "항목", "내용"]];
   const ids = Object.keys(S.participants).sort((a, b) => (+S.assign[a] || 999) - (+S.assign[b] || 999) || byJoin(a, b));
-  ids.forEach(id => { const p = S.participants[id], o = S.opinions[id] || {}, g = S.assign[id] || ""; CATS.forEach(c => { if ((o[c.key] || "").trim()) rows.push(["개인 의견", g, g ? roomOf(g) : "", p.dept, p.name, rankFull(p.rank), c.label, o[c.key]]); }); });
+  ids.forEach(id => { const p = S.participants[id], g = +S.assign[id] || ""; const rl = g ? Object.keys(ROLES).filter(k => roleOf(k, g) === id).map(k => ROLES[k][2]).join("·") : ""; rows.push(["모둠원", g, g ? roomOf(g) : "", p.dept, p.name, rankFull(p.rank), "역할", rl]); });
   for (let g = 1; g <= groupCount(); g++) { const d = S.drafts["g" + g] || {}; CATS.forEach(c => { if ((d[c.key] || "").trim()) rows.push(["모둠 결과물(작성본)", g, roomOf(g), "", "", "", c.label, d[c.key]]); }); }
-  sharedGroups().forEach(g => { const s = S.shared["g" + g]; if (s.img) rows.push(["전체 결과물(캔바 캡처)", g, roomOf(g), "", s.by || "", "", "이미지", "설정 탭 '캔바 캡처 모두 내려받기'로 받으실 수 있습니다."]); CATS.forEach(c => { if ((s[c.key] || "").trim()) rows.push(["전체 결과물(제출본)", g, roomOf(g), "", s.by || "", "", c.label, s[c.key]]); }); });
+  sharedGroups().forEach(g => { const s = S.shared["g" + g]; CATS.forEach(c => { if ((s[c.key] || "").trim()) rows.push(["전체 결과물(제출본)", g, roomOf(g), "", s.by || "", "", c.label, s[c.key]]); }); });
   tally().forEach(x => rows.push(["투표 결과", x.g, roomOf(x.g), "", "", "", `${x.rank}위`, `${x.score}점 (1등 ${x.n1}, 2등 ${x.n2}, 3등 ${x.n3})`]));
   const wc = wordCounts(); if (wc.length) rows.push(["워드클라우드", "", "", "", "", "", "답변(횟수)", wc.map(w => `${w.text}(${w.n})`).join(", ")]);
   return rows;
@@ -3434,9 +3177,9 @@ function printData() {
   const t = tally(), rk = {}; t.forEach(x => rk[x.g] = x);
   const groups = [];
   for (let g = 1; g <= groupCount(); g++) {
-    const sh = (S.shared || {})["g" + g], d = S.drafts["g" + g] || {}, src = sh || d, lid = leaderOf(g);
+    const sh = (S.shared || {})["g" + g], d = S.drafts["g" + g] || {}, src = sh || d;
     const items = CATS.map(c => ({ label: c.label, text: String(src[c.key] || "").trim() }));
-    const members = membersOf(g).map(id => S.participants[id].name + (id === lid ? "(조장)" : ""));
+    const members = membersOf(g).map(id => { const rl = Object.keys(ROLES).filter(k => roleOf(k, g) === id).map(k => ROLES[k][2]).join("·"); return S.participants[id].name + (rl ? `(${rl})` : ""); });
     if (!items.some(x => x.text) && !members.length) continue;
     groups.push({ g, room: roomOf(g), submitted: !!sh, members, items, rank: rk[g] ? rk[g].rank : null, score: rk[g] ? rk[g].score : null });
   }
