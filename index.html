@@ -297,6 +297,18 @@ body{position:fixed;inset:0;width:100%}
 .ipk-i svg{width:62%;height:62%}
 .ipk-i.on{border-color:var(--ink);background:var(--pri-l);box-shadow:0 0 0 2px var(--ink)}
 html.locked,html.locked body{background:#fff!important}
+/* 처음 불러오는 동안: 초록 칠판에 대토론회 주제 */
+#splash{position:fixed;inset:0;z-index:9980;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;
+background:var(--board-d);background-image:radial-gradient(ellipse at 25% 10%,rgba(255,255,255,.12),transparent 60%),radial-gradient(ellipse at 80% 90%,rgba(255,255,255,.06),transparent 55%);
+box-shadow:inset 0 0 0 10px #6b5a3e,inset 0 0 0 14px rgba(0,0,0,.25);transition:opacity .35s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sp-lb{font-family:var(--chalk);font-size:clamp(22px,4.5vw,34px);line-height:1.1;color:#f3d9a4;letter-spacing:1px}
+#splash .sp-lb::before,#splash .sp-lb::after{content:"";display:inline-block;width:32px;height:2px;background:rgba(243,217,164,.6);vertical-align:middle;margin:0 10px;border-radius:2px}
+#splash .sp-tx{color:#fff;font-weight:900;font-size:clamp(28px,7.2vw,56px);line-height:1.3;letter-spacing:-.5px;text-wrap:balance;max-width:16em;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+#splash .sp-tx em{font-style:normal;color:#ffd38a}#splash .sp-tx em.sky{color:#8fd8ff}
+#splash .sp-bar{margin-top:22px;width:min(320px,72vw);height:10px;border-radius:999px;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.35);overflow:hidden}
+#splash .sp-bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#f3d9a4,#ffd38a)}
+#splash .sp-pct{margin-top:8px;font-size:15px;font-weight:800;color:rgba(255,255,255,.85);font-variant-numeric:tabular-nums;letter-spacing:.5px}
 html.locked #app,html.locked .credit,html.locked .demo-badge{display:none!important}
 #lock{position:fixed;inset:0;z-index:9990;background:#fff;display:flex;align-items:center;justify-content:center}
 #lock form{display:flex;gap:8px;align-items:center}
@@ -894,6 +906,23 @@ html.wb-noscroll,html.wb-noscroll body{overflow:hidden}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-lb">대토론회 주제</div><div class="sp-tx" id="spTx"></div><div class="sp-bar"><i id="spBar"></i></div><div class="sp-pct" id="spPct">0%</div></div>
+<script>
+// 처음 불러오는 동안 보이는 주제(CONFIG.theme, themeEm 강조 규칙 그대로)
+(function () { var C = window.CONFIG || {}, t = String(C.theme || ""), el = document.getElementById("spTx"); if (!el) return;
+  var esc = function (x) { return x.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var em = (C.themeEm || []).map(function (e) { return Array.isArray(e) ? { w: e[0], c: e[1] || "" } : { w: e, c: "" }; }).filter(function (e) { return e.w; });
+  var out = "", i = 0;
+  while (i < t.length) { var hit = null; for (var k = 0; k < em.length; k++) if (t.substr(i, em[k].w.length) === em[k].w && (!hit || em[k].w.length > hit.w.length)) hit = em[k];
+    if (hit) { out += '<em class="' + esc(hit.c) + '">' + esc(hit.w) + "</em>"; i += hit.w.length; } else { out += esc(t[i]); i++; } }
+  el.innerHTML = out; })();
+// 불러오기 진행률: 단계마다 window.spProg(목표%)로 올리고, 그 사이에는 목표 바로 아래까지 천천히 차오름
+(function () { var cur = 0, cap = 15, bar = document.getElementById("spBar"), pct = document.getElementById("spPct");
+  window.spProg = function (v) { if (v > cap) cap = v; };
+  (function tick() { if (!document.getElementById("splash")) return;
+    var lim = cap >= 100 ? 100 : cap - 1; if (cur < lim) cur = Math.min(lim, cur + Math.max(0.4, (lim - cur) * (cap >= 100 ? 0.25 : 0.06)));
+    var n = Math.floor(cur); bar.style.width = n + "%"; pct.textContent = n + "%"; window.spPct = n; setTimeout(tick, 40); })(); })();
+</script>
 <div id="app"><div class="big-center"><span class="spin"></span><p class="muted">불러오는 중…</p></div></div>
 <div id="toast"></div>
 <script type="module">
@@ -4243,13 +4272,31 @@ function showLock(done) {
     msg.textContent = r && r.blocked ? "잠시 후 다시 시도해 주세요." : navigator.onLine === false ? "인터넷에 연결되어 있지 않습니다." : "알 수 없는 오류입니다.";
   };
 }
+// 첫 화면이 그려지면(불러오는 중 표시가 사라지면) 칠판 화면을 부드럽게 걷어 냄. 늦어도 6초 뒤에는 걷음
+function hideSplash() {
+  const sp = document.getElementById("splash"); if (!sp) return;
+  const t0 = Date.now();
+  const tick = () => {
+    if (!document.documentElement.classList.contains("locked") && (!document.querySelector("#app > .big-center .spin") || Date.now() - t0 > 6000)) {
+      if (window.spProg) window.spProg(100);
+      if ((window.spPct || 0) >= 100 || Date.now() - t0 > 7000) { sp.classList.add("out"); setTimeout(() => sp.remove(), 400); return; }
+    }
+    setTimeout(tick, 60);
+  };
+  tick();
+}
+const spProg = v => { if (window.spProg) window.spProg(v); };
 async function boot() {
+  spProg(30);
   try { await initDB(); }
-  catch (e) { document.documentElement.classList.remove("locked"); app.innerHTML = `<div class="phone"><div class="card" style="margin:20px">⚠️ 서버 연결에 실패했습니다.<br><span class="small muted">${esc(e.message)}</span><br><br><button class="btn" onclick="location.reload()">다시 시도</button></div></div>`; return; }
+  catch (e) { hideSplash(); document.documentElement.classList.remove("locked"); app.innerHTML = `<div class="phone"><div class="card" style="margin:20px">⚠️ 서버 연결에 실패했습니다.<br><span class="small muted">${esc(e.message)}</span><br><br><button class="btn" onclick="location.reload()">다시 시도</button></div></div>`; return; }
+  spProg(55);
   await gate();
+  spProg(75);
   if (S.demo) { const b = document.createElement("div"); b.className = "demo-badge"; b.textContent = "데모 모드 (Firebase 미설정)"; document.body.appendChild(b); }
   { const cr = document.createElement("div"); cr.className = "credit"; cr.innerHTML = `<span>${esc(C.credits.label || "created by " + C.credits.by)}</span>`; document.body.appendChild(cr); }
   await loadRoster();
+  spProg(92); hideSplash();
   subscribeCommon();
   if (sessionStorage.getItem("dt_admin_" + C.eventId)) {
     if (await adminSignIn(false)) { S.admin = true; startAdminSubs(); renderAdmin(true); syncRosterFromSheet(true); return; }
