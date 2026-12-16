@@ -1664,7 +1664,7 @@ function buildPhone() {
   $("#switchUser").onclick = async () => { if (await confirmBox("다시 입장", "이 기기에서 입장 정보를 지우고 처음 화면으로 돌아갑니다. (작성하신 내용은 남아 있습니다)", "처음으로")) { localStorage.removeItem(LS_PID); location.reload(); } };
   const body = $("#pbody");
   if (ph === "lobby") buildLobby(body);
-  else if (ph === "grouping") body.innerHTML = `<div class="card big-center"><div class="emo">🎲</div><h2>모둠 편성 중입니다</h2></div>`;
+  else if (ph === "grouping") body.innerHTML = `<div class="card big-center"><div class="emo">🎲</div><h2>잠시 후, 모둠이 확정되면<br>토론 장소와 모둠원이 표시됩니다.</h2></div>`;
   else if (ph === "results") body.innerHTML = groupBanner(g) + `<div class="card big-center"><div class="emo">🏆</div><h2>투표가 마감되었습니다</h2></div>`;
   else if (ph === "discussion" || ph === "present" || ph === "voting") {
     if (!g && ph === "discussion") { body.innerHTML = `<div class="card big-center"><div class="emo">⏳</div><h2>모둠 배정을 기다리는 중입니다</h2></div>`; return; }
