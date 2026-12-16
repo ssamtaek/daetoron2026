@@ -1498,6 +1498,9 @@ function renderEntry() {
     else if (t.id === "eNext") {
       const p = { dept: $("#eDept").value.trim() || "기타", name: $("#eName").value.trim(), rank: "", subject: "", guest: true };
       if (!p.name) { toast("성함을 입력해 주세요."); return; }
+      // 명단에 있는 성함이면 직접 입력으로 받지 않고 성함 입력으로 돌려보냄(한 분 기록이 둘로 갈라지지 않게)
+      t.disabled = true; let hit = null; try { hit = await findPerson(nmNorm(p.name)); } catch (err) { hit = null; } t.disabled = false;
+      if (hit && hit.length) { S.entry = { step: 1 }; renderEntry(); const inp = $("#nmIn"); if (inp) inp.value = p.name; const m = $("#nmMsg"); if (m) m.textContent = "명단에 있는 성함입니다. 여기에서 입장해 주세요."; return; }
       S.entry = { step: 3, person: p }; renderEntry();
     } else if (t.id === "eJoin") {
       t.disabled = true; t.textContent = "입장 중…";
@@ -3282,6 +3285,8 @@ async function setPhaseManual(p) {
   if (p === phase()) return;
   const label = PHASES.find(x => x[0] === p)[1];
   if (!(await confirmBox("단계 직접 변경", `진행 단계를 <b>${esc(label)}</b>(으)로 바꿉니다. 참가자 화면이 즉시 바뀝니다.`, "변경"))) return;
+  // 편성 중에서 바로 넘어가도 확정과 같이 중복 점검
+  if (!S.state.confirmed && groupCount() && ["discussion", "present", "voting", "results"].includes(p) && !(await dedupAsk("합치고 계속"))) return;
   if (p === "voting") dmPlay(true, "vote");
   if (p === "results") dmPlay(true, "award");
   const upd = { "state/phase": p };
@@ -3517,11 +3522,55 @@ async function startEvent(direct) {
 }
 function autoPlaceNew() {
   const g = groupCount(); if (!g) return;
-  const un = Object.keys(S.participants).filter(id => !S.assign[id] && !notJoined(id) && !excluded(id)); if (!un.length) return;
+  // 같은 성함이 이미 모둠에 있으면(수기로 넣은 기록 등) 자동 배치하지 않고 미배정에 둠 → 확정 때 한 분으로 합침
+  const dupIds = new Set(dupSets().flat());
+  const un = Object.keys(S.participants).filter(id => !S.assign[id] && !notJoined(id) && !excluded(id) && !dupIds.has(id)); if (!un.length) return;
   const sizes = Array.from({ length: g }, (_, i) => membersOf(i + 1).length);
   const upd = {};
   un.forEach(id => { let mi = 0; sizes.forEach((s, i) => { if (s < sizes[mi]) mi = i; }); sizes[mi]++; upd["assign/" + id] = mi + 1; });
   DB.update(upd);
+}
+/* ---- 한 분이 두 번 들어간 경우(중복) 점검 ----
+   배정은 기록(pid)마다 하나라 같은 기록이 두 번 들어가지는 않지만, 한 선생님의 기록이 둘로 갈라지면
+   (수기로 넣은 기록 + '직접 입력'으로 들어온 기록, 시트에서 부서·직급을 고친 뒤 접속한 기록 등) 둘 다 모둠에 들어감.
+   같은 성함(띄어쓰기 무시)끼리 묶되, 명단의 서로 다른 분(동명이인)이 둘 이상이면 합치지 않음 */
+function dupSets() {
+  const g = groupCount(), by = new Map(), rset = new Set(S.roster.map(rosterPid));
+  Object.keys(S.participants).forEach(id => {
+    const p = S.participants[id]; if (!p || !p.name || p.test || excluded(id)) return;
+    const inGroup = +S.assign[id] >= 1 && +S.assign[id] <= g;
+    if (!inGroup && notJoined(id)) return;   // 모둠에도 없고 접속한 적도 없는 기록은 상관없음
+    const k = nmNorm(p.name); if (!by.has(k)) by.set(k, []); by.get(k).push(id);
+  });
+  return [...by.values()].filter(ids => ids.length > 1 && ids.filter(id => rset.has(id)).length <= 1);
+}
+// 남길 기록: 접속한 기록 → 지금 로그인 중 → 접속 표시 → 나중에 들어온 기록
+function dupKeep(ids) {
+  const sc = id => { const p = S.participants[id] || {}, pr = (S.presence || {})[id] || {}; return (notJoined(id) ? 0 : 8) + (p.session ? 4 : 0) + (pr.online ? 2 : 0); };
+  return [...ids].sort((a, b) => sc(b) - sc(a) || ((S.participants[b] || {}).joinedAt || 0) - ((S.participants[a] || {}).joinedAt || 0))[0];
+}
+// 합치기 계획: 남길 기록 하나만 두고, 그분은 인원이 가장 적은 모둠에 배정(같으면 원래 있던 모둠 우선)
+function dupPlan() {
+  const g = groupCount(), sets = dupSets(); if (!g || !sets.length) return null;
+  const rset = new Set(S.roster.map(rosterPid));
+  const size = Array.from({ length: g + 1 }, (_, i) => i ? membersOf(i).length : 0);
+  const upd = {}, rows = [];
+  sets.forEach(ids => {
+    const keep = dupKeep(ids), drop = ids.filter(id => id !== keep);
+    const from = ids.map(id => +S.assign[id]).filter(n => n >= 1 && n <= g);
+    from.forEach(n => size[n]--);
+    let best = 0; for (let n = 1; n <= g; n++) if (!best || size[n] < size[best] || (size[n] === size[best] && from.includes(n) && !from.includes(best))) best = n;
+    size[best]++;
+    drop.forEach(id => Object.assign(upd, leaveUpdate(id)));
+    upd["assign/" + keep] = best;
+    if (+S.assign[keep] !== best) Object.assign(upd, roleClearUpd(keep));
+    // '직접 입력'으로 들어온 기록을 남기면 명단의 부서·직급으로 고쳐 둠
+    const kp = S.participants[keep] || {}, rp = drop.map(id => S.participants[id]).find((q, i) => q && rset.has(drop[i]));
+    if (rp && (kp.guest || !rset.has(keep))) Object.assign(upd, { [`participants/${keep}/name`]: rp.name, [`participants/${keep}/dept`]: rp.dept || "", [`participants/${keep}/rank`]: rp.rank || "", [`participants/${keep}/guest`]: false });
+    const at = ids.map(id => { const n = +S.assign[id]; return n >= 1 && n <= g ? n + "모둠" : "미배정"; }).join(" · ");
+    rows.push(`<li><b>${esc((rp || kp).name)}</b> 선생님 <span class="muted">(${at})</span> → <b>${best}모둠</b></li>`);
+  });
+  return { upd, html: `<ul style="margin:8px 0 0;padding-left:20px;line-height:1.8">${rows.join("")}</ul>` };
 }
 // 다시 뽑기·편성 초기화 때 모둠 역할도 비움
 const ROLE_RESET = { "state/leaders": null, "state/recorders": null, "state/presenters": null, "state/leaderNotice": null };
@@ -3708,19 +3757,20 @@ function aGroups(body) {
   const pool = drawPool(), absOpen = sessionStorage.getItem("dt_gabs") === "1";
   const abs = [...pool.keys()].filter(id => notJoined(id) && (!S.assign[id] || +S.assign[id] > g));
   const aud = Object.keys(S.participants).filter(excluded).sort(byJoin);
+  const dupIds = new Set(dupSets().flat());
   const col = (n, ids) => {
     if (n === -2) return `<div class="gcol absent" data-g="-2"><div class="gh" data-g="-2"><span>미접속자 <span class="pill">${ids.length}명</span></span></div>
       <div class="gb">${ids.map(id => { const q = pool.get(id); return `<div class="pchip ${S.sel === id ? "sel" : ""}" draggable="true" data-pid="${id}"><i class="dot gray"></i><span><b>${esc(q.name)}</b> ${gHon(q.rank)}</span><span class="pd">${esc(q.dept || "")}</span></div>`; }).join("")}</div></div>`;
     if (n === -1) return `<div class="gcol aud" data-g="-1"><div class="gb">${ids.map(id => { const p = S.participants[id] || {}; return `<div class="pchip ${S.sel === id ? "sel" : ""}" draggable="true" data-pid="${id}"><i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${gHon(p.rank)}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("")}</div></div>`;
     const isBin = n === 0; const sz = ids.length; const bad = !isBin && (sz < C.group.min || sz > C.group.max);
     return `<div class="gcol ${isBin ? "bin" : ""}" data-g="${n}"><div class="gh" data-g="${n}"><span>${isBin ? "미배정" : n + "모둠"} <span class="pill ${bad ? "bad" : ""}">${sz}명</span></span>${isBin ? "" : `<span class="room">${esc(roomOf(n))}</span>`}</div>
-      <div class="gb">${ids.map(id => { const p = S.participants[id]; const rl = !isBin && S.state.confirmed ? Object.keys(ROLES).filter(k => roleOf(k, n) === id) : []; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${rl.includes("lead") ? "lead" : ""}" draggable="true" data-pid="${id}" title="${esc(p.dept || "")}"><i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${gHon(p.rank)}${rl.map(k => ` <span class="roletag" title="${ROLES[k][2]}">${ROLES[k][1]}</span>`).join("")}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
+      <div class="gb">${ids.map(id => { const p = S.participants[id]; const rl = !isBin && S.state.confirmed ? Object.keys(ROLES).filter(k => roleOf(k, n) === id) : []; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${rl.includes("lead") ? "lead" : ""}" draggable="true" data-pid="${id}" title="${esc(p.dept || "")}"><i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${gHon(p.rank)}${dupIds.has(id) ? ` <span class="pill bad" title="같은 성함이 두 번 들어가 있습니다. 확정할 때 한 분으로 합칩니다.">중복</span>` : ""}${rl.map(k => ` <span class="roletag" title="${ROLES[k][2]}">${ROLES[k][1]}</span>`).join("")}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
       ${isBin ? "" : `<div class="gs">${groupStats(ids)}${S.state.confirmed ? `<button class="btn ghost sm gs-role" data-rolesg="${n}">역할</button>` : ""}</div>`}</div>`;
   };
   body.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
       <h2 style="margin:0">모둠 편성 ${S.state.confirmed ? '<span class="pill ok">확정됨</span>' : '<span class="pill warn">조정 중 (참가자 화면엔 아직 비공개)</span>'}</h2>
       <div class="row"><button class="btn ghost sm" id="gAdd">＋ 모둠 추가</button><button class="btn ghost sm" id="gDelLast">－ 마지막 모둠 삭제</button>
-      <button class="btn ${absOpen ? "sec" : "ghost"} sm" id="gAbs">미접속자 ${abs.length}명</button><button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
+      <button class="btn ${absOpen ? "sec" : "ghost"} sm" id="gAbs">미접속자 ${abs.length}명</button><button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed && dupIds.size ? `<button class="btn danger sm" id="gDedup">중복 정리</button>` : ""}${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
     <p class="muted small" style="margin:0 0 12px">${S.state.confirmed ? "👑 모둠장 · ✍️ 기록자(결과물 작성·제출) · 🎤 발표자. 모둠 아래 '역할'로 바꿀 수 있습니다. " : ""}이름을 끌어다 다른 모둠에 놓으세요. (또는 이름을 눌러 선택한 뒤 모둠 제목을 누르기) · 모둠당 ${C.group.min}-${C.group.max}명 범위를 벗어나면 빨간색으로 표시됩니다. ${S.state.confirmed ? "확정 후 새로 입장한 사람은 <b>미배정</b>에 나타나니 직접 배치해 주세요." : "확정 전 새로 입장한 사람은 인원이 적은 모둠에 자동 배치됩니다."}</p>
     <div class="board gfit" style="--gc:${Math.max(1, Math.ceil((g + (absOpen ? 1 : 0) + (un.length || S.state.confirmed ? 1 : 0)) / 2))}">${absOpen ? col(-2, abs) : ""}${un.length || S.state.confirmed ? col(0, un) : ""}${Array.from({ length: g }, (_, i) => col(i + 1, membersOf(i + 1))).join("")}</div>`;
   const wing = $("#gWing"); wing.innerHTML = col(-1, aud); wing.classList.remove("hidden");
@@ -3753,6 +3803,7 @@ function aGroups(body) {
     const upd = { "state/groupCount": g - 1 }; m.forEach(id => upd["assign/" + id] = null); await DB.update(upd);
   };
   $("#gRedraw").onclick = startEvent;
+  if ($("#gDedup")) $("#gDedup").onclick = dedupNow;
   $("#gAbs").onclick = () => { sessionStorage.setItem("dt_gabs", absOpen ? "0" : "1"); renderAdmin(); };
   if ($("#gConfirm")) $("#gConfirm").onclick = confirmGroups;
   if ($("#gUnconfirm")) $("#gUnconfirm").onclick = async () => { if (await confirmBox("확정 해제", "참가자 화면에서 모둠 정보가 숨겨지고 '편성 중'으로 돌아갑니다.", "해제")) await DB.update({ "state/confirmed": false, "state/phase": "grouping" }); };
@@ -3772,8 +3823,19 @@ async function adminRoles(n) {
   if (upd[`state/leaders/g${n}`] !== undefined && sel.lead) upd["state/leaderNotice"] = { g: n, id: sel.lead, prev: leaderOf(n) || null, at: TS };
   try { await DB.update(upd); toast(`${n}모둠 역할을 바꿨습니다.`); } catch (e) { toast(errText(e), 3000); }
 }
+// 중복이 있으면 안내 후 합침. 중복이 없거나 합쳤으면 true, 취소·실패면 false
+async function dedupAsk(btn) {
+  const dp = dupPlan(); if (!dp) return true;
+  if (!(await confirmBox("중복 정리", `두 번 들어가 있는 분이 있어 한 분으로 합치고, 인원이 적은 모둠에 배정합니다.${dp.html}`, btn, "ok"))) return false;
+  try { await DB.update(dp.upd); } catch (e) { toast(errText(e), 3000); return false; }
+  toast("중복을 정리했습니다."); return true;
+}
+// 확정 뒤에 생긴 중복: 편성 탭 '중복 정리' 버튼
+function dedupNow() { return dedupAsk("합치기"); }
 async function confirmGroups() {
   const g = groupCount(); if (!g) { toast("먼저 제비뽑기를 하세요."); return; }
+  // 확정 전 전체 점검: 한 분이 두 번 들어가 있으면 안내 후 한 분으로 합치고, 인원이 적은 모둠에 배정
+  if (!(await dedupAsk("합치고 계속"))) return;
   const sizes = Array.from({ length: g }, (_, i) => membersOf(i + 1).length);
   const bad = sizes.map((s, i) => (s < C.group.min || s > C.group.max) ? `${i + 1}모둠(${s}명)` : null).filter(Boolean);
   const un = Object.keys(S.participants).filter(id => !S.assign[id] && !excluded(id) && !notJoined(id)).length;
@@ -4551,12 +4613,12 @@ async function gate() {
   let off = false; try { off = !!(await DB.get("state/offline")); } catch (e) { }
   if (off) { h.classList.remove("locked"); return; }
   const tok = localStorage.getItem(LOCK_KEY) || "";
-  if (tok && sessionStorage.getItem("dt_unl") === tok) { h.classList.remove("locked"); return; }
+  if (tok && sessionStorage.getItem("dt_unl2") === tok) { h.classList.remove("locked"); return; }
   let r = null; try { r = await lockCall({ action: "devCheck", dev: tok, ua: navigator.userAgent }); } catch (e) { r = null; }
-  if (r && r.ok && r.token) { localStorage.setItem(LOCK_KEY, r.token); sessionStorage.setItem("dt_unl", r.token); h.classList.remove("locked"); return; }   // 비밀번호 없이 입장: 서버가 임시키를 자동 발급
-  if (r && r.ok) { if (tok) sessionStorage.setItem("dt_unl", tok); h.classList.remove("locked"); return; }
+  if (r && r.ok && r.token) { localStorage.setItem(LOCK_KEY, r.token); sessionStorage.setItem("dt_unl2", r.token); h.classList.remove("locked"); return; }   // 비밀번호 없이 입장: 서버가 임시키를 자동 발급
+  if (r && r.ok) { if (tok) sessionStorage.setItem("dt_unl2", tok); h.classList.remove("locked"); return; }
   if (r && !r.invalid && !r.wrong) { h.classList.remove("locked"); return; }      // 서버가 잠금 기능을 모름(예전 Code.gs) → 잠금 없이
-  if (!r && tok) { sessionStorage.setItem("dt_unl", tok); h.classList.remove("locked"); return; } // 서버 응답 없음 + 등록된 기기
+  if (!r && tok) { sessionStorage.setItem("dt_unl2", tok); h.classList.remove("locked"); return; } // 서버 응답 없음 + 등록된 기기
   if (tok) localStorage.removeItem(LOCK_KEY);
   await new Promise(done => {
     let fin = false, unsub = null;
@@ -4580,7 +4642,7 @@ function showLock(done) {
     let r = null; try { r = await lockCall({ action: "devUnlock", pw, ua: navigator.userAgent }); } catch (err) { r = null; }
     btn.disabled = false;
     if (r && r.ok) {
-      if (r.token) { localStorage.setItem(LOCK_KEY, r.token); sessionStorage.setItem("dt_unl", r.token); }
+      if (r.token) { localStorage.setItem(LOCK_KEY, r.token); sessionStorage.setItem("dt_unl2", r.token); }
       el.remove(); document.title = title; done(); return;
     }
     if (r && r.wrong) { inp.value = ""; inp.classList.add("bad"); inp.focus(); return; }

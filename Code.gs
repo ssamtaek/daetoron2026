@@ -4,7 +4,7 @@
  *  1) 명단·이동교실 시트를 웹앱에 JSON으로 제공 (doGet)
  *  2) Gemini 무료 API로 모둠 의견 AI 정리 (doPost, action=ai)  ※ API 키는 이 스크립트 안에만 보관되어 화면에 노출되지 않습니다.
  *  3) 결과를 새 시트 탭에 저장 (doPost, action=saveResults)
- *  4) 기기 임시키 (doPost, action=devCheck / devUnlock): 2026-12-16부터 참가자는 비밀번호 없이 들어오고 임시키가 자동 발급됩니다(OPEN_ENTRY).
+ *  4) 기기 임시키 (doPost, action=devCheck / devUnlock): OPEN_ENTRY=true면 비밀번호 없이 임시키 자동 발급, false(2026-12-16 행사 후)면 비밀번호 화면이고 자동 발급 키는 무효.
  *     명단 전체·'비고' 표시(편성제외)는 구글 로그인한 관리자(Firebase admins 확인) 또는 비밀번호로 받은 임시키만 받습니다.
  *  5) 성함 입력 입장 (doPost, action=find): 입력한 성함과 같은 분만 알려 줍니다(명단 전체는 관리자 기기만).
  *  6) 본인 확인 (doPost, action=chk): 명단 '비고'가 '불참'인 분인지 그 한 사람만 알려 줍니다.
@@ -20,7 +20,7 @@ const ROSTER_SHEET = '명단';      // 열: 부서 | 직급 | 성명 | 비고(�
 //   (이 표시는 비밀번호를 통과한 기기에만 명단과 함께 전달되고 Firebase·GitHub 에는 남지 않습니다)
 const ROOM_SHEET = '이동교실';     // 열: 모둠 | 교실
 const DEVICE_SHEET = '기기';       // 열: 임시키 | 발급 시각 | 마지막 접속 | 기기 정보 (자동 생성)
-const OPEN_ENTRY = true;          // true: 비밀번호 입력 없이 입장(임시키 자동 발급). false: 예전처럼 비밀번호 화면
+const OPEN_ENTRY = false;         // true: 비밀번호 입력 없이 입장(임시키 자동 발급). false: 비밀번호 화면(자동 발급 키는 더 이상 통과하지 않음, 2026-12-16 행사 후)
 const LOCK_MAX_FAILS = 50;         // 10분 동안 비밀번호를 이만큼 틀리면 10분간 입력을 막음
 // 무료로 쓸 수 있는 Gemini 모델 후보(위에서부터 시도). 모델 이름이 바뀌어도 아래 자동 탐색이 대신 찾습니다.
 // 특정 모델을 쓰고 싶으면 스크립트 속성 GEMINI_MODEL 에 모델 이름을 넣으세요.
@@ -72,8 +72,9 @@ function devSheet_() {
 function devFind_(tok) {
   if (!tok || tok.length < 20) return 0;
   const sh = devSheet_(), n = sh.getLastRow(); if (n < 2) return 0;
-  const v = sh.getRange(2, 1, n - 1, 1).getValues();
-  for (let i = 0; i < v.length; i++) if (String(v[i][0]) === tok) return i + 2;
+  const v = sh.getRange(2, 1, n - 1, 5).getValues();
+  // 비밀번호 화면을 다시 켜면(OPEN_ENTRY=false) 비밀번호 없이 자동으로 받은 키('자동')는 통과하지 않음
+  for (let i = 0; i < v.length; i++) if (String(v[i][0]) === tok) return (!OPEN_ENTRY && String(v[i][4]) === '자동') ? 0 : i + 2;
   return 0;
 }
 function devKind_(row) { return String(devSheet_().getRange(row, 5).getValue() || ''); }
