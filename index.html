@@ -354,6 +354,7 @@ a.btn{text-decoration:none;display:inline-block}
 .tp-main .tp-lb{font-family:var(--chalk);font-size:20px;color:#f3d9a4}
 .tp-main .tp-tx{font-size:20px;font-weight:900;line-height:1.35}.tp-main em{font-style:normal;color:#ffd38a}
 .rv-stage{min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;position:relative}
+.rv-save{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:70;font-size:22px;font-weight:900;padding:14px 34px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .rv-card{display:none;text-align:center;background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);padding:26px 40px 30px;min-width:min(560px,90%);max-width:900px}
 .rv-card.show{display:block}.rv-card.pop{animation:rvPop .7s cubic-bezier(.2,1.6,.4,1)}
 .rv-rank{font-size:30px;font-weight:900;color:var(--acc-d)}.rv-g{font-size:84px;font-weight:900;line-height:1.05;color:var(--board-d);letter-spacing:-2px}
@@ -3218,7 +3219,7 @@ const presGo = fn => { const t = Date.now(); if (t - presLock < 250) return; pre
 document.addEventListener("contextmenu", e => { if (!S.admin || !presOn()) return; e.preventDefault(); presGo(presNext); }, true);
 ["mousedown", "mouseup", "click"].forEach(type => document.addEventListener(type, e => {
   if (!S.admin || !presOn() || !e.isTrusted || e.button !== 0) return;
-  if (e.target.closest && e.target.closest("#presSw,.pv-tctl,.dmus,.dleft,#dmVote")) return;   // 스위치·발표 시계 버튼은 마우스로 누를 수 있게
+  if (e.target.closest && e.target.closest("#presSw,.pv-tctl,.dmus,.dleft,#dmVote,#rvSave")) return;   // 스위치·발표 시계 버튼은 마우스로 누를 수 있게
   e.preventDefault(); e.stopPropagation();
   if (type === "mousedown") presGo(presPrev);
 }, true));
@@ -4017,8 +4018,9 @@ function aVote(body) {
       ${n === 0 || play ? `<div class="gift ${n === 0 ? "idle" : ""}" id="rvGift"><div class="gift-burst"></div><div class="gift-lid"><i></i></div><div class="gift-box"><i></i></div></div>` : ""}
       <div class="rv-card ${n > 0 && !play ? "show" : ""}" id="rvCard">${card}</div>
       <div class="rv-ctl"><button class="btn acc big" id="rNext" ${n > 0 && n >= list.length ? "disabled" : ""}>${revealNextLabel()}</button></div>
-    </div>`;
+    </div><button class="btn ok rv-save" id="rvSave" type="button">💾 결과 저장 (구글 시트)</button>`;
   $("#rNext").onclick = () => revealStep(1);
+  $("#rvSave").onclick = e => saveToSheet(e.currentTarget);
   if (play) {
     S.revealPlayed = true;
     const gift = $("#rvGift", body), cd = $("#rvCard", body);
@@ -4027,6 +4029,13 @@ function aVote(body) {
     setTimeout(() => { cd.classList.add("show", "pop"); confetti(); }, 2100);
     setTimeout(() => gift.remove(), 2900);
   }
+}
+// 결과를 구글 시트에 저장(설정 탭 버튼·시상 화면 아래 큰 버튼)
+async function saveToSheet(btn) {
+  if (btn) btn.disabled = true;
+  try { const j = await sheetPost({ action: "saveResults", rows: resultRows(), print: printData() }); toast(j.printSheet ? `시트 '${j.sheet}'(원자료)와 '${j.printSheet}'(인쇄용) 탭에 저장했습니다.` : `시트 '${j.sheet}' 탭에 저장했습니다.`, 4000); if (btn && btn.id === "rvSave") btn.textContent = "✔ 저장 완료 · 다시 저장"; }
+  catch (err) { toast("저장 실패: " + err.message, 4000); }
+  if (btn) btn.disabled = false;
 }
 function revealNextLabel() { const n = S.reveal, len = tally().length; return !len ? "투표 대상 없음" : n === 0 ? "1위 발표" : n >= len ? "끝" : "다음"; }
 function revealStep(d) {
@@ -4095,7 +4104,7 @@ function aSettings(body) {
   $("#sRank").onclick = () => { const rows = [["순위", "모둠", "교실", "점수", "1등 표", "2등 표", "3등 표", "모둠원"]].concat(tally().map(x => [x.rank, x.g, roomOf(x.g), x.score, x.n1, x.n2, x.n3, membersOf(x.g).map(id => S.participants[id].name).join(", ")])); download(`대토론회_투표순위_${stamp()}.csv`, "\ufeff" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv"); };
   $("#sCsv").onclick = () => download(`대토론회_결과_${stamp()}.csv`, "﻿" + resultRows().map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
   $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
-  $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows(), print: printData() }); toast(j.printSheet ? `시트 '${j.sheet}'(원자료)와 '${j.printSheet}'(인쇄용) 탭에 저장했습니다.` : `시트 '${j.sheet}' 탭에 저장했습니다.`, 4000); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
+  $("#sSheet").onclick = e => saveToSheet(e.currentTarget);
   $$("[data-msave]", body).forEach(b => b.onclick = async () => {
     const t = b.dataset.msave, v = $("#sMus_" + t).value.trim(), nm = { vote: "투표 음악", award: "시상 음악" }[t] || "제비뽑기 음악";
     if (v && !ytParse(v)) { toast("유튜브 링크를 확인해 주세요."); return; }
