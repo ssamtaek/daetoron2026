@@ -739,6 +739,19 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .pchip.sel{border-color:var(--acc);background:#fdf0e3}
 .pchip .pd{font-size:11px;color:var(--sub);margin-left:auto;text-align:right}
 .pchip.new{box-shadow:0 0 0 2px var(--acc) inset}
+/* 편성 탭: 모든 모둠을 한 화면에(모둠 수의 절반만큼 칸), 글씨는 화면에 맞춰 최대한 크게(gFit) */
+.board.gfit{grid-template-columns:repeat(var(--gc,5),minmax(0,1fr));gap:10px}
+.board.gfit .gcol{min-height:0}
+.board.gfit .gcol .gh{padding:5px 10px;font-size:calc(var(--gf,15px) * 1.05)}
+.board.gfit .gcol .gb{padding:5px 6px;gap:3px}
+.board.gfit .gcol .gs{padding:2px 10px 5px}
+.board.gfit .pchip{font-size:var(--gf,15px);padding:.2em .45em;gap:.35em;overflow:hidden}
+.board.gfit .pchip>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board.gfit .pchip{min-width:0}
+.board.gfit .pchip>*{flex:none}
+.board.gfit .pchip .pd{display:none}
+.board.gfit .pchip .hon{display:block;font-size:.66em;font-weight:700;line-height:1.1}
+.board.gfit .gcol .gh .room{font-size:.62em;text-align:right}
 .live{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .live .card{margin:0;cursor:pointer}
 .mrow{display:flex;align-items:center;gap:6px;font-size:14px;padding:3px 0}
@@ -2315,10 +2328,18 @@ function buildVote(tb) {
   tb.innerHTML = `<div class="vote-wrap"><div class="card"><h3>🗳 마음에 드시는 모둠에 뱃지를 주세요</h3>
     <p class="muted small" style="margin:0 0 12px">1등 3점 · 2등 2점 · 3등 1점</p>
     ${[["r1", "🥇", "1등 (3점)"], ["r2", "🥈", "2등 (2점)"], ["r3", "🥉", "3등 (1점)"]].map(([k, m, l]) => `<div class="vote-slot"><span class="medal">${m}</span><div class="grow"><div class="small muted">${l}</div><select class="inp" data-v="${k}"></select></div></div>`).join("")}
-    <div id="voteSt" class="small" style="margin:6px 0 10px"></div><button class="btn big" id="voteGo">투표 제출</button></div>
+    <div id="voteSt" class="small" style="margin:6px 0 10px"></div><div class="row"><button class="btn big" id="voteGo">투표 제출</button><button class="btn big ghost hidden" id="voteBack">↩ 투표 회수</button></div></div>
     <div><h3 class="vh" style="margin:18px 4px 10px">전체 결과물 읽어 보기</h3><div id="sharedList"></div></div></div>`;
   $$("select[data-v]", tb).forEach(s => s.addEventListener("change", () => fillVoteOptions(true)));
   $("#voteGo").onclick = submitVote;
+  $("#voteBack").onclick = withdrawVote;
+}
+// 투표 회수: 마감 전까지 제출한 투표를 거두어 다시 고를 수 있음
+async function withdrawVote() {
+  if (!S.myVote) return;
+  if (phase() !== "voting") { toast("투표가 마감되었습니다."); return; }
+  if (!(await confirmBox("투표 회수", "제출하신 투표를 회수하시겠습니까?<br>회수하신 뒤 다시 골라 제출해 주세요.", "회수"))) return;
+  try { await DB.set("votes/" + S.pid, null); toast("투표를 회수했습니다. 다시 골라 제출해 주세요."); } catch (e) { toast(errText(e), 3000); }
 }
 let voteOptsKey = "";
 function fillVoteOptions(keep) {
@@ -2334,7 +2355,10 @@ function fillVoteOptions(keep) {
 function patchVote() {
   const key = sharedGroups().join(",") + "|" + JSON.stringify(S.myVote || {}) + "|" + myGroup();
   if (key !== voteOptsKey) { voteOptsKey = key; fillVoteOptions(false); }
-  const st = $("#voteSt"); if (st) st.innerHTML = S.myVote ? `<span class="pill ok">투표 제출 완료 · ${fmtTime(S.myVote.at)} (수정 후 다시 제출 가능)</span>` : `<span class="pill warn">아직 투표하지 않으셨습니다</span>`;
+  const st = $("#voteSt"); if (st) st.innerHTML = S.myVote ? `<span class="pill ok">투표 제출 완료 · ${fmtTime(S.myVote.at)}</span>` : `<span class="pill warn">아직 투표하지 않으셨습니다</span>`;
+  // 제출하면 고르기 칸이 잠기고 '투표 회수' 버튼이 나옴(마감 전까지)
+  const done = !!S.myVote; $$("select[data-v]").forEach(x => x.disabled = done);
+  const go = $("#voteGo"), bk = $("#voteBack"); if (go) go.classList.toggle("hidden", done); if (bk) bk.classList.toggle("hidden", !done);
   patchShared();
 }
 async function submitVote() {
@@ -3627,6 +3651,18 @@ function dmVoteSync() {
   dmPaint();
 }
 function dmBind(ov) { const b = $("#dmTog", ov); if (!b) return; b.onclick = () => dmPlaying() && DM.t === "draw" ? dmPause() : dmPlay(DM.t !== "draw" || !DM.user, "draw"); dmPaint(); }
+// 편성 탭 호칭: 글씨를 키우려고 교장선생님만 표시
+const gHon = r => String(r || "").includes("교장") ? `<span class="hon">교장선생님</span>` : "";
+// 편성 탭 글씨 크기: 스크롤 없이 한 화면에 들어오고 이름이 잘리지 않는 가장 큰 크기
+// 칸 수는 '한 줄에 모두'와 '두 줄' 중 글씨가 더 커지는 쪽
+function gFit(body) {
+  const bd = $(".board.gfit", body); if (!bd) return;
+  const n = bd.children.length, over = () => body.scrollHeight > body.clientHeight + 1 || [...$$(".pchip", bd)].some(x => x.scrollWidth > x.clientWidth + 1);
+  const tryC = c => { bd.style.setProperty("--gc", c); let f = 30; bd.style.setProperty("--gf", f + "px"); while (f > 12 && over()) { f -= 1; bd.style.setProperty("--gf", f + "px"); } return f; };
+  const cs = [...new Set([n, Math.ceil(n / 2)])].filter(c => c >= 1);
+  let best = cs[0], bf = 0; cs.forEach(c => { const f = tryC(c); if (f > bf) { bf = f; best = c; } });
+  tryC(best);
+}
 function groupStats(ids) {
   const P = ids.map(id => S.participants[id] || {});
   const uniq = k => new Set(P.map(p => p[k]).filter(Boolean)).size;
@@ -3644,11 +3680,11 @@ function aGroups(body) {
   const aud = Object.keys(S.participants).filter(excluded).sort(byJoin);
   const col = (n, ids) => {
     if (n === -2) return `<div class="gcol absent" data-g="-2"><div class="gh" data-g="-2"><span>미접속자 <span class="pill">${ids.length}명</span></span></div>
-      <div class="gb">${ids.map(id => { const q = pool.get(id); return `<div class="pchip ${S.sel === id ? "sel" : ""}" draggable="true" data-pid="${id}"><i class="dot gray"></i><span><b>${esc(q.name)}</b> ${esc(rankLabel(q.rank))}</span><span class="pd">${esc(q.dept || "")}</span></div>`; }).join("")}</div></div>`;
-    if (n === -1) return `<div class="gcol aud" data-g="-1"><div class="gb">${ids.map(id => { const p = S.participants[id] || {}; return `<div class="pchip ${S.sel === id ? "sel" : ""}" draggable="true" data-pid="${id}"><i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${esc(rankLabel(p.rank))}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("")}</div></div>`;
+      <div class="gb">${ids.map(id => { const q = pool.get(id); return `<div class="pchip ${S.sel === id ? "sel" : ""}" draggable="true" data-pid="${id}"><i class="dot gray"></i><span><b>${esc(q.name)}</b> ${gHon(q.rank)}</span><span class="pd">${esc(q.dept || "")}</span></div>`; }).join("")}</div></div>`;
+    if (n === -1) return `<div class="gcol aud" data-g="-1"><div class="gb">${ids.map(id => { const p = S.participants[id] || {}; return `<div class="pchip ${S.sel === id ? "sel" : ""}" draggable="true" data-pid="${id}"><i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${gHon(p.rank)}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("")}</div></div>`;
     const isBin = n === 0; const sz = ids.length; const bad = !isBin && (sz < C.group.min || sz > C.group.max);
     return `<div class="gcol ${isBin ? "bin" : ""}" data-g="${n}"><div class="gh" data-g="${n}"><span>${isBin ? "미배정" : n + "모둠"} <span class="pill ${bad ? "bad" : ""}">${sz}명</span></span>${isBin ? "" : `<span class="room">${esc(roomOf(n))}</span>`}</div>
-      <div class="gb">${ids.map(id => { const p = S.participants[id]; const rl = !isBin && S.state.confirmed ? Object.keys(ROLES).filter(k => roleOf(k, n) === id) : []; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${rl.includes("lead") ? "lead" : ""}" draggable="true" data-pid="${id}"><i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${esc(rankLabel(p.rank))}${rl.map(k => ` <span class="roletag" title="${ROLES[k][2]}">${ROLES[k][1]}</span>`).join("")}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
+      <div class="gb">${ids.map(id => { const p = S.participants[id]; const rl = !isBin && S.state.confirmed ? Object.keys(ROLES).filter(k => roleOf(k, n) === id) : []; return `<div class="pchip ${S.sel === id ? "sel" : ""} ${isBin && S.state.confirmed ? "new" : ""} ${rl.includes("lead") ? "lead" : ""}" draggable="true" data-pid="${id}" title="${esc(p.dept || "")}"><i class="dot ${statusOf(id)}"></i><span><b>${nmHTML(id)}</b> ${gHon(p.rank)}${rl.map(k => ` <span class="roletag" title="${ROLES[k][2]}">${ROLES[k][1]}</span>`).join("")}</span><span class="pd">${esc(p.dept)}</span></div>`; }).join("") || `<div class="muted small" style="padding:8px">${isBin ? "여기로 끌어 놓으면 배정 해제" : "비어 있음"}</div>`}</div>
       ${isBin ? "" : `<div class="gs">${groupStats(ids)}${S.state.confirmed ? `<button class="btn ghost sm gs-role" data-rolesg="${n}">역할</button>` : ""}</div>`}</div>`;
   };
   body.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px">
@@ -3656,8 +3692,9 @@ function aGroups(body) {
       <div class="row"><button class="btn ghost sm" id="gAdd">＋ 모둠 추가</button><button class="btn ghost sm" id="gDelLast">－ 마지막 모둠 삭제</button>
       <button class="btn ${absOpen ? "sec" : "ghost"} sm" id="gAbs">미접속자 ${abs.length}명</button><button class="btn ghost sm" id="gRedraw">🎲 다시 뽑기</button>${S.state.confirmed ? `<button class="btn ghost sm" id="gUnconfirm">확정 해제</button>` : `<button class="btn ok sm" id="gConfirm">✔ 확정하기</button>`}</div></div>
     <p class="muted small" style="margin:0 0 12px">${S.state.confirmed ? "👑 모둠장 · ✍️ 기록자(결과물 작성·제출) · 🎤 발표자. 모둠 아래 '역할'로 바꿀 수 있습니다. " : ""}이름을 끌어다 다른 모둠에 놓으세요. (또는 이름을 눌러 선택한 뒤 모둠 제목을 누르기) · 모둠당 ${C.group.min}-${C.group.max}명 범위를 벗어나면 빨간색으로 표시됩니다. ${S.state.confirmed ? "확정 후 새로 입장한 사람은 <b>미배정</b>에 나타나니 직접 배치해 주세요." : "확정 전 새로 입장한 사람은 인원이 적은 모둠에 자동 배치됩니다."}</p>
-    <div class="board">${absOpen ? col(-2, abs) : ""}${un.length || S.state.confirmed ? col(0, un) : ""}${Array.from({ length: g }, (_, i) => col(i + 1, membersOf(i + 1))).join("")}</div>`;
+    <div class="board gfit" style="--gc:${Math.max(1, Math.ceil((g + (absOpen ? 1 : 0) + (un.length || S.state.confirmed ? 1 : 0)) / 2))}">${absOpen ? col(-2, abs) : ""}${un.length || S.state.confirmed ? col(0, un) : ""}${Array.from({ length: g }, (_, i) => col(i + 1, membersOf(i + 1))).join("")}</div>`;
   const wing = $("#gWing"); wing.innerHTML = col(-1, aud); wing.classList.remove("hidden");
+  gFit(body);
   const scope = sel => [...$$(sel, body), ...$$(sel, wing)];
   const move = async (pid, n) => {
     S.sel = null;
