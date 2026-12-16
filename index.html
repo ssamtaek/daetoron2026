@@ -702,6 +702,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .pk{border:1.5px solid var(--edge);background:#fff;color:var(--sub);border-radius:999px;padding:6px 11px;font-size:13.5px;display:inline-flex;gap:4px;align-items:baseline;cursor:pointer}
 .pk b{color:var(--ink)}.pk small{font-size:11px;color:var(--sub);margin-left:2px}
 .pk.on{background:var(--pri);border-color:var(--pri);color:#fff}.pk.on b,.pk.on small{color:#fff}
+.pk-tag{font-style:normal;font-size:11px;font-weight:800;color:#b3261e;background:#fde7e4;border-radius:6px;padding:0 5px;margin-left:2px}
 .gcol.absent{background:#f4f3ef;border:2px dashed #a9a69a}
 .gcol.absent .pchip{opacity:.85}
 /* 오른쪽 날개: 화면 오른쪽 끝에 붙은 계단식 자리(이름·안내 없음). 모둠 편성 탭에서만 */
@@ -765,24 +766,30 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 
 /* draw overlay (chalkboard) */
-.draw{position:fixed;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.08),transparent 45%),var(--board);z-index:8000;color:#fff;display:flex;flex-direction:column;padding:24px 36px;overflow:auto}
-.draw h1{text-align:center;margin:0;font-family:var(--chalk);font-weight:400;font-size:56px;color:rgba(255,255,255,.9)}
+.draw{position:fixed;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.08),transparent 45%),var(--board);z-index:8000;color:#fff;display:flex;flex-direction:column;padding:14px 28px 18px;overflow:hidden}
+.draw h1{text-align:center;margin:0;font-family:var(--chalk);font-weight:400;font-size:clamp(30px,4.6vh,52px);line-height:1.1;color:rgba(255,255,255,.9)}
 .drum{margin:14px auto 18px;width:min(640px,92%);height:110px;border-radius:999px;background:var(--cream2);color:var(--board-d);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;text-align:center}
 .drum.hit{animation:hit .3s}
 @keyframes hit{50%{transform:scale(1.05);background:#fff3c4}}
-.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;flex:1;align-content:start}
-.dbox{border:2px dashed rgba(255,255,255,.45);border-radius:10px;padding:10px;min-height:120px}
-.dbox h4{margin:0 0 6px;font-size:30px;font-family:var(--chalk);font-weight:400;color:#ffe9a8}
+.dgrid{display:grid;grid-template-columns:repeat(var(--dc,5),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:12px;flex:1;min-height:0}
+.dbox{border:2px dashed rgba(255,255,255,.45);border-radius:10px;padding:8px 10px;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.dbox h4{margin:0 0 4px;font-size:clamp(22px,3.4vh,34px);line-height:1.15;font-family:var(--chalk);font-weight:400;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlist{flex:1;min-height:0;display:grid;grid-template-rows:repeat(var(--dr,8),minmax(0,1fr));align-items:center;justify-items:start}
 .dbox .nm .dpt{font-style:normal;display:inline-block;color:#fff;font-size:.78em;font-weight:800;border-radius:6px;padding:1px 5px;margin-right:4px;vertical-align:1px}
-.dbox .nm{white-space:nowrap;max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis;vertical-align:top;display:inline-block;background:var(--cream);color:var(--ink);border-radius:999px;padding:4px 9px;margin:3px;font-size:clamp(12px,.9vw,15px);font-weight:800;animation:pop .35s}
+.dbox .nm{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block;box-sizing:border-box;background:var(--cream);color:var(--ink);border-radius:999px;padding:.12em .5em;font-size:var(--nf,20px);line-height:1.3;font-weight:800;animation:pop .35s}
+.dbox .nm.roll{text-align:center}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
-.dtop{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0 16px;position:relative}
-.dnext{min-width:300px;padding:16px 30px;font-size:30px;font-weight:900;border-radius:999px}
+.dtop{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0 12px;position:relative}
+.dnext{min-width:300px;padding:12px 30px;font-size:clamp(22px,3.4vh,30px);font-weight:900;border-radius:999px}
+.dleft{position:absolute;left:0;top:50%;transform:translateY(-50%);display:flex;gap:6px}
+.dleft .btn{background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.6);box-shadow:none;font-weight:800}
+.dleft .btn.on{background:#ffd54a;color:#3a2a00;border-color:#ffd54a}
 .dnext small{font-size:.6em;opacity:.85;margin-left:8px}
 .dnext:disabled{opacity:.55;cursor:default}
 .dmus{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:6px}
-.dmus .btn{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.5);box-shadow:none}
-.dmus .btn:hover{background:rgba(255,255,255,.24)}
+.dmus .btn,#dmVote{background:#ffd54a!important;color:#3a2a00!important;border:2px solid #ffd54a!important;font-weight:800;box-shadow:none}
+.dmus .btn:hover,#dmVote:hover{filter:brightness(1.07)}
+.dmus .btn:not(.on),#dmVote:not(.on){background:#fff!important;border-color:#fff!important}
 .dbox .nm.roll{animation:none;background:#fff3c4;color:#7a5a00;box-shadow:0 0 0 2px #ffd54a}
 .dbox .nm.slam{animation:slam .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes slam{0%{transform:scale(2.4);opacity:0;filter:brightness(2)}45%{transform:scale(.9);opacity:1}100%{transform:scale(1);filter:none}}
@@ -3086,7 +3093,7 @@ function renderAdmin(force) {
   if (!adminBuilt || force) {
     adminBuilt = true; app.onclick = null;
     app.innerHTML = `<div class="admin"><div class="ahead"><span class="ttl">Admin</span><div class="phase" id="aPhase"></div>
-      <span class="grow"></span><span class="conn"></span><span id="aCount" class="small"></span><label class="small">화면 ${uiSelectHTML()}</label><span id="presHint" class="pres-hint hidden"></span><button class="pres-sw" id="presSw" title="프리젠터 모드: NEXT(우클릭)=다음, PREV(좌클릭)=이전"><span class="pres-k"></span><span class="pres-l">프리젠터</span></button><button class="btn sm ghost" id="aQR" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.7)">QR 크게 보기</button><button class="btn sm ghost hidden" id="dmVote" type="button" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.7)"></button><button class="btn sm acc" id="aMain"></button>
+      <span class="grow"></span><span class="conn"></span><span id="aCount" class="small"></span><label class="small">화면 ${uiSelectHTML()}</label><span id="presHint" class="pres-hint hidden"></span><button class="pres-sw" id="presSw" title="프리젠터 모드: NEXT(우클릭)=다음, PREV(좌클릭)=이전"><span class="pres-k"></span><span class="pres-l">프리젠터</span></button><button class="btn sm ghost" id="aQR" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.7)">QR 크게 보기</button><button class="btn sm hidden" id="dmVote" type="button"></button><button class="btn sm acc" id="aMain"></button>
       <button class="btn sm exit-btn" id="aExit" title="관리자 화면 나가기"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>나가기</button></div>
       <div class="arow"><div class="apanel"><div class="atab-pill"><span id="dockCur"></span></div><section class="abody" id="abody"></section></div>
       <aside class="qrside hidden" id="qrSide"><button class="qr-x" id="qrX" aria-label="QR 닫기">✕</button><div class="qr-lb" id="qrLb">QR로 입장하세요</div>
@@ -3151,7 +3158,7 @@ function paintPres() {
 async function presNext() {
   const mb = [...$$(".mback")].pop();
   if (mb) { const bs = $$(".mbtns button", mb); if (bs.length) bs[bs.length - 1].click(); else { const d = $("#dDone", mb), k = $("#dSkip", mb); if (d && !d.classList.contains("hidden")) d.click(); else if (k) k.click(); } return; }
-  const ov = $("#dDone") || $("#dSkip"); if (ov) { const d = $("#dDone"), nx = $("#dNext"); if (d && !d.classList.contains("hidden")) d.click(); else if (nx && !nx.disabled) nx.click(); return; }
+  if ($(".draw")) { const nx = $("#dNext"); if (nx && !nx.disabled) nx.click(); return; }
   const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
   if (ph === "results") { if (S.atab !== "vote") { S.atab = "vote"; renderAdmin(); } else revealStep(1); return; }
   if (S.atab === "present" && pvStep(1)) return;
@@ -3163,7 +3170,7 @@ async function presNext() {
 function presPrev() {
   const mb = [...$$(".mback")].pop();
   if (mb) { const bs = $$(".mbtns button", mb); if (bs.length > 1) bs[0].click(); return; }
-  if ($("#dSkip") || $("#dDone")) return;
+  if ($(".draw")) return;
   const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
   if (ph === "results" && S.atab === "vote" && S.reveal > 0) { revealStep(-1); return; }
   if (S.atab === "present" && pvStep(-1)) return;
@@ -3176,7 +3183,7 @@ const presGo = fn => { const t = Date.now(); if (t - presLock < 250) return; pre
 document.addEventListener("contextmenu", e => { if (!S.admin || !presOn()) return; e.preventDefault(); presGo(presNext); }, true);
 ["mousedown", "mouseup", "click"].forEach(type => document.addEventListener(type, e => {
   if (!S.admin || !presOn() || !e.isTrusted || e.button !== 0) return;
-  if (e.target.closest && e.target.closest("#presSw,.pv-tctl,.dmus,#dmVote")) return;   // 스위치·발표 시계 버튼은 마우스로 누를 수 있게
+  if (e.target.closest && e.target.closest("#presSw,.pv-tctl,.dmus,.dleft,#dmVote")) return;   // 스위치·발표 시계 버튼은 마우스로 누를 수 있게
   e.preventDefault(); e.stopPropagation();
   if (type === "mousedown") presGo(presPrev);
 }, true));
@@ -3202,7 +3209,7 @@ async function mainAction() {
   if (ph === "grouping") return confirmGroups();
   if (ph === "discussion") return startPresent();
   if (ph === "present") return startVoting();
-  if (ph === "voting") { if (await confirmBox("투표 마감", `현재 ${Object.keys(S.votes).length}명이 투표했습니다. 마감하시겠습니까?`, "마감", "danger")) { if (DM.t === "vote") dmStop(true); await DB.update({ "state/phase": "results" }); S.atab = "vote"; S.reveal = 0; S.revealPlayed = false; renderAdmin(); } return; }
+  if (ph === "voting") { if (await confirmBox("투표 마감", `현재 ${Object.keys(S.votes).length}명이 투표했습니다. 마감하시겠습니까?`, "마감", "danger")) { if (DM.t === "vote") dmStop(true); await DB.update({ "state/phase": "results" }); setTimeout(() => { if (phase() === "results") dmPlay(true, "award"); }, 1600); S.atab = "vote"; S.reveal = 0; S.revealPlayed = false; renderAdmin(); } return; }
   if (ph === "results") { S.atab = "vote"; renderAdmin(); }
 }
 async function startPresent() {
@@ -3222,6 +3229,7 @@ async function setPhaseManual(p) {
   const label = PHASES.find(x => x[0] === p)[1];
   if (!(await confirmBox("단계 직접 변경", `진행 단계를 <b>${esc(label)}</b>(으)로 바꿉니다. 참가자 화면이 즉시 바뀝니다.`, "변경"))) return;
   if (p === "voting") dmPlay(true, "vote");
+  if (p === "results") dmPlay(true, "award");
   const upd = { "state/phase": p };
   if (p === "lobby" || p === "grouping") upd["state/confirmed"] = false;
   if (p === "discussion" || p === "present" || p === "voting" || p === "results") upd["state/confirmed"] = true;
@@ -3260,9 +3268,11 @@ function pkPool() {
 }
 function pkSel(pool) {
   const ids = [...pool.keys()];
-  const join = () => ids.filter(id => !rosterFlag(id, "out") && !(rosterFlag(id, "chk") && notJoined(id)));
+  // 리허설 봇(테스트 기록)은 '참가 선택'·기본 선택에서 뺌
+  const bot = id => !!(S.participants[id] || {}).test;
+  const join = () => ids.filter(id => !bot(id) && !rosterFlag(id, "out") && !(rosterFlag(id, "chk") && notJoined(id)));
   const m = PK.mode === "def" ? (offline() ? "join" : "logged") : PK.mode;
-  const base = m === "all" ? ids : m === "none" ? [] : m === "join" ? join() : ids.filter(id => !notJoined(id));
+  const base = m === "all" ? ids : m === "none" ? [] : m === "join" ? join() : ids.filter(id => !notJoined(id) && !bot(id));
   const s = new Set(base.filter(id => !PK.off.has(id)));
   PK.on.forEach(id => { if (pool.has(id)) s.add(id); });
   return s;
@@ -3276,7 +3286,9 @@ function pkCntHTML(n) {
 function pkHTML(pool) {
   const ids = [...pool.keys()], sel = pkSel(pool);
   const inn = ids.filter(id => !notJoined(id)).sort(byJoin), out = ids.filter(id => notJoined(id));
-  const chip = id => { const q = pool.get(id); return `<button type="button" class="pk ${sel.has(id) ? "on" : ""}" data-pk="${id}"><b>${esc(q.name)}</b> ${esc(rankLabel(q.rank))}<small>${esc(q.dept || "")}</small></button>`; };
+  // 명단 '비고' 표시(관리자 화면에만): 편성제외·불참·테스트(리허설 봇)·기타(직접 입력)
+  const tag = id => { const q = S.participants[id] || {}; const t = q.test ? "테스트" : rosterFlag(id, "out") ? "편성제외" : rosterFlag(id, "chk") ? "불참" : q.guest ? "기타" : ""; return t ? `<em class="pk-tag">${t}</em>` : ""; };
+  const chip = id => { const q = pool.get(id); return `<button type="button" class="pk ${sel.has(id) ? "on" : ""}" data-pk="${id}"><b>${esc(q.name)}</b> ${esc(rankLabel(q.rank))}${tag(id)}<small>${esc(q.dept || "")}</small></button>`; };
   return `<div class="pk-bar"><p class="pk-cnt">${pkCntHTML(sel.size)}</p>
       <div class="pk-act"><button type="button" class="btn ghost sm" data-pkall="all">모두 선택</button><button type="button" class="btn ghost sm" data-pkall="none">모두 해제</button><button type="button" class="btn sec sm" data-pkall="join">참가 선택</button></div></div>
       <h4 class="pk-h">접속 이력 있음 <span>${inn.length}명</span></h4><div class="pk-wrap">${inn.map(chip).join("") || `<span class="muted small">없음</span>`}</div>
@@ -3465,43 +3477,59 @@ function deptColor(d) { const list = [...new Set(S.roster.map(r => r.dept).filte
 function playDraw(groups) {
   const ov = document.createElement("div"); ov.className = "draw";
   const rounds = Math.max(...groups.map(m => m.length));
-  ov.innerHTML = `<h1>🎲 모둠 제비뽑기</h1><div class="dtop"><button class="btn acc dnext" id="dNext">🎲 뽑기<small>1/${rounds}</small></button>${dmCtlHTML()}</div>
-    <div class="dgrid">${groups.map((m, i) => `<div class="dbox" id="dx${i}"><h4>${i + 1}모둠 <span style="font-size:13px;color:#cfd6e4">${esc(roomOf(i + 1))}</span></h4><div id="db${i}"></div></div>`).join("")}</div>
-    <div style="text-align:center;margin-top:14px"><button class="btn ghost" id="dSkip">건너뛰기</button> <button class="btn acc hidden" id="dDone">편성 완료 · 조정하러 가기</button></div>`;
+  const gc = groups.length, dc = gc <= 4 ? gc : Math.ceil(gc / 2);
+  ov.style.setProperty("--dc", dc); ov.style.setProperty("--dr", Math.max(rounds, 1));
+  ov.innerHTML = `<h1>🎲 모둠 제비뽑기</h1><div class="dtop"><span class="dleft"><button class="btn sm" id="dAuto" type="button">⏩ 자동 진행</button><button class="btn sm" id="dSkip" type="button">건너뛰기</button></span><button class="btn acc dnext" id="dNext">🎲 뽑기<small>1/${rounds}</small></button>${dmCtlHTML()}</div>
+    <div class="dgrid">${groups.map((m, i) => `<div class="dbox" id="dx${i}"><h4>${i + 1}모둠 <span style="font-size:.5em;color:#cfd6e4">${esc(roomOf(i + 1))}</span></h4><div class="dlist" id="db${i}"></div></div>`).join("")}</div>`;
   document.body.appendChild(ov);
   const who = id => S.participants[id] || (S.drawInfo || {})[id];
   const allNames = groups.flat().map(who).filter(Boolean);
-  const label = p => `${p.dept && !isHead(p) ? `<i class="dpt" style="background:${deptColor(p.dept)}">${esc(p.dept)}</i>` : ""}${esc(p.name)} ${esc(rankShort(p.rank))}`;
-  // 이름 칩: 부서는 색 배지(교장·교감은 부서 없음), 호칭은 교장선생님/교감선생님/선생님
+  // 이름 칩: 부서는 색 배지(교장·교감은 부서 없음). 호칭은 교장선생님만(글씨를 크게 하려고 나머지는 뺌)
+  const label = p => `${p.dept && !isHead(p) ? `<i class="dpt" style="background:${deptColor(p.dept)}">${esc(p.dept)}</i>` : ""}${esc(p.name)}${String(p.rank || "").includes("교장") ? " 교장선생님" : ""}`;
+  // 글씨 크기: 모둠 칸 한 줄 높이에 맞추고, 가장 긴 이름도 칸 너비에 들어가게 줄임(한 화면에 다 보이게)
+  const fit = () => {
+    const box = $("#db0", ov); if (!box) return;
+    const h = box.clientHeight, w = box.clientWidth; let f = Math.max(12, Math.min(40, h / Math.max(rounds, 1) / 1.55));
+    const probe = document.createElement("span"); probe.className = "nm"; probe.style.cssText = "position:absolute;visibility:hidden;max-width:none;animation:none"; box.appendChild(probe);
+    const longest = allNames.map(label).sort((a, b) => b.replace(/<[^>]+>/g, "").length - a.replace(/<[^>]+>/g, "").length).slice(0, 6);
+    for (; f > 12; f -= 1) { probe.style.fontSize = f + "px"; if (longest.every(l => { probe.innerHTML = l; return probe.offsetWidth <= w; })) break; }
+    probe.remove(); ov.style.setProperty("--nf", f + "px");
+  };
+  fit(); const onRs = () => fit(); addEventListener("resize", onRs);
   const chip = (gi, id) => { const p = who(id); if (!p) return null; const s = document.createElement("span"); s.className = "nm"; s.innerHTML = label(p); $("#db" + gi, ov).appendChild(s); return s; };
-  const nextBtn = $("#dNext", ov);
-  let r = 0, busy = false, skip = false;
-  const finish = () => { nextBtn.disabled = true; nextBtn.innerHTML = "🎉 편성 완료!"; $("#dSkip", ov).classList.add("hidden"); $("#dDone", ov).classList.remove("hidden"); };
+  const nextBtn = $("#dNext", ov), autoBtn = $("#dAuto", ov);
+  let r = 0, busy = false, skip = false, auto = false;
+  const close = () => { dmStop(true); removeEventListener("resize", onRs); ov.remove(); };
+  // 다 뽑으면 같은 자리의 큰 버튼이 '편성 완료 · 조정하러 가기'로 바뀜
+  const finish = () => { auto = false; nextBtn.disabled = false; nextBtn.innerHTML = "✔ 편성 완료 · 조정하러 가기"; nextBtn.onclick = close; $(".dleft", ov).classList.add("hidden"); };
   const round = async () => {
     if (busy || r >= rounds) return; busy = true; nextBtn.disabled = true;
     dmKick();
     const slots = groups.map((m, gi) => m[r] ? { gi, id: m[r], el: chip(gi, m[r]) } : null).filter(x => x && x.el);
-    slots.forEach(x => x.el.classList.add("roll"));
+    // 도는 동안 칩 너비를 최종 이름 너비로 고정(이름이 바뀔 때마다 칸이 흔들리지 않게)
+    slots.forEach(x => { x.el.style.width = (x.el.offsetWidth + 1) + "px"; x.el.classList.add("roll"); });
     const t0 = Date.now(), dur = 1700; let lastTick = 0;
     while (Date.now() - t0 < dur && !skip) {
-      slots.forEach(x => { const q = allNames[Math.floor(Math.random() * allNames.length)]; x.el.innerHTML = label(q); });
+      slots.forEach(x => { const q = allNames[Math.floor(Math.random() * allNames.length)]; x.el.textContent = q.name; });
       if (Date.now() - lastTick > 95) { lastTick = Date.now(); drTick(); }
       await sleep(55);
     }
     if (skip) return;
-    slots.forEach(x => { x.el.innerHTML = label(who(x.id)); x.el.classList.remove("roll"); x.el.classList.add("slam"); const bx = $("#dx" + x.gi, ov); bx.classList.remove("boom"); void bx.offsetWidth; bx.classList.add("boom"); });
+    slots.forEach(x => { x.el.innerHTML = label(who(x.id)); x.el.style.width = ""; x.el.classList.remove("roll"); x.el.classList.add("slam"); const bx = $("#dx" + x.gi, ov); bx.classList.remove("boom"); void bx.offsetWidth; bx.classList.add("boom"); });
     ov.classList.remove("shake"); void ov.offsetWidth; ov.classList.add("shake"); drBoom();
     r++; busy = false;
     if (r >= rounds) { finish(); return; }
     await sleep(450); nextBtn.disabled = false; nextBtn.innerHTML = `🎲 뽑기<small>${r + 1}/${rounds}</small>`;
+    if (auto) { await sleep(900); if (auto && !skip && document.body.contains(ov)) round(); }
   };
   nextBtn.onclick = round;
+  // 자동 진행: 누르면 뽑기를 저절로 이어서 함(다시 누르면 멈춤)
+  autoBtn.onclick = () => { auto = !auto; autoBtn.classList.toggle("on", auto); autoBtn.textContent = auto ? "⏸ 자동 멈춤" : "⏩ 자동 진행"; if (auto && !busy) round(); };
   $("#dSkip", ov).onclick = () => {
     skip = true; $$(".nm.roll", ov).forEach(e => e.remove());
     for (; r < rounds; r++) groups.forEach((m, gi) => { if (m[r]) chip(gi, m[r]); });
     finish();
   };
-  $("#dDone", ov).onclick = () => { dmStop(true); ov.remove(); };
   dmBind(ov);
 }
 // 두두두(뽑는 중)·쾅(확정) 소리: Web Audio로 직접 만듦(파일 없음)
@@ -3534,9 +3562,12 @@ function ytParse(url) {
   return { id: m[1], start };
 }
 // 곡은 두 가지: draw(제비뽑기, state/drawMusic)·vote(투표, state/voteMusic). 플레이어는 하나를 같이 씀
-const MUSIC = { draw: "drawMusic", vote: "voteMusic" };
+const MUSIC = { draw: "drawMusic", vote: "voteMusic", award: "awardMusic" };
+// 기본 곡(설정 탭에서 비워 두면 이 곡). 사용자 지정 2026-12-16
+const MUSIC_DEF = { draw: "https://youtu.be/OCPZdYcnsBA?t=14", vote: "https://youtu.be/_D0ZQPqeJkk", award: "https://youtu.be/PoBXincvYXk" };
+const musUrl = t => S.state[MUSIC[t]] || MUSIC_DEF[t] || "";
 const DM = { p: null, ready: null, key: "", on: false, user: false, fade: null, t: "draw" };
-const dmSrc = (t = DM.t) => ytParse(S.state[MUSIC[t]]);
+const dmSrc = (t = DM.t) => ytParse(musUrl(t));
 function dmApi() {
   if (window.YT && YT.Player) return Promise.resolve();
   if (!DM.api) DM.api = new Promise((res, rej) => {
@@ -3582,14 +3613,17 @@ function dmKick() { if (DM.t === "draw" && dmSrc() && !DM.user && !dmPlaying()) 
 const dmCtlHTML = () => dmSrc("draw") ? `<span class="dmus"><button class="btn sm" id="dmTog" type="button"></button></span>` : "";
 function dmPaint() {
   const on = dmPlaying();
-  [$("#dmTog"), $("#dmVote")].forEach(b => { if (b) b.textContent = on ? "⏸ 음악 정지" : "▶ 다시 재생"; });
+  [$("#dmTog"), $("#dmVote")].forEach(b => { if (b) { b.textContent = on ? "⏸ 음악 일시정지" : "▶ 음악 재생"; b.classList.toggle("on", on); } });
   $$("[data-mtest]").forEach(b => b.textContent = on && DM.t === b.dataset.mtest ? "⏸ 정지" : "▶ 미리 듣기");
-  const v = $("#dmVote"); if (v) v.classList.toggle("hidden", !(phase() === "voting" && dmSrc("vote")));
+  const v = $("#dmVote"), bt = barMus(); if (v) v.classList.toggle("hidden", !(bt && dmSrc(bt)));
 }
+// 관리자 상단 음악 버튼이 다루는 곡: 투표 중=투표 음악, 결과(시상)=시상 음악
+const barMus = () => phase() === "voting" ? "vote" : phase() === "results" ? "award" : "";
 // 투표 음악 버튼(관리자 상단, 투표 중에만). 투표 단계를 벗어나면 음악을 줄이며 멈춤
 function dmVoteSync() {
   if (DM.t === "vote" && DM.on && !["present", "voting"].includes(phase())) dmStop(true);
-  const b = $("#dmVote"); if (b && !b.onclick) b.onclick = () => dmPlaying() && DM.t === "vote" ? dmPause() : dmPlay(DM.t !== "vote" || !DM.user, "vote");
+  if (DM.t === "award" && DM.on && phase() !== "results") dmStop(true);
+  const b = $("#dmVote"); if (b && !b.onclick) b.onclick = () => { const t = barMus(); if (!t) return; dmPlaying() && DM.t === t ? dmPause() : dmPlay(DM.t !== t || !DM.user, t); };
   dmPaint();
 }
 function dmBind(ov) { const b = $("#dmTog", ov); if (!b) return; b.onclick = () => dmPlaying() && DM.t === "draw" ? dmPause() : dmPlay(DM.t !== "draw" || !DM.user, "draw"); dmPaint(); }
@@ -3987,7 +4021,7 @@ function aTopics(body) {
   };
 }
 function aSettings(body) {
-  if (body.contains(document.activeElement) && ["sNotice", "sMus_draw", "sMus_vote"].includes(document.activeElement.id)) return;
+  if (body.contains(document.activeElement) && ["sNotice", "sMus_draw", "sMus_vote", "sMus_award"].includes(document.activeElement.id)) return;
   body.innerHTML = `<h2>설정 · 관리</h2>
     <div class="card"><h3>📢 참가자 화면 공지</h3><textarea class="inp" id="sNotice" style="min-height:60px">${esc(S.state.notice || "")}</textarea>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="sNoticeGo">공지 표시</button><button class="btn ghost sm" id="sNoticeClear">공지 지우기</button></div>
@@ -3996,7 +4030,7 @@ function aSettings(body) {
       <button class="btn sm" id="sSync" ${syncBusy ? "disabled" : ""}>${syncBusy ? `<span class="spin spin-w"></span> 불러오는 중…` : "시트에서 명단·교실 다시 불러오기"}</button></div>
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sRank">투표 순위 엑셀(CSV)</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
 </div>
-    ${[["draw", "🎵 제비뽑기 음악"], ["vote", "🗳 투표 음악"]].map(([t, h]) => `<div class="card"><h3>${h}</h3><div class="mus-row"><input class="inp" id="sMus_${t}" placeholder="유튜브 링크" value="${esc(S.state[MUSIC[t]] || "")}"><button class="btn sm" data-msave="${t}">저장</button><button class="btn sm sec" data-mtest="${t}" ${dmSrc(t) ? "" : "disabled"}>${dmPlaying() && DM.t === t ? "⏸ 정지" : "▶ 미리 듣기"}</button></div></div>`).join("")}
+    ${[["draw", "🎵 제비뽑기 음악"], ["vote", "🗳 투표 음악"], ["award", "🏆 시상 음악"]].map(([t, h]) => `<div class="card"><h3>${h}</h3><div class="mus-row"><input class="inp" id="sMus_${t}" placeholder="유튜브 링크" value="${esc(musUrl(t))}"><button class="btn sm" data-msave="${t}">저장</button><button class="btn sm sec" data-mtest="${t}" ${dmSrc(t) ? "" : "disabled"}>${dmPlaying() && DM.t === t ? "⏸ 정지" : "▶ 미리 듣기"}</button></div></div>`).join("")}
     <div class="card"><h3>🧩 모둠 결과물 방식</h3>${modeSwitchHTML()}</div>
     <div class="card"><h3>📴 오프라인 모드</h3><div class="row"><button class="btn sm ${offline() ? "acc" : "sec"}" id="sOffline">${offline() ? "오프라인 모드 켜짐 · 끄기" : "오프라인 모드 켜기"}</button></div>
       ${offline() ? `<p class="small muted" style="margin:8px 0 0">시트 명단 전체로 모둠 편성 · 모둠 기기 한 대에서 모둠장·기록자 지정 후 기록자가 작성·제출(기록자는 모둠장 본인도 가능) · 투표는 QR로 접속해 점수만 · 아이스브레이킹 없음</p>` : ""}</div>
@@ -4015,10 +4049,10 @@ function aSettings(body) {
   $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
   $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows(), print: printData() }); toast(j.printSheet ? `시트 '${j.sheet}'(원자료)와 '${j.printSheet}'(인쇄용) 탭에 저장했습니다.` : `시트 '${j.sheet}' 탭에 저장했습니다.`, 4000); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
   $$("[data-msave]", body).forEach(b => b.onclick = async () => {
-    const t = b.dataset.msave, v = $("#sMus_" + t).value.trim(), nm = t === "vote" ? "투표 음악" : "제비뽑기 음악";
+    const t = b.dataset.msave, v = $("#sMus_" + t).value.trim(), nm = { vote: "투표 음악", award: "시상 음악" }[t] || "제비뽑기 음악";
     if (v && !ytParse(v)) { toast("유튜브 링크를 확인해 주세요."); return; }
-    if (v !== (S.state[MUSIC[t]] || "") && DM.t === t) dmStop();
-    await DB.set("state/" + MUSIC[t], v || null); toast(v ? nm + "을 저장했습니다." : nm + "을 지웠습니다."); renderAdmin();
+    if (v !== musUrl(t) && DM.t === t) dmStop();
+    await DB.set("state/" + MUSIC[t], v || null); toast(v ? nm + "을 저장했습니다." : nm + "을 기본 곡으로 되돌렸습니다."); renderAdmin();
   });
   $$("[data-mtest]", body).forEach(b => b.onclick = () => dmPlaying() && DM.t === b.dataset.mtest ? dmStop() : dmPlay(true, b.dataset.mtest));
   $("#sRh").onclick = rhToggle;
