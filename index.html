@@ -4434,6 +4434,10 @@ function resultRows() {
   sharedGroups().forEach(g => { const s = S.shared["g" + g]; if (s.board) return; CATS.forEach(c => { if ((s[c.key] || "").trim()) rows.push(["전체 결과물(제출본)", g, roomOf(g), "", s.by || "", "", c.label, s[c.key]]); }); });
   tally().forEach(x => rows.push(["투표 결과", x.g, roomOf(x.g), "", "", "", `${x.rank}위`, `${x.score}점 (1등 ${x.n1}, 2등 ${x.n2}, 3등 ${x.n3})`]));
   const wc = wordCounts(); if (wc.length) rows.push(["워드클라우드", "", "", "", "", "", "답변(횟수)", wc.map(w => `${w.text}(${w.n})`).join(", ")]);
+  // 모둠이 있는 줄마다 투표 순위·점수 열을 붙임
+  const rk = {}; tally().forEach(x => rk[x.g] = x);
+  rows[0].push("순위", "점수");
+  for (let i = 1; i < rows.length; i++) { const x = rk[+rows[i][1]]; rows[i].push(x ? `${x.rank}위` : "", x ? x.score : ""); }
   return rows;
 }
 // 시트 '인쇄용' 탭에 쓸 모둠별 결과물(제출본 우선, 없으면 작성본)
@@ -4445,6 +4449,7 @@ function printData() {
     const items = sh && sh.board || (!sh && boardMode()) ? [{ label: "화이트보드 글상자", text: wbTexts(g).join("\n\n") }] : CATS.map(c => ({ label: c.label, text: String(src[c.key] || "").trim() }));
     const members = membersOf(g).map(id => { const rl = Object.keys(ROLES).filter(k => roleOf(k, g) === id).map(k => ROLES[k][2]).join("·"); return S.participants[id].name + (rl ? `(${rl})` : ""); });
     if (!items.some(x => x.text) && !members.length) continue;
+    if (rk[g]) items.unshift({ label: "투표 결과", text: `${rk[g].rank}위 · ${rk[g].score}점` });
     groups.push({ g, room: roomOf(g), submitted: !!sh, members, items, rank: rk[g] ? rk[g].rank : null, score: rk[g] ? rk[g].score : null });
   }
   return { title: C.title + " 결과", theme: C.theme, date: C.eventDate, people: Object.keys(S.participants).length, groupCount: groupCount(), voters: Object.keys(S.votes || {}).length,
