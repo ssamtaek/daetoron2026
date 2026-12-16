@@ -696,6 +696,7 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .pk-st{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--edge);background:#fff;font-size:17px;font-weight:800;line-height:1;cursor:pointer;color:var(--ink)}
 .pk-st:hover{background:var(--pri-l)}
 .pk-mix{font-size:13px;color:var(--sub)}
+.pk-inline .pk-wrap{max-height:none;overflow:visible}
 .pk-h{margin:12px 0 6px;font-size:14px;color:var(--board-d)}.pk-h span{color:var(--sub);font-weight:700}
 .pk-wrap{display:flex;flex-wrap:wrap;gap:6px;max-height:32vh;overflow-y:auto;padding:2px}
 .pk{border:1.5px solid var(--edge);background:#fff;color:var(--sub);border-radius:999px;padding:6px 11px;font-size:13.5px;display:inline-flex;gap:4px;align-items:baseline;cursor:pointer}
@@ -3247,42 +3248,79 @@ function recUpd(id, q) {
   const b = `participants/${id}/`;
   return { [b + "dept"]: q.dept, [b + "name"]: q.name, [b + "rank"]: q.rank || "", [b + "subject"]: "", [b + "guest"]: false, [b + "away"]: false, [b + "session"]: false, [b + "offline"]: true, [b + "joinedAt"]: TS };
 }
-// 제비뽑기 전 명단 확인: 기본 선택은 접속 이력이 있는 분(오프라인 모드는 '참가 선택'), 이름을 눌러 넣고 빼기
+// 제비뽑기 명단 선택: 편성 탭(편성 전)과 다시 뽑기 창이 같은 선택(PK)을 씀. 이 관리자 화면 메모리에만 둠
+// 기본 선택은 접속 이력이 있는 분(오프라인 모드는 '참가 선택'). 이름을 눌러 넣고 빼면 그 선택은 새로 입장한 분이 생겨도 유지
 // 참가 선택 = 명단 '비고' 편성제외·불참(불참은 접속 이력 없는 분만)을 빼고 모두. 비고 표시는 관리자 기기 메모리에만 있음
 const rosterFlag = (id, k) => S.roster.some(r => r[k] && rosterPid(r) === id);
-function pickPeople(again) {
+const PK = { mode: "def", on: new Set(), off: new Set(), g: 0 };
+function pkPool() {
   const pool = drawPool();
   S.roster.forEach(r => { const id = rosterPid(r); if (r.out && !pool.has(id) && !(S.state.excluded || {})[id]) pool.set(id, { dept: r.dept, name: r.name, rank: r.rank || "" }); });
+  return pool;
+}
+function pkSel(pool) {
   const ids = [...pool.keys()];
-  const joinIds = () => ids.filter(id => !rosterFlag(id, "out") && !(rosterFlag(id, "chk") && notJoined(id)));
-  const sel = new Set(offline() ? joinIds() : ids.filter(id => !notJoined(id)));
+  const join = () => ids.filter(id => !rosterFlag(id, "out") && !(rosterFlag(id, "chk") && notJoined(id)));
+  const m = PK.mode === "def" ? (offline() ? "join" : "logged") : PK.mode;
+  const base = m === "all" ? ids : m === "none" ? [] : m === "join" ? join() : ids.filter(id => !notJoined(id));
+  const s = new Set(base.filter(id => !PK.off.has(id)));
+  PK.on.forEach(id => { if (pool.has(id)) s.add(id); });
+  return s;
+}
+const pkG = n => Math.max(1, Math.min(PK.g || C.group.count || 9, Math.floor(n / 2)));
+function pkCntHTML(n) {
+  if (n < 2) return `<b>${n}명</b> 선택됨`;
+  const g = pkG(n), lo = Math.floor(n / g), nHi = n % g, nLo = g - nHi;
+  return `<b>${n}명</b> → <span class="pk-g"><button type="button" class="pk-st" data-pkg="-1" aria-label="모둠 줄이기">−</button><b>${g}모둠</b><button type="button" class="pk-st" data-pkg="1" aria-label="모둠 늘리기">+</button></span><span class="pk-mix">${lo}명 ${nLo}모둠${nHi ? ` · ${lo + 1}명 ${nHi}모둠` : ""}</span>`;
+}
+function pkHTML(pool) {
+  const ids = [...pool.keys()], sel = pkSel(pool);
   const inn = ids.filter(id => !notJoined(id)).sort(byJoin), out = ids.filter(id => notJoined(id));
-  const G0 = C.group.count || 9; let gN = G0;
   const chip = id => { const q = pool.get(id); return `<button type="button" class="pk ${sel.has(id) ? "on" : ""}" data-pk="${id}"><b>${esc(q.name)}</b> ${esc(rankLabel(q.rank))}<small>${esc(q.dept || "")}</small></button>`; };
-  const pr = modal({ title: again ? "다시 뽑기 · 명단 확인" : "제비뽑기 · 명단 확인", wide: true,
-    html: `${again ? `<p class="small" style="margin:0 0 8px;color:var(--away)">현재 모둠 편성을 지우고 새로 뽑습니다.</p>` : ""}<div class="pk-bar"><p class="pk-cnt" id="pkCnt"></p>
+  return `<div class="pk-bar"><p class="pk-cnt">${pkCntHTML(sel.size)}</p>
       <div class="pk-act"><button type="button" class="btn ghost sm" data-pkall="all">모두 선택</button><button type="button" class="btn ghost sm" data-pkall="none">모두 해제</button><button type="button" class="btn sec sm" data-pkall="join">참가 선택</button></div></div>
       <h4 class="pk-h">접속 이력 있음 <span>${inn.length}명</span></h4><div class="pk-wrap">${inn.map(chip).join("") || `<span class="muted small">없음</span>`}</div>
-      <h4 class="pk-h">미참여 <span>${out.length}명</span></h4><div class="pk-wrap">${out.map(chip).join("") || `<span class="muted small">없음</span>`}</div>`,
+      <h4 class="pk-h">미참여 <span>${out.length}명</span></h4><div class="pk-wrap">${out.map(chip).join("") || `<span class="muted small">없음</span>`}</div>`;
+}
+function pkPaint(box, pool) { const sel = pkSel(pool); $$("[data-pk]", box).forEach(b => b.classList.toggle("on", sel.has(b.dataset.pk))); const c = $(".pk-cnt", box); if (c) c.innerHTML = pkCntHTML(sel.size); }
+function pkBind(box, getPool) {
+  box.addEventListener("click", e => {
+    const pool = getPool();
+    const a = e.target.closest("[data-pkall]");
+    if (a) { PK.mode = a.dataset.pkall; PK.on.clear(); PK.off.clear(); pkPaint(box, pool); return; }
+    const st = e.target.closest("[data-pkg]");
+    if (st) { const n = pkSel(pool).size; PK.g = Math.max(1, Math.min(pkG(n) + +st.dataset.pkg, Math.floor(n / 2))); pkPaint(box, pool); return; }
+    const b = e.target.closest("[data-pk]"); if (!b) return; const id = b.dataset.pk;
+    if (pkSel(pool).has(id)) { PK.off.add(id); PK.on.delete(id); } else { PK.on.add(id); PK.off.delete(id); }
+    pkPaint(box, pool);
+  });
+}
+const pkResult = pool => { const ids = [...pkSel(pool)]; return { ids, pool, g: pkG(ids.length) }; };
+// 다시 뽑기(편성 후): 같은 선택으로 확인 창
+function pickPeople(again) {
+  const pool = pkPool();
+  const pr = modal({ title: again ? "다시 뽑기 · 명단 확인" : "제비뽑기 · 명단 확인", wide: true,
+    html: `${again ? `<p class="small" style="margin:0 0 8px;color:var(--away)">현재 모둠 편성을 지우고 새로 뽑습니다.</p>` : ""}${pkHTML(pool)}`,
     buttons: [{ label: "취소", cls: "ghost", value: false }, { label: again ? "다시 뽑기" : "제비뽑기 시작", cls: again ? "danger" : "acc", value: true }] });
   const box = [...document.querySelectorAll(".mback")].pop();
-  const gFor = () => Math.max(1, Math.min(gN, Math.floor(sel.size / 2)));
-  const cnt = () => {
-    const n = sel.size, g = gFor();
-    if (n < 2) { $("#pkCnt", box).innerHTML = `<b>${n}명</b> 선택됨`; return; }
-    const lo = Math.floor(n / g), nHi = n % g, nLo = g - nHi;
-    $("#pkCnt", box).innerHTML = `<b>${n}명</b> → <span class="pk-g"><button type="button" class="pk-st" data-pkg="-1" aria-label="모둠 줄이기">−</button><b>${g}모둠</b><button type="button" class="pk-st" data-pkg="1" aria-label="모둠 늘리기">+</button></span><span class="pk-mix">${lo}명 ${nLo}모둠${nHi ? ` · ${lo + 1}명 ${nHi}모둠` : ""}</span>`;
-  };
-  const paint = () => { $$("[data-pk]", box).forEach(b => b.classList.toggle("on", sel.has(b.dataset.pk))); cnt(); };
-  box.addEventListener("click", e => {
-    const a = e.target.closest("[data-pkall]");
-    if (a) { const k = a.dataset.pkall; sel.clear(); (k === "all" ? ids : k === "join" ? joinIds() : []).forEach(id => sel.add(id)); paint(); return; }
-    const st = e.target.closest("[data-pkg]");
-    if (st) { gN = Math.max(1, Math.min(gFor() + +st.dataset.pkg, Math.floor(sel.size / 2))); cnt(); return; }
-    const b = e.target.closest("[data-pk]"); if (!b) return; const id = b.dataset.pk; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle("on", sel.has(id)); cnt();
-  });
-  cnt();
-  return pr.then(ok => ok ? { ids: [...sel], pool, g: gFor() } : null);
+  pkBind(box, () => pool);
+  return pr.then(ok => ok ? pkResult(pool) : null);
+}
+// 편성 탭(편성 전): 명단을 바로 펼쳐 두고 미리 넣고 빼기. 5초마다 다시 그려도 명단이 그대로면 선택 표시만 고침(스크롤 유지)
+let pkSig = "";
+function pkInline(body) {
+  const pool = pkPool(), ids = [...pool.keys()];
+  const sig = ids.map(id => id + (notJoined(id) ? 0 : 1)).join(",");
+  const box = $("#pkInline", body);
+  if (box && sig === pkSig) { box._pool = pool; pkPaint(box, pool); return; }
+  pkSig = sig;
+  const keep = box ? $$(".pk-wrap", box).map(w => w.scrollTop) : [];
+  body.innerHTML = `<div class="card pk-inline" id="pkInline"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">제비뽑기 명단</h2>
+      <button class="btn acc" id="gStart">▶ 대토론회 시작 (제비뽑기)</button></div>${pkHTML(pool)}</div>`;
+  const nb = $("#pkInline", body); nb._pool = pool;
+  $$(".pk-wrap", nb).forEach((w, i) => { if (keep[i]) w.scrollTop = keep[i]; });
+  pkBind(nb, () => nb._pool);
+  $("#gStart", nb).onclick = () => startEvent(true);
 }
 function aPeople(body) {
   const ids = Object.keys(S.participants).filter(id => !notJoined(id)).sort(byJoin);
@@ -3396,10 +3434,10 @@ function makeGroups(ids, g, extra = {}) {
   }
   return G.map(x => x.m);
 }
-async function startEvent() {
+async function startEvent(direct) {
   const again = phase() !== "lobby" || Object.keys(S.assign).length;
   dmPrep("draw");
-  const r = await pickPeople(again); if (!r) return;
+  const r = direct === true ? pkResult(pkPool()) : await pickPeople(again); if (!r) return;
   const ids = r.ids; if (ids.length < 2) { toast("2명 이상 선택해 주세요."); return; }
   dmPlay(true, "draw");
   const g = r.g || groupCountFor(ids.length), upd = {}, extra = {};
@@ -3564,9 +3602,7 @@ function aGroups(body) {
   const g = groupCount(), ph = phase();
   if (!g) {
     { const w = $("#gWing"); if (w) { w.classList.add("hidden"); w.innerHTML = ""; } }
-    body.innerHTML = `<div class="card big-center"><div class="emo">🎲</div><h2>아직 모둠을 편성하지 않았습니다</h2><p class="muted">현재 입장 ${Object.keys(S.participants).length}명 · 예상 ${groupCountFor(Object.keys(S.participants).length)}개 모둠</p>
-      <button class="btn acc big" style="max-width:360px" id="gStart">▶ 대토론회 시작 (제비뽑기)</button></div>`;
-    $("#gStart").onclick = startEvent; return;
+    pkInline(body); return;
   }
   const un = Object.keys(S.participants).filter(id => (!S.assign[id] || +S.assign[id] > g) && !excluded(id) && !notJoined(id)).sort(byJoin);
   const pool = drawPool(), absOpen = sessionStorage.getItem("dt_gabs") === "1";
