@@ -123,7 +123,7 @@ function json_(obj) {
 }
 
 /* ---------------- 명단·교실 ---------------- */
-// 명단 전체 + '비고' 편성제외 표시는 관리자에게만:
+// 명단 전체 + '비고'(편성제외·불참) 표시는 관리자에게만:
 //  ① 구글 로그인한 관리자(앱이 보낸 Firebase 로그인 정보로 Firebase 에 admins/{uid} 를 직접 물어봄) 또는
 //  ② 비밀번호로 받은 임시키. 참가자(자동 임시키)는 명단을 받지 않고 성함을 한 분씩 확인합니다(action=find)
 const FIREBASE_DB_URL = 'https://daetoron2026-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -133,7 +133,7 @@ function dataResp_(dev, idt) {
   if (appPassword_() && !row && !admin) return { ok: false, denied: true, error: '접근 권한이 없습니다.' };
   const d = readData_();
   const full = !appPassword_() || admin || (row && devKind_(row) !== '자동');
-  const roster = !full ? [] : d.roster.map(function (p) { const q = { subject: p.subject, dept: p.dept, rank: p.rank, name: p.name }; if (p.out) q.out = true; return q; });
+  const roster = !full ? [] : d.roster.map(function (p) { const q = { subject: p.subject, dept: p.dept, rank: p.rank, name: p.name }; if (p.out) q.out = true; if (p.chk) q.chk = true; return q; });
   return { ok: true, roster: roster, rooms: d.rooms, full: !!full };
 }
 // Firebase 로그인 정보(ID 토큰)가 진짜이고 그 계정이 admins 에 등록돼 있으면 true.

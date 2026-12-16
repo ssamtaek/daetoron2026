@@ -60,7 +60,7 @@ window.CONFIG = {
   },
 
   // 6) 모둠 편성 기준
-  group: { def: 7, min: 6, max: 9 },
+  group: { count: 9, def: 7, min: 6, max: 9 },   // count: 제비뽑기 기본 모둠 수
 
   // 7) 작성 항목 (입력란은 설명문 없이 공란). q: 모둠 토의 의제(항목 이름 아래 작게), ex: '주제' 메뉴에만 보이는 예시
   categories: [
@@ -689,7 +689,13 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .gcol::before{content:"";position:absolute;left:0;top:0;bottom:0;width:22px;background:var(--strip) radial-gradient(circle at 11px 14px,var(--cream) 0 2.4px,#5f5a4e 2.5px 3.5px,transparent 3.7px) 0 0/22px 30px repeat-y;border-right:1.5px solid var(--edge)}
 .gcol.over{outline:3px solid var(--acc)}
 .gcol.bin{background:#fffaf0;border:2px dashed var(--acc)}
-.pk-cnt{margin:0 0 10px;font-size:15px}
+.pk-cnt{margin:0;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pk-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.pk-act{display:flex;gap:6px;flex-wrap:wrap}
+.pk-g{display:inline-flex;align-items:center;gap:6px}
+.pk-st{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--edge);background:#fff;font-size:17px;font-weight:800;line-height:1;cursor:pointer;color:var(--ink)}
+.pk-st:hover{background:var(--pri-l)}
+.pk-mix{font-size:13px;color:var(--sub)}
 .pk-h{margin:12px 0 6px;font-size:14px;color:var(--board-d)}.pk-h span{color:var(--sub);font-weight:700}
 .pk-wrap{display:flex;flex-wrap:wrap;gap:6px;max-height:32vh;overflow-y:auto;padding:2px}
 .pk{border:1.5px solid var(--edge);background:#fff;color:var(--sub);border-radius:999px;padding:6px 11px;font-size:13.5px;display:inline-flex;gap:4px;align-items:baseline;cursor:pointer}
@@ -1187,7 +1193,7 @@ async function sheetPost(body) {
   const res = await fetch(C.sheetApiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: C.aiToken, ...body }) });
   const j = await res.json(); if (!j.ok) throw new Error(j.error || "Apps Script 오류"); return j;
 }
-const normRoster = arr => (Array.isArray(arr) ? arr : Object.values(arr || {})).filter(p => p && p.name).map(p => ({ subject: "", dept: String(p.dept || "").trim(), rank: String(p.rank || "").trim(), name: String(p.name || "").trim(), ...(p.out ? { out: true } : {}) }));
+const normRoster = arr => (Array.isArray(arr) ? arr : Object.values(arr || {})).filter(p => p && p.name).map(p => ({ subject: "", dept: String(p.dept || "").trim(), rank: String(p.rank || "").trim(), name: String(p.name || "").trim(), ...(p.out ? { out: true } : {}), ...(p.chk ? { chk: true } : {}) }));
 // 명단 시트 '비고'가 '편성제외'인 분(관리자 기기만 받음, Firebase·코드에 이름을 두지 않음)
 let outMemo = { r: null, set: new Set() };
 const fixedOut = id => { if (outMemo.r !== S.roster) outMemo = { r: S.roster, set: new Set(S.roster.filter(p => p.out).map(rosterPid)) }; return outMemo.set.has(id); };
@@ -3221,22 +3227,42 @@ function recUpd(id, q) {
   const b = `participants/${id}/`;
   return { [b + "dept"]: q.dept, [b + "name"]: q.name, [b + "rank"]: q.rank || "", [b + "subject"]: "", [b + "guest"]: false, [b + "away"]: false, [b + "session"]: false, [b + "offline"]: true, [b + "joinedAt"]: TS };
 }
-// 제비뽑기 전 명단 확인: 기본 선택은 접속 이력이 있는 분(오프라인 모드는 시트 명단 전체), 이름을 눌러 넣고 빼기
+// 제비뽑기 전 명단 확인: 기본 선택은 접속 이력이 있는 분(오프라인 모드는 '참가 선택'), 이름을 눌러 넣고 빼기
+// 참가 선택 = 명단 '비고' 편성제외·불참(불참은 접속 이력 없는 분만)을 빼고 모두. 비고 표시는 관리자 기기 메모리에만 있음
+const rosterFlag = (id, k) => S.roster.some(r => r[k] && rosterPid(r) === id);
 function pickPeople(again) {
-  const pool = drawPool(), ids = [...pool.keys()];
-  const sel = new Set(ids.filter(id => offline() || !notJoined(id)));
+  const pool = drawPool();
+  S.roster.forEach(r => { const id = rosterPid(r); if (r.out && !pool.has(id) && !(S.state.excluded || {})[id]) pool.set(id, { dept: r.dept, name: r.name, rank: r.rank || "" }); });
+  const ids = [...pool.keys()];
+  const joinIds = () => ids.filter(id => !rosterFlag(id, "out") && !(rosterFlag(id, "chk") && notJoined(id)));
+  const sel = new Set(offline() ? joinIds() : ids.filter(id => !notJoined(id)));
   const inn = ids.filter(id => !notJoined(id)).sort(byJoin), out = ids.filter(id => notJoined(id));
+  const G0 = C.group.count || 9; let gN = G0;
   const chip = id => { const q = pool.get(id); return `<button type="button" class="pk ${sel.has(id) ? "on" : ""}" data-pk="${id}"><b>${esc(q.name)}</b> ${esc(rankLabel(q.rank))}<small>${esc(q.dept || "")}</small></button>`; };
   const pr = modal({ title: again ? "다시 뽑기 · 명단 확인" : "제비뽑기 · 명단 확인", wide: true,
-    html: `${again ? `<p class="small" style="margin:0 0 8px;color:var(--away)">현재 모둠 편성을 지우고 새로 뽑습니다.</p>` : ""}<p class="pk-cnt" id="pkCnt"></p>
+    html: `${again ? `<p class="small" style="margin:0 0 8px;color:var(--away)">현재 모둠 편성을 지우고 새로 뽑습니다.</p>` : ""}<div class="pk-bar"><p class="pk-cnt" id="pkCnt"></p>
+      <div class="pk-act"><button type="button" class="btn ghost sm" data-pkall="all">모두 선택</button><button type="button" class="btn ghost sm" data-pkall="none">모두 해제</button><button type="button" class="btn sec sm" data-pkall="join">참가 선택</button></div></div>
       <h4 class="pk-h">접속 이력 있음 <span>${inn.length}명</span></h4><div class="pk-wrap">${inn.map(chip).join("") || `<span class="muted small">없음</span>`}</div>
       <h4 class="pk-h">미참여 <span>${out.length}명</span></h4><div class="pk-wrap">${out.map(chip).join("") || `<span class="muted small">없음</span>`}</div>`,
     buttons: [{ label: "취소", cls: "ghost", value: false }, { label: again ? "다시 뽑기" : "제비뽑기 시작", cls: again ? "danger" : "acc", value: true }] });
   const box = [...document.querySelectorAll(".mback")].pop();
-  const cnt = () => { const n = sel.size, g = groupCountFor(Math.max(n, 1)); $("#pkCnt", box).innerHTML = n >= 2 ? `<b>${n}명</b> → <b>${g}개 모둠</b>(모둠당 ${Math.floor(n / g)}-${Math.ceil(n / g)}명)` : `<b>${n}명</b> 선택됨`; };
-  box.addEventListener("click", e => { const b = e.target.closest("[data-pk]"); if (!b) return; const id = b.dataset.pk; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle("on", sel.has(id)); cnt(); });
+  const gFor = () => Math.max(1, Math.min(gN, Math.floor(sel.size / 2)));
+  const cnt = () => {
+    const n = sel.size, g = gFor();
+    if (n < 2) { $("#pkCnt", box).innerHTML = `<b>${n}명</b> 선택됨`; return; }
+    const lo = Math.floor(n / g), nHi = n % g, nLo = g - nHi;
+    $("#pkCnt", box).innerHTML = `<b>${n}명</b> → <span class="pk-g"><button type="button" class="pk-st" data-pkg="-1" aria-label="모둠 줄이기">−</button><b>${g}모둠</b><button type="button" class="pk-st" data-pkg="1" aria-label="모둠 늘리기">+</button></span><span class="pk-mix">${lo}명 ${nLo}모둠${nHi ? ` · ${lo + 1}명 ${nHi}모둠` : ""}</span>`;
+  };
+  const paint = () => { $$("[data-pk]", box).forEach(b => b.classList.toggle("on", sel.has(b.dataset.pk))); cnt(); };
+  box.addEventListener("click", e => {
+    const a = e.target.closest("[data-pkall]");
+    if (a) { const k = a.dataset.pkall; sel.clear(); (k === "all" ? ids : k === "join" ? joinIds() : []).forEach(id => sel.add(id)); paint(); return; }
+    const st = e.target.closest("[data-pkg]");
+    if (st) { gN = Math.max(1, Math.min(gFor() + +st.dataset.pkg, Math.floor(sel.size / 2))); cnt(); return; }
+    const b = e.target.closest("[data-pk]"); if (!b) return; const id = b.dataset.pk; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle("on", sel.has(id)); cnt();
+  });
   cnt();
-  return pr.then(ok => ok ? { ids: [...sel], pool } : null);
+  return pr.then(ok => ok ? { ids: [...sel], pool, g: gFor() } : null);
 }
 function aPeople(body) {
   const ids = Object.keys(S.participants).filter(id => !notJoined(id)).sort(byJoin);
@@ -3326,12 +3352,10 @@ function showNextDonation() {
 }
 
 /* ---- 모둠 편성 ---- */
+// 기본 9모둠(C.group.count). 7명 기준, 남는 인원은 8명 모둠으로(65명이면 7명 7모둠 · 8명 2모둠)
 function groupCountFor(n) {
-  const { def, min, max } = C.group; if (n <= 0) return 0;
-  let g = Math.max(1, Math.round(n / def));
-  while (g > 1 && Math.floor(n / g) < min) g--;
-  while (Math.ceil(n / g) > max) g++;
-  return g;
+  if (n <= 0) return 0;
+  return Math.max(1, Math.min(C.group.count || 9, Math.floor(n / 2)));
 }
 function makeGroups(ids, g, extra = {}) {
   const P = shuffle(ids.map(id => ({ id, ...(S.participants[id] || extra[id] || {}) })));
@@ -3356,7 +3380,7 @@ async function startEvent() {
   const again = phase() !== "lobby" || Object.keys(S.assign).length;
   const r = await pickPeople(again); if (!r) return;
   const ids = r.ids; if (ids.length < 2) { toast("2명 이상 선택해 주세요."); return; }
-  const g = groupCountFor(ids.length), upd = {}, extra = {};
+  const g = r.g || groupCountFor(ids.length), upd = {}, extra = {};
   ids.forEach(id => { extra[id] = r.pool.get(id); Object.assign(upd, recUpd(id, extra[id])); });
   const groups = makeGroups(ids, g, extra);
   const assign = {}; groups.forEach((m, i) => m.forEach(id => assign[id] = i + 1));
