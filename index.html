@@ -2177,7 +2177,9 @@ let leadPopT = 0;
 function leadOnlyPop(ta) {
   if (Date.now() - leadPopT < 600) return; leadPopT = Date.now();
   $$(".lead-pop").forEach(x => x.remove());
-  const el = document.createElement("div"); el.className = "lead-pop"; el.textContent = "✍️ 기록자님만 작성하실 수 있습니다.";
+  const el = document.createElement("div"); el.className = "lead-pop";
+  // 모둠장이 없으면 모둠장 선정, 기록자가 없으면 기록자 선택, 둘 다 있으면 기록자만 작성 안내
+  const g = myGroup(); el.textContent = g && !leaderOf(g) ? "👑 모둠장을 먼저 선정해 주십시오." : g && !recorderOf(g) ? "✍️ 기록자를 선택해 주십시오." : "✍️ 기록자님만 작성하실 수 있습니다.";
   document.body.appendChild(el);
   const r = ta.getBoundingClientRect(); el.style.top = Math.max(70, Math.min(innerHeight - 80, r.top + Math.min(r.height, 120) / 2 - 22)) + "px";
   setTimeout(() => el.classList.add("out"), 1300); setTimeout(() => el.remove(), 1700);
