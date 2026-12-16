@@ -126,7 +126,7 @@ window.CONFIG = {
 --ok:#2f8f4e;--warn:#d4a017;--off:#9a9a92;--away:#d9483b;--r:10px;
 --chalk:"Nanum Pen Script","Segoe Script","Brush Script MT",cursive;}
 *{box-sizing:border-box}
-html,body{margin:0;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%;word-break:keep-all}
+html,body{margin:0;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%;word-break:keep-all}
 body{min-height:100vh;background:
   radial-gradient(ellipse at 18% 8%,rgba(255,255,255,.07),transparent 38%),
   radial-gradient(ellipse at 85% 55%,rgba(255,255,255,.045),transparent 42%),
@@ -498,7 +498,8 @@ html.pres-on .dock-zone,html.pres-on .anav.dock{display:none}
 .cm-don{font-weight:700}.cm-don .amt{color:var(--acc-d);font-weight:900}
 .cm.don .cm-tx{display:block;margin-top:3px;color:#5b4520}
 .cm-empty{color:var(--sub);text-align:center;margin:auto;font-size:14px}
-.chat-in{display:flex;gap:6px;align-items:center;padding:10px;border-top:1.5px solid var(--line);background:var(--cream)}
+.chat-in{display:flex;gap:6px;align-items:center;padding:10px;border-bottom:1.5px solid var(--line);background:var(--cream)}
+#pChat{cursor:text}
 .chat-in .inp{flex:1;min-width:0;padding:10px 11px}
 .chat-in .btn{padding:9px 14px}
 .nick-chip{flex:none;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1.5px solid var(--edge);background:#fff;border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:800;color:var(--pri-d)}
@@ -833,6 +834,14 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .ui-phone .titlepill i{display:none}
 .panel-foot>span{min-width:0;flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ui-phone .panel-foot>span{font-size:12px}
+/* 휴대폰 글꼴을 크게 키워 화면이 짧아진 경우: 이름 칸까지 함께 스크롤되게 해 채팅창·본문이 가려지지 않게, 칠판 장식은 숨김(겹침 방지) */
+@media (max-height:640px){
+  .ui-phone .pmain{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .ui-phone .pmain>#pbody{flex:none;min-height:auto;overflow:visible}
+  .ui-phone .mebar{padding-top:8px;padding-bottom:8px}
+  .ui-phone .chatlog{height:max(220px,calc(100dvh - 300px))}
+}
+@media (max-width:400px),(max-height:640px){.ui-phone .chalk-deco,.ui-phone .chalk-ticks{display:none}}
 .ui-phone .hero{padding:22px 14px 4px}.ui-phone .hero .theme{padding:4px 18px 10px}.ui-phone .hero .theme-tx{font-size:20px}.ui-phone .hero .theme-lb{font-size:19px}
 .ui-phone .chalk-check{font-size:34px}
 .ui-phone .ahead{padding:12px 36px 8px}
@@ -1974,8 +1983,8 @@ function buildLobby(body) {
   body.innerHTML = `<div class="card"><h3 style="margin:0">✅ 입장이 완료되었습니다</h3></div>
     <div class="lobby-hd">${modeToggleHTML(m, "lobTog")}${m === "chat" ? `<span class="pill" id="myBal"></span>` : ""}</div>
     ${m === "cloud" ? `<div class="card"><div class="row"><input class="inp grow" id="wIn" maxlength="30" autocomplete="off" placeholder="자유롭게 한마디 남겨 주세요! 👏" style="flex:1"><button class="btn" id="wGo">보내기</button></div></div>
-    <div class="card"><div class="cloud" id="pCloud" style="height:280px"></div></div>` : `<div class="card chat-card"><div class="chatlog" id="pChat"></div>
-      <div class="chat-in"><button class="nick-chip" id="nickBtn" title="닉네임 바꾸기"></button><input class="inp" id="cIn" maxlength="${C.chat.maxLen}" autocomplete="off" placeholder="채팅 입력"><button class="btn" id="cGo">보내기</button><button class="btn acc don-btn" id="donBtn" title="후원">🎁</button></div></div>`}`;
+    <div class="card"><div class="cloud" id="pCloud" style="height:280px"></div></div>` : `<div class="card chat-card"><div class="chat-in"><button class="nick-chip" id="nickBtn" title="닉네임 바꾸기"></button><input class="inp" id="cIn" maxlength="${C.chat.maxLen}" autocomplete="off" placeholder="채팅 입력"><button class="btn" id="cGo">보내기</button><button class="btn acc don-btn" id="donBtn" title="후원">🎁</button></div>
+      <div class="chatlog" id="pChat"></div></div>`}`;
   $("#lobTog").onclick = () => { localStorage.setItem(TOG_SEEN_KEY, "1"); localStorage.setItem(LOBBY_KEY, m === "cloud" ? "chat" : "cloud"); buildLobby(body); patchLobby(); };
   if (m === "cloud") {
     const go = async () => {
@@ -1991,6 +2000,8 @@ function buildLobby(body) {
       await DB.push("chat", { pid: S.pid, nick: myNick().slice(0, 12), t: v.slice(0, C.chat.maxLen), at: TS });
     };
     $("#cGo").onclick = send; $("#cIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) send(); });
+    // 채팅창(메시지 목록) 어디를 눌러도 입력창에 바로 입력(글자를 끌어 고르는 중이면 제외)
+    $("#pChat").addEventListener("click", () => { const sel = getSelection && getSelection(); if (sel && String(sel).length) return; $("#cIn").focus({ preventScroll: true }); });
     $("#nickBtn").onclick = async () => {
       const v = await modal({ title: "닉네임", html: `채팅에 보일 이름입니다. 비워 두시면 기본 닉네임(${esc(anonNick())})으로 돌아갑니다. (최대 12자)`, input: { placeholder: anonNick() }, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "저장", value: true }] });
       if (v === false) return; await DB.set(`participants/${S.pid}/nick`, String(v).trim().slice(0, 12) || null); toast("닉네임을 바꾸었습니다.");
@@ -3312,7 +3323,7 @@ function pkHTML(pool) {
   const inn = ids.filter(id => !notJoined(id)).sort(byJoin), out = ids.filter(id => notJoined(id));
   // 명단 '비고' 표시(관리자 화면에만): 편성제외·불참·테스트(리허설 봇)·기타(직접 입력)
   const tag = id => { const q = S.participants[id] || {}; const t = q.test ? "테스트" : rosterFlag(id, "out") ? "편성제외" : rosterFlag(id, "chk") ? "불참" : q.guest ? "기타" : ""; return t ? `<em class="pk-tag">${t}</em>` : ""; };
-  const chip = id => { const q = pool.get(id); return `<button type="button" class="pk ${sel.has(id) ? "on" : ""}" data-pk="${id}"><b>${esc(q.name)}</b> ${esc(rankLabel(q.rank))}${tag(id)}<small>${esc(q.dept || "")}</small></button>`; };
+  const chip = id => { const q = pool.get(id); return `<button type="button" class="pk ${sel.has(id) ? "on" : ""}" data-pk="${id}"><b>${esc(q.name)}</b> ${esc(rankLabel(q.rank))}<small>${esc(q.dept || "")}</small></button>`; };
   return `<div class="pk-bar"><p class="pk-cnt">${pkCntHTML(sel.size)}</p>
       <div class="pk-act"><button type="button" class="btn ghost sm" data-pkall="all">모두 선택</button><button type="button" class="btn ghost sm" data-pkall="none">모두 해제</button><button type="button" class="btn sec sm" data-pkall="join">참가 선택</button></div></div>
       <h4 class="pk-h">접속 이력 있음 <span>${inn.length}명</span></h4><div class="pk-wrap">${inn.map(chip).join("") || `<span class="muted small">없음</span>`}</div>
