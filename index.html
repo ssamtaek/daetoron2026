@@ -2001,7 +2001,7 @@ function buildLobby(body) {
     };
     $("#cGo").onclick = send; $("#cIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) send(); });
     // 채팅창(메시지 목록) 어디를 눌러도 입력창에 바로 입력(글자를 끌어 고르는 중이면 제외)
-    $("#pChat").addEventListener("click", () => { const sel = getSelection && getSelection(); if (sel && String(sel).length) return; $("#cIn").focus({ preventScroll: true }); });
+    $("#pChat").addEventListener("click", () => { const sel = getSelection && getSelection(); if (sel && String(sel).length) return; $("#cIn").focus(); });
     $("#nickBtn").onclick = async () => {
       const v = await modal({ title: "닉네임", html: `채팅에 보일 이름입니다. 비워 두시면 기본 닉네임(${esc(anonNick())})으로 돌아갑니다. (최대 12자)`, input: { placeholder: anonNick() }, buttons: [{ label: "취소", cls: "ghost", value: false }, { label: "저장", value: true }] });
       if (v === false) return; await DB.set(`participants/${S.pid}/nick`, String(v).trim().slice(0, 12) || null); toast("닉네임을 바꾸었습니다.");
