@@ -775,6 +775,23 @@ table.tb{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid 
 .dbox .nm .dpt{font-style:normal;display:inline-block;color:#fff;font-size:.78em;font-weight:800;border-radius:6px;padding:1px 5px;margin-right:4px;vertical-align:1px}
 .dbox .nm{white-space:nowrap;max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis;vertical-align:top;display:inline-block;background:var(--cream);color:var(--ink);border-radius:999px;padding:4px 9px;margin:3px;font-size:clamp(12px,.9vw,15px);font-weight:800;animation:pop .35s}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.dtop{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0 16px;position:relative}
+.dnext{min-width:300px;padding:16px 30px;font-size:30px;font-weight:900;border-radius:999px}
+.dnext small{font-size:.6em;opacity:.85;margin-left:8px}
+.dnext:disabled{opacity:.55;cursor:default}
+.dmus{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:6px}
+.dmus .btn{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.5);box-shadow:none}
+.dmus .btn:hover{background:rgba(255,255,255,.24)}
+.dbox .nm.roll{animation:none;background:#fff3c4;color:#7a5a00;box-shadow:0 0 0 2px #ffd54a}
+.dbox .nm.slam{animation:slam .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{0%{transform:scale(2.4);opacity:0;filter:brightness(2)}45%{transform:scale(.9);opacity:1}100%{transform:scale(1);filter:none}}
+.dbox.boom{animation:dflash .55s ease-out}
+@keyframes dflash{0%{background:rgba(255,233,168,.55);border-color:#ffe9a8}100%{background:transparent}}
+.draw.shake{animation:dshake .38s}
+@keyframes dshake{15%{transform:translate(-9px,4px)}30%{transform:translate(8px,-5px)}45%{transform:translate(-6px,3px)}60%{transform:translate(5px,-2px)}80%{transform:translate(-2px,1px)}}
+#dmFrame{position:fixed;right:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1}
+.mus-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mus-row .inp{flex:1 1 320px;min-width:0}
 
 /* modal & toast */
 .mback{position:fixed;inset:0;background:rgba(20,30,25,.55);z-index:9600;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -3133,7 +3150,7 @@ function paintPres() {
 async function presNext() {
   const mb = [...$$(".mback")].pop();
   if (mb) { const bs = $$(".mbtns button", mb); if (bs.length) bs[bs.length - 1].click(); else { const d = $("#dDone", mb), k = $("#dSkip", mb); if (d && !d.classList.contains("hidden")) d.click(); else if (k) k.click(); } return; }
-  const ov = $("#dDone") || $("#dSkip"); if (ov) { const d = $("#dDone"); if (d && !d.classList.contains("hidden")) d.click(); else if ($("#dSkip")) $("#dSkip").click(); return; }
+  const ov = $("#dDone") || $("#dSkip"); if (ov) { const d = $("#dDone"), nx = $("#dNext"); if (d && !d.classList.contains("hidden")) d.click(); else if (nx && !nx.disabled) nx.click(); return; }
   const ph = phase(), v = PRES_VIEWS[ph] || [], i = v.indexOf(S.atab);
   if (ph === "results") { if (S.atab !== "vote") { S.atab = "vote"; renderAdmin(); } else revealStep(1); return; }
   if (S.atab === "present" && pvStep(1)) return;
@@ -3158,7 +3175,7 @@ const presGo = fn => { const t = Date.now(); if (t - presLock < 250) return; pre
 document.addEventListener("contextmenu", e => { if (!S.admin || !presOn()) return; e.preventDefault(); presGo(presNext); }, true);
 ["mousedown", "mouseup", "click"].forEach(type => document.addEventListener(type, e => {
   if (!S.admin || !presOn() || !e.isTrusted || e.button !== 0) return;
-  if (e.target.closest && e.target.closest("#presSw,.pv-tctl")) return;   // 스위치·발표 시계 버튼은 마우스로 누를 수 있게
+  if (e.target.closest && e.target.closest("#presSw,.pv-tctl,.dmus")) return;   // 스위치·발표 시계 버튼은 마우스로 누를 수 있게
   e.preventDefault(); e.stopPropagation();
   if (type === "mousedown") presGo(presPrev);
 }, true));
@@ -3378,8 +3395,10 @@ function makeGroups(ids, g, extra = {}) {
 }
 async function startEvent() {
   const again = phase() !== "lobby" || Object.keys(S.assign).length;
+  dmPrep();
   const r = await pickPeople(again); if (!r) return;
   const ids = r.ids; if (ids.length < 2) { toast("2명 이상 선택해 주세요."); return; }
+  dmPlay(true);
   const g = r.g || groupCountFor(ids.length), upd = {}, extra = {};
   ids.forEach(id => { extra[id] = r.pool.get(id); Object.assign(upd, recUpd(id, extra[id])); });
   const groups = makeGroups(ids, g, extra);
@@ -3401,38 +3420,128 @@ function autoPlaceNew() {
 const ROLE_RESET = { "state/leaders": null, "state/recorders": null, "state/presenters": null, "state/leaderNotice": null };
 const DEPT_COLORS = ["#2f6f9f", "#b5543c", "#3d8a55", "#8a5bb0", "#c08a1e", "#1f8a8a", "#c0477a", "#5a6b7d", "#7a6a2f", "#4a5fc1", "#a0522d", "#2e7d6b"];
 function deptColor(d) { const list = [...new Set(S.roster.map(r => r.dept).filter(Boolean))]; let i = list.indexOf(d); if (i < 0) { i = 0; for (const ch of String(d)) i = (i * 31 + ch.codePointAt(0)) >>> 0; } return DEPT_COLORS[i % DEPT_COLORS.length]; }
+// 제비뽑기 화면: '뽑기'를 누를 때마다 모든 모둠에 한 분씩 이름이 두두두두 돌다가 동시에 쾅 하고 박힘
 function playDraw(groups) {
   const ov = document.createElement("div"); ov.className = "draw";
-  ov.innerHTML = `<h1>🎲 모둠 제비뽑기</h1><div class="drum" id="drum">두구두구…</div>
-    <div class="dgrid">${groups.map((m, i) => `<div class="dbox"><h4>${i + 1}모둠 <span style="font-size:13px;color:#cfd6e4">${esc(roomOf(i + 1))}</span></h4><div id="db${i}"></div></div>`).join("")}</div>
+  const rounds = Math.max(...groups.map(m => m.length));
+  ov.innerHTML = `<h1>🎲 모둠 제비뽑기</h1><div class="dtop"><button class="btn acc dnext" id="dNext">🎲 뽑기<small>1/${rounds}</small></button>${dmCtlHTML()}</div>
+    <div class="dgrid">${groups.map((m, i) => `<div class="dbox" id="dx${i}"><h4>${i + 1}모둠 <span style="font-size:13px;color:#cfd6e4">${esc(roomOf(i + 1))}</span></h4><div id="db${i}"></div></div>`).join("")}</div>
     <div style="text-align:center;margin-top:14px"><button class="btn ghost" id="dSkip">건너뛰기</button> <button class="btn acc hidden" id="dDone">편성 완료 · 조정하러 가기</button></div>`;
   document.body.appendChild(ov);
-  const order = []; const maxLen = Math.max(...groups.map(m => m.length));
-  for (let r = 0; r < maxLen; r++) groups.forEach((m, gi) => { if (m[r]) order.push([gi, m[r]]); });
   const who = id => S.participants[id] || (S.drawInfo || {})[id];
-  const allNames = order.map(([, id]) => who(id)).filter(Boolean);
-  const per = Math.max(110, Math.min(600, 14000 / Math.max(1, order.length)));
-  let skip = false, i = 0;
-  const drum = $("#drum", ov);
+  const allNames = groups.flat().map(who).filter(Boolean);
+  const label = p => `${p.dept && !isHead(p) ? `<i class="dpt" style="background:${deptColor(p.dept)}">${esc(p.dept)}</i>` : ""}${esc(p.name)} ${esc(rankShort(p.rank))}`;
   // 이름 칩: 부서는 색 배지(교장·교감은 부서 없음), 호칭은 교장선생님/교감선생님/선생님
-  const place = (gi, id) => { const p = who(id); if (!p) return; const s = document.createElement("span"); s.className = "nm";
-    s.innerHTML = `${p.dept && !isHead(p) ? `<i class="dpt" style="background:${deptColor(p.dept)}">${esc(p.dept)}</i>` : ""}${esc(p.name)} ${esc(rankShort(p.rank))}`; $("#db" + gi, ov).appendChild(s); };
-  const finish = () => { drum.textContent = "🎉 편성 완료!"; $("#dSkip", ov).classList.add("hidden"); $("#dDone", ov).classList.remove("hidden"); };
-  $("#dSkip", ov).onclick = () => { skip = true; for (; i < order.length; i++) place(...order[i]); finish(); };
-  $("#dDone", ov).onclick = () => ov.remove();
-  (async () => {
-    await sleep(700);
-    for (; i < order.length && !skip; i++) {
-      const [gi, id] = order[i]; const p = who(id);
-      const spins = Math.max(2, Math.floor(per / 45));
-      for (let s = 0; s < spins && !skip; s++) { const r = allNames[Math.floor(Math.random() * allNames.length)]; drum.textContent = `${r.name} ${rankShort(r.rank)}`; await sleep(35); }
-      if (skip) break;
-      drum.textContent = `${p.name} ${rankShort(p.rank)} → ${gi + 1}모둠`; drum.classList.remove("hit"); void drum.offsetWidth; drum.classList.add("hit");
-      place(gi, id); await sleep(per * 0.55);
+  const chip = (gi, id) => { const p = who(id); if (!p) return null; const s = document.createElement("span"); s.className = "nm"; s.innerHTML = label(p); $("#db" + gi, ov).appendChild(s); return s; };
+  const nextBtn = $("#dNext", ov);
+  let r = 0, busy = false, skip = false;
+  const finish = () => { nextBtn.disabled = true; nextBtn.innerHTML = "🎉 편성 완료!"; $("#dSkip", ov).classList.add("hidden"); $("#dDone", ov).classList.remove("hidden"); };
+  const round = async () => {
+    if (busy || r >= rounds) return; busy = true; nextBtn.disabled = true;
+    dmKick();
+    const slots = groups.map((m, gi) => m[r] ? { gi, id: m[r], el: chip(gi, m[r]) } : null).filter(x => x && x.el);
+    slots.forEach(x => x.el.classList.add("roll"));
+    const t0 = Date.now(), dur = 1700; let lastTick = 0;
+    while (Date.now() - t0 < dur && !skip) {
+      slots.forEach(x => { const q = allNames[Math.floor(Math.random() * allNames.length)]; x.el.innerHTML = label(q); });
+      if (Date.now() - lastTick > 95) { lastTick = Date.now(); drTick(); }
+      await sleep(55);
     }
-    if (!skip) finish();
-  })();
+    if (skip) return;
+    slots.forEach(x => { x.el.innerHTML = label(who(x.id)); x.el.classList.remove("roll"); x.el.classList.add("slam"); const bx = $("#dx" + x.gi, ov); bx.classList.remove("boom"); void bx.offsetWidth; bx.classList.add("boom"); });
+    ov.classList.remove("shake"); void ov.offsetWidth; ov.classList.add("shake"); drBoom();
+    r++; busy = false;
+    if (r >= rounds) { finish(); return; }
+    await sleep(450); nextBtn.disabled = false; nextBtn.innerHTML = `🎲 뽑기<small>${r + 1}/${rounds}</small>`;
+  };
+  nextBtn.onclick = round;
+  $("#dSkip", ov).onclick = () => {
+    skip = true; $$(".nm.roll", ov).forEach(e => e.remove());
+    for (; r < rounds; r++) groups.forEach((m, gi) => { if (m[r]) chip(gi, m[r]); });
+    finish();
+  };
+  $("#dDone", ov).onclick = () => { dmStop(true); ov.remove(); };
+  dmBind(ov);
 }
+// 두두두(뽑는 중)·쾅(확정) 소리: Web Audio로 직접 만듦(파일 없음)
+function drTick() {
+  const ac = pvAudio(); if (!ac) return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = "triangle"; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(70, t + .07);
+  g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + .08);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .1);
+}
+function drBoom() {
+  const ac = pvAudio(); if (!ac) return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(38, t + .55);
+  g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .7);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .75);
+  const n = ac.createBuffer(1, ac.sampleRate * .35, ac.sampleRate), d = n.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), ng = ac.createGain();
+  src.buffer = n; f.type = "lowpass"; f.frequency.value = 900; ng.gain.value = .55;
+  src.connect(f); f.connect(ng); ng.connect(ac.destination); src.start(t);
+}
+/* ---- 제비뽑기 음악: 설정 탭의 유튜브 링크(state/drawMusic)를 제비뽑기 시작 때 자동 재생 ----
+   음원 파일은 저장소에 올리지 않고 유튜브 플레이어(IFrame API)를 화면 밖에 숨겨 재생. 링크의 t=(시작 시각)도 따름. */
+function ytParse(url) {
+  const u = String(url || "").trim(); if (!u) return null;
+  const m = u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/) || u.match(/^([\w-]{11})$/); if (!m) return null;
+  const tm = u.match(/[?&#](?:t|start)=([\dhms]+)/); let start = 0;
+  if (tm) { const v = tm[1]; if (/^\d+$/.test(v)) start = +v; else { const h = v.match(/(\d+)h/), mi = v.match(/(\d+)m/), se = v.match(/(\d+)s/); start = (h ? +h[1] * 3600 : 0) + (mi ? +mi[1] * 60 : 0) + (se ? +se[1] : 0); } }
+  return { id: m[1], start };
+}
+const DM = { p: null, ready: null, key: "", on: false, user: false, fade: null };
+const dmSrc = () => ytParse(S.state.drawMusic);
+function dmApi() {
+  if (window.YT && YT.Player) return Promise.resolve();
+  if (!DM.api) DM.api = new Promise((res, rej) => {
+    const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (prev) prev(); res(); };
+    const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; sc.onerror = () => { DM.api = null; rej(new Error("api")); }; document.head.appendChild(sc);
+  });
+  return DM.api;
+}
+// 플레이어를 미리 만들어 영상을 걸어 둠(누르자마자 바로 나오게)
+function dmPrep() {
+  const v = dmSrc(); if (!v) return Promise.resolve(null);
+  const key = v.id + "@" + v.start;
+  if (DM.ready && DM.key === key) return DM.ready;
+  DM.key = key;
+  DM.ready = dmApi().then(() => new Promise(res => {
+    if (DM.p) { DM.p.cueVideoById({ videoId: v.id, startSeconds: v.start }); res(DM.p); return; }
+    let el = $("#dmFrame"); if (!el) { el = document.createElement("div"); el.id = "dmFrame"; document.body.appendChild(el); }
+    DM.p = new YT.Player(el, { width: 200, height: 200, videoId: v.id, playerVars: { start: v.start, playsinline: 1, controls: 0, disablekb: 1, rel: 0 },
+      events: { onReady: () => res(DM.p), onStateChange: e => { if (e.data === 0) DM.on = false; dmPaint(); }, onError: e => { DM.on = false; dmPaint(); if ([2, 100, 101, 150].includes(e.data)) toast(e.data === 2 || e.data === 100 ? "유튜브 링크를 다시 확인해 주세요." : "이 영상은 유튜브에서 다른 사이트 재생을 막아 두었습니다. 다른 링크로 바꿔 주세요.", 4500); } } });
+  })).catch(() => { DM.ready = null; DM.key = ""; return null; });
+  return DM.ready;
+}
+const dmPlaying = () => { try { return !!DM.p && [1, 3].includes(DM.p.getPlayerState()); } catch (e) { return false; } };
+async function dmPlay(fromStart) {
+  const v = dmSrc(); if (!v) return;
+  clearInterval(DM.fade); DM.on = true; DM.user = false;
+  const p = await dmPrep(); if (!p || !DM.on) return;
+  try { p.unMute(); p.setVolume(100); if (fromStart) p.seekTo(v.start, true); p.playVideo(); } catch (e) { }
+  dmPaint();
+}
+function dmPause() { DM.on = false; DM.user = true; clearInterval(DM.fade); try { DM.p && DM.p.pauseVideo(); } catch (e) { } dmPaint(); }
+// 제비뽑기 화면을 닫으면 1.5초 동안 소리를 줄이며 멈춤
+function dmStop(fade) {
+  DM.on = false; DM.user = false; clearInterval(DM.fade); const p = DM.p; if (!p) return;
+  try {
+    if (!fade || !dmPlaying()) { p.stopVideo(); return; }
+    let vol = p.getVolume(); DM.fade = setInterval(() => { vol -= 7; if (vol <= 0) { clearInterval(DM.fade); try { p.stopVideo(); p.setVolume(100); } catch (e) { } } else try { p.setVolume(vol); } catch (e) { } }, 100);
+  } catch (e) { }
+}
+// 뽑기 버튼을 누를 때 음악이 막혀 있었으면 그때 재생(관리자가 일부러 멈춘 경우는 제외)
+function dmKick() { if (dmSrc() && !DM.user && !dmPlaying()) dmPlay(); }
+const dmCtlHTML = () => dmSrc() ? `<span class="dmus"><button class="btn sm" id="dmTog" type="button"></button></span>` : "";
+function dmPaint() {
+  const on = dmPlaying(), b = $("#dmTog"), t = $("#sMusicTest");
+  if (b) b.textContent = on ? "⏸ 음악 정지" : "▶ 다시 재생";
+  if (t) t.textContent = on ? "⏸ 정지" : "▶ 미리 듣기";
+}
+function dmBind(ov) { const b = $("#dmTog", ov); if (!b) return; b.onclick = () => dmPlaying() ? dmPause() : dmPlay(!DM.user); dmPaint(); }
 function groupStats(ids) {
   const P = ids.map(id => S.participants[id] || {});
   const uniq = k => new Set(P.map(p => p[k]).filter(Boolean)).size;
@@ -3829,7 +3938,7 @@ function aTopics(body) {
   };
 }
 function aSettings(body) {
-  if (body.contains(document.activeElement) && ["sNotice"].includes(document.activeElement.id)) return;
+  if (body.contains(document.activeElement) && ["sNotice", "sMusic"].includes(document.activeElement.id)) return;
   body.innerHTML = `<h2>설정 · 관리</h2>
     <div class="card"><h3>📢 참가자 화면 공지</h3><textarea class="inp" id="sNotice" style="min-height:60px">${esc(S.state.notice || "")}</textarea>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="sNoticeGo">공지 표시</button><button class="btn ghost sm" id="sNoticeClear">공지 지우기</button></div>
@@ -3838,6 +3947,7 @@ function aSettings(body) {
       <button class="btn sm" id="sSync" ${syncBusy ? "disabled" : ""}>${syncBusy ? `<span class="spin spin-w"></span> 불러오는 중…` : "시트에서 명단·교실 다시 불러오기"}</button></div>
     <div class="card"><h3>💾 결과 저장</h3><div class="row"><button class="btn sm" id="sCsv">결과 CSV 내려받기</button><button class="btn sm sec" id="sRank">투표 순위 엑셀(CSV)</button><button class="btn sm sec" id="sTxt">결과 보고서(TXT) 내려받기</button><button class="btn sm sec" id="sSheet">Google 시트에 저장</button></div>
 </div>
+    <div class="card"><h3>🎵 제비뽑기 음악</h3><div class="mus-row"><input class="inp" id="sMusic" placeholder="유튜브 링크" value="${esc(S.state.drawMusic || "")}"><button class="btn sm" id="sMusicGo">저장</button><button class="btn sm sec" id="sMusicTest" ${dmSrc() ? "" : "disabled"}>${dmPlaying() ? "⏸ 정지" : "▶ 미리 듣기"}</button></div></div>
     <div class="card"><h3>🧩 모둠 결과물 방식</h3>${modeSwitchHTML()}</div>
     <div class="card"><h3>📴 오프라인 모드</h3><div class="row"><button class="btn sm ${offline() ? "acc" : "sec"}" id="sOffline">${offline() ? "오프라인 모드 켜짐 · 끄기" : "오프라인 모드 켜기"}</button></div>
       ${offline() ? `<p class="small muted" style="margin:8px 0 0">시트 명단 전체로 모둠 편성 · 모둠 기기 한 대에서 모둠장·기록자 지정 후 기록자가 작성·제출(기록자는 모둠장 본인도 가능) · 투표는 QR로 접속해 점수만 · 아이스브레이킹 없음</p>` : ""}</div>
@@ -3855,6 +3965,13 @@ function aSettings(body) {
   $("#sCsv").onclick = () => download(`대토론회_결과_${stamp()}.csv`, "﻿" + resultRows().map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
   $("#sTxt").onclick = () => download(`대토론회_결과보고서_${stamp()}.txt`, reportText(), "text/plain");
   $("#sSheet").onclick = async e => { e.target.disabled = true; try { const j = await sheetPost({ action: "saveResults", rows: resultRows(), print: printData() }); toast(j.printSheet ? `시트 '${j.sheet}'(원자료)와 '${j.printSheet}'(인쇄용) 탭에 저장했습니다.` : `시트 '${j.sheet}' 탭에 저장했습니다.`, 4000); } catch (err) { toast("저장 실패: " + err.message, 4000); } e.target.disabled = false; };
+  $("#sMusicGo").onclick = async () => {
+    const v = $("#sMusic").value.trim();
+    if (v && !ytParse(v)) { toast("유튜브 링크를 확인해 주세요."); return; }
+    if (v !== (S.state.drawMusic || "")) dmStop();
+    await DB.set("state/drawMusic", v || null); toast(v ? "제비뽑기 음악을 저장했습니다." : "제비뽑기 음악을 지웠습니다."); renderAdmin();
+  };
+  $("#sMusicTest").onclick = () => dmPlaying() ? dmStop() : dmPlay(true);
   $("#sRh").onclick = rhToggle;
   $$("[data-mode]", body).forEach(b => b.onclick = () => setResultMode(b.dataset.mode));
   $("#sOffline").onclick = async () => {
